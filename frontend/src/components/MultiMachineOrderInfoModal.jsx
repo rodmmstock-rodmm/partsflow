@@ -66,8 +66,10 @@ export default function MultiMachineOrderInfoModal({
     job: order?.job || "",
     urgent_status: order?.urgent_status || "",
     pending_data_date: initialPendingDataDate,
-    partText: order?.part_id ? `${order.item_id} · ${order.part_name}` : "",
+    partText: order?.part_id ? String(order.item_id) + " · " + String(order.part_name) : "",
     part_id: order?.part_id || "",
+    toolingText: order?.tooling_item_id ? String(order.tooling_id || order.item_id) + " · " + String(order.part_name) : "",
+    tooling_item_id: order?.tooling_item_id || "",
     part_name: order?.part_name || "",
     part_detail: order?.part_detail || "",
     maker: order?.maker || "",
@@ -134,8 +136,10 @@ export default function MultiMachineOrderInfoModal({
     if (part) {
       setForm((current) => ({
         ...current,
-        partText: `${part.sku} · ${part.name}`,
-        part_id: part.id,
+        partText: part.sku + " · " + part.name,
+        part_id: part.record_id || part.id,
+        toolingText: "",
+        tooling_item_id: "",
         part_name: part.name,
         part_detail: part.description || "",
         maker: part.maker_name || "",
@@ -143,6 +147,24 @@ export default function MultiMachineOrderInfoModal({
       }));
     } else {
       setForm((current) => ({ ...current, partText: "", part_id: "" }));
+    }
+  }
+
+  function toolingChange(item) {
+    if (item) {
+      setForm((current) => ({
+        ...current,
+        partText: "",
+        part_id: "",
+        toolingText: item.equipment_number + " · " + item.name,
+        tooling_item_id: item.record_id || item.id,
+        part_name: item.name,
+        part_detail: item.detail || "",
+        maker: item.maker || "",
+        unit: item.unit || "",
+      }));
+    } else {
+      setForm((current) => ({ ...current, toolingText: "", tooling_item_id: "" }));
     }
   }
 
@@ -184,6 +206,8 @@ export default function MultiMachineOrderInfoModal({
         urgent_status: form.urgent_status,
         pending_data_date: form.pending_data_date,
         part_id: form.part_id,
+        tooling_item_id: form.tooling_item_id,
+        item_type: form.tooling_item_id ? "TOOLING" : "PART",
         part_name: form.part_name,
         part_detail: form.part_detail,
         maker: form.maker,
@@ -350,31 +374,52 @@ export default function MultiMachineOrderInfoModal({
           <div />
 
           <label className="field span3">
-            <span>Part ID (ไม่บังคับ)</span>
+            <span>Part ID / Tooling ID (ไม่บังคับ)</span>
             <SearchableSelect
               disabled={stockLocked}
-              value={form.part_id}
-              initialLabel={form.partText}
+              value={form.tooling_item_id ? "TOOLING:" + form.tooling_item_id : form.part_id ? "PART:" + form.part_id : ""}
+              initialLabel={form.tooling_item_id ? form.toolingText : form.partText}
               onSearch={async (text) => {
                 if (!text.trim()) return [];
-                const data = await apiGet(
-                  `/parts/?q=${encodeURIComponent(text.trim())}&page_size=15`
-                );
-                return data.results || [];
+                const needle = text.trim().toLowerCase();
+                const [partData, toolingData] = await Promise.all([
+                  apiGet(`/parts/?q=${encodeURIComponent(text.trim())}&page_size=15`),
+                  apiGet("/orders/tooling-options/"),
+                ]);
+                const parts = (partData.results || [])
+                  .map((item) => ({ ...item, id: "PART:" + item.id, record_id: item.id, item_type: "PART" }))
+                  .filter((item) => (item.sku + " " + item.name + " " + (item.description || "")).toLowerCase().includes(needle));
+                const toolings = (toolingData.results || [])
+                  .map((item) => ({ ...item, id: "TOOLING:" + item.id, record_id: item.id, item_type: "TOOLING" }))
+                  .filter((item) => (item.equipment_number + " " + item.name + " " + (item.detail || "")).toLowerCase().includes(needle));
+                return [...parts, ...toolings].slice(0, 30);
               }}
-              onChange={(_, part) => partChange(part)}
-              getLabel={(part) => `${part.sku} · ${part.name}`}
-              getSearchText={(part) => `${part.sku || ""} ${part.name || ""}`}
-              placeholder="พิมพ์ Part ID หรือชื่อ Part"
+              onChange={(_, item) => {
+                if (!item) {
+                  partChange(null);
+                  toolingChange(null);
+                } else if (item.item_type === "TOOLING") {
+                  toolingChange(item);
+                } else {
+                  partChange(item);
+                }
+              }}
+              getLabel={(item) => item.item_type === "TOOLING"
+                ? "Tooling · " + item.equipment_number + " · " + item.name
+                : "Part · " + item.sku + " · " + item.name}
+              getSearchText={(item) => item.item_type === "TOOLING"
+                ? (item.equipment_number || "") + " " + (item.name || "") + " " + (item.detail || "")
+                : (item.sku || "") + " " + (item.name || "") + " " + (item.description || "")}
+              placeholder="พิมพ์ Part ID, Tooling ID หรือชื่อรายการ"
             />
           </label>
 
           <label className="field">
-            <span>Part Name *</span>
+            <span>Part / Tooling Name *</span>
             <input
               required
               value={form.part_name}
-              readOnly={!!form.part_id}
+              readOnly={!!form.part_id || !!form.tooling_item_id}
               onChange={(event) => set("part_name", event.target.value)}
             />
           </label>
@@ -382,9 +427,9 @@ export default function MultiMachineOrderInfoModal({
           <label className="field">
             <span>Part Detail *</span>
             <input
-              required
+              required={!form.tooling_item_id}
               value={form.part_detail}
-              readOnly={!!form.part_id}
+              readOnly={!!form.part_id || !!form.tooling_item_id}
               onChange={(event) => set("part_detail", event.target.value)}
             />
           </label>
@@ -392,9 +437,9 @@ export default function MultiMachineOrderInfoModal({
           <label className="field">
             <span>MAKER *</span>
             <input
-              required
+              required={!form.tooling_item_id}
               value={form.maker}
-              readOnly={!!form.part_id}
+              readOnly={!!form.part_id || !!form.tooling_item_id}
               onChange={(event) => set("maker", event.target.value)}
             />
           </label>
@@ -416,9 +461,9 @@ export default function MultiMachineOrderInfoModal({
             <span>UNIT *</span>
             <select
               value={form.unit}
-              disabled={!!form.part_id}
+              disabled={!!form.part_id || !!form.tooling_item_id}
               onChange={(event) => set("unit", event.target.value)}
-              required
+              required={!form.tooling_item_id}
             >
               <option value="">-</option>
               {(options?.units || []).map((unit) => (
