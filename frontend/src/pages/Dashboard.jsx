@@ -9,6 +9,7 @@ import BarcodeScannerModal from "../components/BarcodeScannerModal";
 import QrCode01Icon from "../components/QrCode01Icon";
 import PartDetailModal from "../components/PartDetailModal";
 import BackupDownloadButton from "../components/BackupDownloadButton";
+import StockFastOrderActions, { StockFastOrderCheckbox } from "../components/StockFastOrderActions";
 
 const blankPart = {
   sku: "",
@@ -456,6 +457,22 @@ export default function Dashboard() {
   const [adjust, setAdjust] = useState(null);
   const [detail, setDetail] = useState(null);
   const [scannerOpen, setScannerOpen] = useState(false);
+  const [selectedFastOrderParts, setSelectedFastOrderParts] = useState({});
+  const selectedFastOrderRows = Object.values(selectedFastOrderParts);
+  const toggleFastOrderPart = (part, checked) => setSelectedFastOrderParts((current) => {
+    const next = { ...current };
+    if (checked) next[part.id] = part;
+    else delete next[part.id];
+    return next;
+  });
+  const toggleVisibleFastOrderParts = (checked) => setSelectedFastOrderParts((current) => {
+    const next = { ...current };
+    parts.filter((part) => part.active !== false).forEach((part) => {
+      if (checked) next[part.id] = part;
+      else delete next[part.id];
+    });
+    return next;
+  });
 
   useEffect(() => {
     clearTimeout(searchTimerRef.current);
@@ -639,6 +656,18 @@ export default function Dashboard() {
         </button>
       </div>
 
+      {auth.can("can_add_order") && partView === "active" && (
+        <StockFastOrderActions
+          parts={selectedFastOrderRows}
+          defaultFactory={warehouse || "MM-4"}
+          onClear={() => setSelectedFastOrderParts({})}
+          onComplete={(result) => {
+            if (result.error) showToast(result.error, "error");
+            else showToast(`Fast Order: เพิ่มใหม่ ${result.added} · คืนรายการ ${result.restored} · มีอยู่แล้ว ${result.skipped}`, "success");
+          }}
+        />
+      )}
+
       <section className="panel">
         <div className="toolbar">
           <input
@@ -684,6 +713,9 @@ export default function Dashboard() {
               <table className="dashboard-stock-table">
                 <thead>
                   <tr>
+                    {auth.can("can_add_order") && partView === "active" && (
+                      <th><input type="checkbox" aria-label="เลือกอะไหล่ทั้งหมดในหน้านี้" checked={parts.length > 0 && parts.filter((part) => part.active !== false).every((part) => !!selectedFastOrderParts[part.id])} onChange={(event) => toggleVisibleFastOrderParts(event.target.checked)} /></th>
+                    )}
                     <th>รูป</th>
                     <th>Warehouse</th>
                     <th>Location</th>
@@ -717,6 +749,9 @@ export default function Dashboard() {
                         style={{ cursor: "pointer" }}
                       >
                         <td>
+                          {!inactive && auth.can("can_add_order") && partView === "active" && (
+                            <StockFastOrderCheckbox part={part} checked={!!selectedFastOrderParts[part.id]} onChange={(checked) => toggleFastOrderPart(part, checked)} />
+                          )}
                           <div className="table-thumb">
                             <PartImage src={part.image_url || part.image_path} fallbackSrc={part.image_fallback_url} alt={part.name} />
                           </div>
