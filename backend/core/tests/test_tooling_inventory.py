@@ -347,6 +347,36 @@ class ToolingSafetyStockOrderTests(TestCase):
         self.assertEqual(order.legacy_source, "TOOLING_SAFETY_STOCK")
         self.assertEqual(order.legacy_id, str(self.item.id))
         self.assertEqual(row["item_type"], "TOOLING")
+        self.assertEqual(row["tooling_item_id"], str(self.item.id))
+        self.assertEqual(row["tooling_id"], self.item.equipment_number)
+
+    def test_regular_order_form_can_select_tooling_id_and_receive_stock(self):
+        payload = {
+            "factory": "MM-4",
+            "machine_id": str(self.machine.id),
+            "job": "SPARE",
+            "tooling_item_id": str(self.item.id),
+            "item_type": "TOOLING",
+            "amount": 2,
+            "ordered_by_id": str(self.requester.id),
+        }
+        response = self.client.post(reverse("web-orders"), payload, format="json")
+
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data["tooling_item_id"], str(self.item.id))
+        self.assertEqual(response.data["tooling_id"], self.item.equipment_number)
+        self.assertEqual(response.data["item_type"], "TOOLING")
+        self.assertEqual(response.data["part_name"], self.item.name)
+
+        order_id = response.data["id"]
+        receive = self.client.post(
+            reverse("web-order-receive", kwargs={"pk": order_id}),
+            {},
+            format="json",
+        )
+        self.assertEqual(receive.status_code, 200, receive.data)
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.quantity, 3)
 
     def test_tooling_with_existing_active_order_is_rejected(self):
         OrderRecord.objects.create(
