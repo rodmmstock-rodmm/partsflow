@@ -451,7 +451,7 @@ export function OrderInfoModal({
           <label className="field">
             <span>Part Detail *</span>
             <input
-              required
+              required={!form.tooling_item_id}
               value={form.part_detail}
               readOnly={!!form.part_id || !!form.tooling_item_id}
               onChange={(e) => set("part_detail", e.target.value)}
@@ -461,7 +461,7 @@ export function OrderInfoModal({
           <label className="field">
             <span>MAKER *</span>
             <input
-              required
+              required={!form.tooling_item_id}
               value={form.maker}
               readOnly={!!form.part_id || !!form.tooling_item_id}
               onChange={(e) => set("maker", e.target.value)}
@@ -484,6 +484,7 @@ export function OrderInfoModal({
           <label className="field">
             <span>UNIT *</span>
             <select
+              required={!form.tooling_item_id}
               value={form.unit}
               disabled={!!form.part_id || !!form.tooling_item_id}
               onChange={(e) => set("unit", e.target.value)}
