@@ -293,6 +293,7 @@ class ToolingSafetyStockOrderTests(TestCase):
         self.role = RoleAccess.objects.create(
             role_name="TOOLING_ORDER_CREATOR",
             can_add_order=True,
+            can_receive_order=True,
         )
         self.actor = Employee.objects.create(
             employee_code="TEST-TOOLING-ORDER-ACTOR",
@@ -367,6 +368,40 @@ class ToolingSafetyStockOrderTests(TestCase):
 
         self.assertEqual(response.status_code, 400)
         self.assertEqual(OrderRecord.objects.filter(legacy_source="TOOLING_SAFETY_STOCK").count(), 1)
+
+    def test_receiving_tooling_order_increases_tooling_quantity(self):
+        create_response = self.client.post(self.url, self.payload(), format="json")
+        self.assertEqual(create_response.status_code, 201, create_response.data)
+        order_id = create_response.data["results"][0]["id"]
+
+        response = self.client.post(
+            reverse("web-order-receive", kwargs={"pk": order_id}),
+            {},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.quantity, 3)
+        order = OrderRecord.objects.get(pk=order_id)
+        self.assertIsNotNone(order.received_at)
+        self.assertEqual(order.lifecycle_status, OrderRecord.LIFECYCLE_COMPLETED)
+
+    def test_receiving_the_same_tooling_order_twice_does_not_double_add_quantity(self):
+        create_response = self.client.post(self.url, self.payload(), format="json")
+        self.assertEqual(create_response.status_code, 201, create_response.data)
+        order_id = create_response.data["results"][0]["id"]
+        receive_url = reverse("web-order-receive", kwargs={"pk": order_id})
+
+        first_response = self.client.post(receive_url, {}, format="json")
+        self.assertEqual(first_response.status_code, 200, first_response.data)
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.quantity, 3)
+
+        second_response = self.client.post(receive_url, {}, format="json")
+        self.assertEqual(second_response.status_code, 400)
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.quantity, 3)
 
 
 
