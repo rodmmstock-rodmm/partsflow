@@ -193,7 +193,7 @@ export function OrderInfoModal({
       setForm((x) => ({
         ...x,
         partText: `${part.sku} · ${part.name}`,
-        part_id: part.record_id || part.id,
+        part_id: part.id,
         toolingText: "",
         tooling_item_id: "",
         part_name: part.name,
@@ -208,7 +208,7 @@ export function OrderInfoModal({
 
   function toolingChange(item) {
     if (item) {
-      setForm((x) => ({ ...x, partText: "", part_id: "", toolingText: item.equipment_number + " · " + item.name, tooling_item_id: item.record_id || item.id, part_name: item.name, part_detail: item.detail || "", maker: item.maker || "", unit: item.unit || "" }));
+      setForm((x) => ({ ...x, partText: "", part_id: "", toolingText: item.equipment_number + " · " + item.name, tooling_item_id: item.id, part_name: item.name, part_detail: item.detail || "", maker: item.maker || "", unit: item.unit || "" }));
     } else {
       setForm((x) => ({ ...x, toolingText: "", tooling_item_id: "" }));
     }
@@ -400,43 +400,41 @@ export function OrderInfoModal({
           )}
 
           <label className="field span3">
-            <span>Part ID / Tooling ID (ไม่บังคับ)</span>
+            <span>Part ID (ไม่บังคับ)</span>
             <SearchableSelect
-              disabled={stockLocked}
-              value={form.tooling_item_id ? `TOOLING:${form.tooling_item_id}` : form.part_id ? `PART:${form.part_id}` : ""}
-              initialLabel={form.tooling_item_id ? form.toolingText : form.partText}
+              disabled={stockLocked || !!form.tooling_item_id}
+              value={form.part_id}
+              initialLabel={form.partText}
               onSearch={async (text) => {
                 if (!text.trim()) return [];
+                const data = await apiGet(
+                  `/parts/?q=${encodeURIComponent(text.trim())}&page_size=15`
+                );
+                return data.results || [];
+              }}
+              onChange={(_, part) => partChange(part)}
+              getLabel={(x) => `${x.sku} · ${x.name}`}
+              getSearchText={(x) => `${x.sku || ""} ${x.name || ""}`}
+              placeholder="พิมพ์ Part ID หรือชื่อ Part"
+            />
+          </label>
+
+          <label className="field span3">
+            <span>Tooling ID (ไม่บังคับ)</span>
+            <SearchableSelect
+              disabled={stockLocked || !!form.part_id}
+              value={form.tooling_item_id}
+              initialLabel={form.toolingText}
+              onSearch={async (text) => {
+                if (!text.trim()) return [];
+                const data = await apiGet("/orders/tooling-options/");
                 const needle = text.trim().toLowerCase();
-                const [partData, toolingData] = await Promise.all([
-                  apiGet(`/parts/?q=${encodeURIComponent(text.trim())}&page_size=15`),
-                  apiGet("/orders/tooling-options/"),
-                ]);
-                const parts = (partData.results || [])
-                  .map((x) => ({ ...x, id: `PART:${x.id}`, record_id: x.id, item_type: "PART" }))
-                  .filter((x) => `${x.sku || ""} ${x.name || ""} ${x.description || ""}`.toLowerCase().includes(needle));
-                const toolings = (toolingData.results || [])
-                  .map((x) => ({ ...x, id: `TOOLING:${x.id}`, record_id: x.id, item_type: "TOOLING" }))
-                  .filter((x) => `${x.equipment_number || ""} ${x.name || ""} ${x.detail || ""}`.toLowerCase().includes(needle));
-                return [...parts, ...toolings].slice(0, 30);
+                return (data.results || []).filter((x) => (x.equipment_number + " " + x.name + " " + (x.detail || "")).toLowerCase().includes(needle)).slice(0, 15);
               }}
-              onChange={(_, item) => {
-                if (!item) {
-                  partChange(null);
-                  toolingChange(null);
-                } else if (item.item_type === "TOOLING") {
-                  toolingChange(item);
-                } else {
-                  partChange(item);
-                }
-              }}
-              getLabel={(x) => x.item_type === "TOOLING"
-                ? `Tooling · ${x.equipment_number} · ${x.name}`
-                : `Part · ${x.sku} · ${x.name}`}
-              getSearchText={(x) => x.item_type === "TOOLING"
-                ? `${x.equipment_number || ""} ${x.name || ""} ${x.detail || ""}`
-                : `${x.sku || ""} ${x.name || ""} ${x.description || ""}`}
-              placeholder="พิมพ์ Part ID, Tooling ID หรือชื่อรายการ"
+              onChange={(_, item) => toolingChange(item)}
+              getLabel={(x) => x.equipment_number + " · " + x.name}
+              getSearchText={(x) => x.equipment_number + " " + x.name + " " + (x.detail || "")}
+              placeholder="พิมพ์ Tooling ID หรือชื่ออุปกรณ์"
             />
           </label>
 
