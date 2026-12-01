@@ -222,6 +222,11 @@ def order_json(order):
         "rfq_count": int(getattr(order, "rfq_count", 0) or 0),
         "part_id": str(order.part_id) if order.part_id else "",
         "item_id": order.part.sku if order.part else "",
+        "tooling_item_id": str(order.legacy_id) if order.legacy_source == "TOOLING_SAFETY_STOCK" and order.legacy_id else "",
+        "tooling_id": (
+            ToolingItem.objects.filter(pk=order.legacy_id).values_list("equipment_number", flat=True).first() or ""
+            if order.legacy_source == "TOOLING_SAFETY_STOCK" and order.legacy_id else ""
+        ),
         "item_type": "TOOLING" if order.legacy_source == "TOOLING_SAFETY_STOCK" else ("SPARE" if order.part_id else "CUSTOM"),
         "part_name": order.part_name,
         "part_detail": order.part_detail,
@@ -362,15 +367,38 @@ def apply_order_info(order, data, *, creating=False, allow_order_date=False):
                 "วันที่งานค้าง",
             )
 
-    if "part_id" in data or creating:
+    item_type = str(data.get("item_type") or "").strip().upper()
+    has_tooling_selection = "tooling_item_id" in data or item_type == "TOOLING"
+    if has_tooling_selection:
+        tooling_id = str(data.get("tooling_item_id") or "").strip()
+        tooling = ToolingItem.objects.filter(pk=tooling_id, active=True).first() if tooling_id else None
+        if tooling_id and not tooling:
+            raise ValueError("ไม่พบรายการ Tooling หรือถูกปิดใช้งานแล้ว")
+        if tooling:
+            order.part = None
+            order.legacy_source = "TOOLING_SAFETY_STOCK"
+            order.legacy_id = str(tooling.id)
+            order.part_name = tooling.name
+            order.part_detail = tooling.detail or ""
+            order.maker_text = tooling.maker or ""
+            order.unit_text = tooling.unit or ""
+        else:
+            order.legacy_source = ""
+            order.legacy_id = ""
+            if "part_id" in data or creating:
+                order.part = part_or_none(data.get("part_id"))
+    elif "part_id" in data or creating:
         order.part = part_or_none(data.get("part_id"))
+        if order.part:
+            order.legacy_source = ""
+            order.legacy_id = ""
 
     if order.part:
         order.part_name = order.part.name
         order.part_detail = order.part.description or ""
         order.maker_text = order.part.maker.name if order.part.maker else ""
         order.unit_text = order.part.unit.code if order.part.unit else ""
-    else:
+    elif not has_tooling_selection:
         if "part_name" in data or creating:
             order.part_name = str(data.get("part_name") or "").strip()
         if "part_detail" in data or creating:
@@ -926,13 +954,15 @@ def update_order_info(request, pk):
     if order.received_at and order.stock_received:
         incoming_part = str(request.data.get("part_id", order.part_id or ""))
         current_part = str(order.part_id or "")
+        incoming_tooling = str(request.data.get("tooling_item_id", order.legacy_id if order.legacy_source == "TOOLING_SAFETY_STOCK" else "") or "")
+        current_tooling = str(order.legacy_id if order.legacy_source == "TOOLING_SAFETY_STOCK" else "")
         incoming_job = str(request.data.get("job", order.job) or "").strip().upper()
         try:
             incoming_amount = int(request.data.get("amount", order.amount) or 0)
         except (TypeError, ValueError):
             incoming_amount = order.amount
-        if incoming_part != current_part or incoming_job != (order.job or "").upper() or incoming_amount != order.amount:
-            return Response({"detail": "Order นี้รับเข้า Stock แล้ว จึงไม่อนุญาตให้เปลี่ยน Part ID, JOB หรือ AMOUNT เพื่อป้องกัน Stock ไม่ตรง"}, status=400)
+        if incoming_part != current_part or incoming_tooling != current_tooling or incoming_job != (order.job or "").upper() or incoming_amount != order.amount:
+            return Response({"detail": "Order นี้รับเข้า Stock แล้ว จึงไม่อนุญาตให้เปลี่ยน Part ID, Tooling ID, JOB หรือ AMOUNT เพื่อป้องกัน Stock ไม่ตรง"}, status=400)
     before = order_json(order)
     can_edit_order_date = bool(permissions_for(actor).get("can_edit_order_date"))
     if "date" in request.data:
