@@ -13,6 +13,7 @@ import {
 import { useFeedback } from "../feedback";
 import PartDetailModal from "../components/PartDetailModal";
 import BackupDownloadButton from "../components/BackupDownloadButton";
+import StockFastOrderActions, { StockFastOrderCheckbox } from "../components/StockFastOrderActions";
 import BarcodeScannerModal from "../components/BarcodeScannerModal";
 import QrCode01Icon from "../components/QrCode01Icon";
 import { useOptions } from "../optionsContext";
@@ -54,6 +55,7 @@ export default function MobileDashboard() {
     [edit, setEdit] = useState(null),
     [detail, setDetail] = useState(null),
     [scannerOpen, setScannerOpen] = useState(false),
+    [selectedFastOrderParts, setSelectedFastOrderParts] = useState({}),
     timer = useRef(null);
   useEffect(() => {
     clearTimeout(timer.current);
@@ -97,6 +99,13 @@ export default function MobileDashboard() {
       setLoading(false);
     }
   }
+  const selectedFastOrderRows = Object.values(selectedFastOrderParts);
+  const toggleFastOrderPart = (part, checked) => setSelectedFastOrderParts((current) => {
+    const next = { ...current };
+    if (checked) next[part.id] = part;
+    else delete next[part.id];
+    return next;
+  });
   async function deletePart(p) {
     const ok = await confirm(
       `ลบอะไหล่ ${p.sku} · ${p.name} ถาวร? การลบนี้ย้อนกลับไม่ได้`,
@@ -211,6 +220,17 @@ export default function MobileDashboard() {
           </button>
         </div>
       </div>
+      {auth.can("can_add_order") && view === "active" && (
+        <StockFastOrderActions
+          parts={selectedFastOrderRows}
+          defaultFactory={warehouse || "MM-4"}
+          onClear={() => setSelectedFastOrderParts({})}
+          onComplete={(result) => {
+            if (result.error) showToast(result.error, "error");
+            else showToast(`Fast Order: เพิ่มใหม่ ${result.added} · คืนรายการ ${result.restored} · มีอยู่แล้ว ${result.skipped}`, "success");
+          }}
+        />
+      )}
       {loading ? (
         <SkeletonCards count={4} />
       ) : parts.length === 0 ? (
@@ -235,6 +255,13 @@ export default function MobileDashboard() {
               style={{ cursor: "pointer" }}
             >
               <div className="m-part-card-top">
+                {auth.can("can_add_order") && view === "active" && (
+                  <StockFastOrderCheckbox
+                    part={p}
+                    checked={!!selectedFastOrderParts[p.id]}
+                    onChange={(checked) => toggleFastOrderPart(p, checked)}
+                  />
+                )}
                 <div className="m-card-thumb">
                   <PartImage
                     src={p.image_url || p.image_path}
