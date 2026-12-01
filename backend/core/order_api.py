@@ -222,6 +222,11 @@ def order_json(order):
         "rfq_count": int(getattr(order, "rfq_count", 0) or 0),
         "part_id": str(order.part_id) if order.part_id else "",
         "item_id": order.part.sku if order.part else "",
+        "tooling_item_id": str(order.legacy_id) if order.legacy_source == "TOOLING_SAFETY_STOCK" and order.legacy_id else "",
+        "tooling_id": (
+            ToolingItem.objects.filter(pk=order.legacy_id).values_list("equipment_number", flat=True).first() or ""
+            if order.legacy_source == "TOOLING_SAFETY_STOCK" and order.legacy_id else ""
+        ),
         "item_type": "TOOLING" if order.legacy_source == "TOOLING_SAFETY_STOCK" else ("SPARE" if order.part_id else "CUSTOM"),
         "part_name": order.part_name,
         "part_detail": order.part_detail,
@@ -362,15 +367,40 @@ def apply_order_info(order, data, *, creating=False, allow_order_date=False):
                 "วันที่งานค้าง",
             )
 
-    if "part_id" in data or creating:
+    item_type = str(data.get("item_type") or "").strip().upper()
+    has_tooling_selection = "tooling_item_id" in data or item_type == "TOOLING"
+    if has_tooling_selection:
+        tooling_id = str(data.get("tooling_item_id") or "").strip()
+        if item_type == "TOOLING" and not tooling_id:
+            raise ValueError("กรุณาเลือก Tooling ID")
+        tooling = ToolingItem.objects.filter(pk=tooling_id, active=True).first() if tooling_id else None
+        if tooling_id and not tooling:
+            raise ValueError("ไม่พบรายการ Tooling หรือถูกปิดใช้งานแล้ว")
+        if tooling:
+            order.part = None
+            order.legacy_source = "TOOLING_SAFETY_STOCK"
+            order.legacy_id = str(tooling.id)
+            order.part_name = tooling.name
+            order.part_detail = tooling.detail or ""
+            order.maker_text = tooling.maker or ""
+            order.unit_text = tooling.unit or ""
+        else:
+            order.legacy_source = ""
+            order.legacy_id = ""
+            if "part_id" in data or creating:
+                order.part = part_or_none(data.get("part_id"))
+    elif "part_id" in data or creating:
         order.part = part_or_none(data.get("part_id"))
+        if order.part:
+            order.legacy_source = ""
+            order.legacy_id = ""
 
     if order.part:
         order.part_name = order.part.name
         order.part_detail = order.part.description or ""
         order.maker_text = order.part.maker.name if order.part.maker else ""
         order.unit_text = order.part.unit.code if order.part.unit else ""
-    else:
+    elif not has_tooling_selection:
         if "part_name" in data or creating:
             order.part_name = str(data.get("part_name") or "").strip()
         if "part_detail" in data or creating:
@@ -537,6 +567,26 @@ def urgency_class(order):
     return "normal"
 
 
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def tooling_options(request):
+    actor, err = require_permission(request, "can_add_order")
+    if err:
+        return err
+    qs = ToolingItem.objects.filter(active=True).order_by("equipment_number", "name")
+    return Response({
+        "count": qs.count(),
+        "results": [{
+            "id": str(item.id),
+            "equipment_number": item.equipment_number,
+            "name": item.name,
+            "detail": item.detail,
+            "maker": item.maker,
+            "unit": item.unit,
+        } for item in qs],
+    })
+
+
 @csrf_exempt
 @api_view(["POST"])
 @permission_classes([AllowAny])
@@ -602,6 +652,7 @@ def create_orders_batch(request):
                     "urgent_status": raw.get("urgent_status") or "",
                     "pending_data_date": raw.get("pending_data_date") or "",
                     "part_id": part_id,
+                    "tooling_item_id": tooling_id if is_tooling else "",
                     "part_name": tooling.name if is_tooling else raw.get("part_name", ""),
                     "part_detail": tooling.detail if is_tooling else raw.get("part_detail", ""),
                     "maker": tooling.maker if is_tooling else raw.get("maker", ""),
@@ -926,13 +977,15 @@ def update_order_info(request, pk):
     if order.received_at and order.stock_received:
         incoming_part = str(request.data.get("part_id", order.part_id or ""))
         current_part = str(order.part_id or "")
+        incoming_tooling = str(request.data.get("tooling_item_id", order.legacy_id if order.legacy_source == "TOOLING_SAFETY_STOCK" else "") or "")
+        current_tooling = str(order.legacy_id if order.legacy_source == "TOOLING_SAFETY_STOCK" else "")
         incoming_job = str(request.data.get("job", order.job) or "").strip().upper()
         try:
             incoming_amount = int(request.data.get("amount", order.amount) or 0)
         except (TypeError, ValueError):
             incoming_amount = order.amount
-        if incoming_part != current_part or incoming_job != (order.job or "").upper() or incoming_amount != order.amount:
-            return Response({"detail": "Order นี้รับเข้า Stock แล้ว จึงไม่อนุญาตให้เปลี่ยน Part ID, JOB หรือ AMOUNT เพื่อป้องกัน Stock ไม่ตรง"}, status=400)
+        if incoming_part != current_part or incoming_tooling != current_tooling or incoming_job != (order.job or "").upper() or incoming_amount != order.amount:
+            return Response({"detail": "Order นี้รับเข้า Stock แล้ว จึงไม่อนุญาตให้เปลี่ยน Part ID, Tooling ID, JOB หรือ AMOUNT เพื่อป้องกัน Stock ไม่ตรง"}, status=400)
     before = order_json(order)
     can_edit_order_date = bool(permissions_for(actor).get("can_edit_order_date"))
     if "date" in request.data:
@@ -1115,6 +1168,8 @@ def receive_order(request, pk):
 
             stock_before = None
             stock_after = None
+            tooling_stock_before = None
+            tooling_stock_after = None
             tx = None
 
             # New business rule:
@@ -1152,6 +1207,30 @@ def receive_order(request, pk):
 
                 order.stock_received = True
                 order.stock_transaction = tx
+            elif (
+                order.legacy_source == "TOOLING_SAFETY_STOCK"
+                and order.legacy_id
+            ):
+                # Tooling Safety Stock orders store the ToolingItem UUID in
+                # legacy_id rather than linking a Part. Receive the ordered
+                # amount into that ToolingItem in the same atomic transaction.
+                tooling = ToolingItem.objects.select_for_update().filter(
+                    pk=order.legacy_id
+                ).first()
+                if not tooling:
+                    raise ValueError("ไม่พบรายการ Tooling ที่ผูกกับ Order นี้")
+
+                amount = int(order.amount or 0)
+                if amount <= 0:
+                    raise ValueError("AMOUNT ต้องมากกว่า 0")
+                if tooling.quantity + amount > 2147483647:
+                    raise ValueError("จำนวน Tooling เกินขีดจำกัดที่ระบบรองรับ")
+
+                tooling_stock_before = tooling.quantity
+                tooling.quantity += amount
+                tooling.save(update_fields=["quantity", "updated_at"])
+                tooling_stock_after = tooling.quantity
+                order.stock_received = True
 
             now = timezone.now()
             order.received_at = now
@@ -1175,7 +1254,7 @@ def receive_order(request, pk):
                     "order_number": order.order_number,
                     "received_at": order.received_at.isoformat(),
                     "lifecycle_status": order.lifecycle_status,
-                    "stock_added": bool(tx),
+                    "stock_added": bool(tx) or tooling_stock_after is not None,
                     "stock_before": (
                         str(stock_before)
                         if stock_before is not None else None
@@ -1184,6 +1263,9 @@ def receive_order(request, pk):
                         str(stock_after)
                         if stock_after is not None else None
                     ),
+                    "tooling_stock_added": tooling_stock_after is not None,
+                    "tooling_stock_before": tooling_stock_before,
+                    "tooling_stock_after": tooling_stock_after,
                     "stock_transaction_id": (
                         str(tx.id) if tx else None
                     ),

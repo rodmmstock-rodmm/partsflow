@@ -293,6 +293,7 @@ class ToolingSafetyStockOrderTests(TestCase):
         self.role = RoleAccess.objects.create(
             role_name="TOOLING_ORDER_CREATOR",
             can_add_order=True,
+            can_receive_order=True,
         )
         self.actor = Employee.objects.create(
             employee_code="TEST-TOOLING-ORDER-ACTOR",
@@ -346,6 +347,47 @@ class ToolingSafetyStockOrderTests(TestCase):
         self.assertEqual(order.legacy_source, "TOOLING_SAFETY_STOCK")
         self.assertEqual(order.legacy_id, str(self.item.id))
         self.assertEqual(row["item_type"], "TOOLING")
+        self.assertEqual(row["tooling_item_id"], str(self.item.id))
+        self.assertEqual(row["tooling_id"], self.item.equipment_number)
+
+    def test_order_creator_can_load_tooling_id_options_without_tooling_view_permission(self):
+        response = self.client.get(reverse("web-orders-tooling-options"))
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(response.data["results"][0]["id"], str(self.item.id))
+        self.assertEqual(
+            response.data["results"][0]["equipment_number"],
+            self.item.equipment_number,
+        )
+
+    def test_regular_order_form_can_select_tooling_id_and_receive_stock(self):
+        payload = {
+            "factory": "MM-4",
+            "machine_id": str(self.machine.id),
+            "job": "SPARE",
+            "tooling_item_id": str(self.item.id),
+            "item_type": "TOOLING",
+            "amount": 2,
+            "ordered_by_id": str(self.requester.id),
+        }
+        response = self.client.post(reverse("web-orders"), payload, format="json")
+
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data["tooling_item_id"], str(self.item.id))
+        self.assertEqual(response.data["tooling_id"], self.item.equipment_number)
+        self.assertEqual(response.data["item_type"], "TOOLING")
+        self.assertEqual(response.data["part_name"], self.item.name)
+
+        order_id = response.data["id"]
+        receive = self.client.post(
+            reverse("web-order-receive", kwargs={"pk": order_id}),
+            {},
+            format="json",
+        )
+        self.assertEqual(receive.status_code, 200, receive.data)
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.quantity, 3)
 
     def test_tooling_with_existing_active_order_is_rejected(self):
         OrderRecord.objects.create(
@@ -367,6 +409,40 @@ class ToolingSafetyStockOrderTests(TestCase):
 
         self.assertEqual(response.status_code, 400)
         self.assertEqual(OrderRecord.objects.filter(legacy_source="TOOLING_SAFETY_STOCK").count(), 1)
+
+    def test_receiving_tooling_order_increases_tooling_quantity(self):
+        create_response = self.client.post(self.url, self.payload(), format="json")
+        self.assertEqual(create_response.status_code, 201, create_response.data)
+        order_id = create_response.data["results"][0]["id"]
+
+        response = self.client.post(
+            reverse("web-order-receive", kwargs={"pk": order_id}),
+            {},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.quantity, 3)
+        order = OrderRecord.objects.get(pk=order_id)
+        self.assertIsNotNone(order.received_at)
+        self.assertEqual(order.lifecycle_status, OrderRecord.LIFECYCLE_COMPLETED)
+
+    def test_receiving_the_same_tooling_order_twice_does_not_double_add_quantity(self):
+        create_response = self.client.post(self.url, self.payload(), format="json")
+        self.assertEqual(create_response.status_code, 201, create_response.data)
+        order_id = create_response.data["results"][0]["id"]
+        receive_url = reverse("web-order-receive", kwargs={"pk": order_id})
+
+        first_response = self.client.post(receive_url, {}, format="json")
+        self.assertEqual(first_response.status_code, 200, first_response.data)
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.quantity, 3)
+
+        second_response = self.client.post(receive_url, {}, format="json")
+        self.assertEqual(second_response.status_code, 400)
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.quantity, 3)
 
 
 

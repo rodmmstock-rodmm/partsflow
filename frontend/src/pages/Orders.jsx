@@ -171,6 +171,8 @@ export function OrderInfoModal({
       ? `${order.item_id} · ${order.part_name}`
       : "",
     part_id: order?.part_id || "",
+    toolingText: order?.tooling_id ? (order.tooling_id + " · " + order.part_name) : "",
+    tooling_item_id: order?.tooling_item_id || "",
     part_name: order?.part_name || "",
     part_detail: order?.part_detail || "",
     maker: order?.maker || "",
@@ -192,6 +194,8 @@ export function OrderInfoModal({
         ...x,
         partText: `${part.sku} · ${part.name}`,
         part_id: part.id,
+        toolingText: "",
+        tooling_item_id: "",
         part_name: part.name,
         part_detail: part.description || "",
         maker: part.maker_name || "",
@@ -199,6 +203,14 @@ export function OrderInfoModal({
       }));
     } else {
       setForm((x) => ({ ...x, partText: "", part_id: "" }));
+    }
+  }
+
+  function toolingChange(item) {
+    if (item) {
+      setForm((x) => ({ ...x, partText: "", part_id: "", toolingText: item.equipment_number + " · " + item.name, tooling_item_id: item.id, part_name: item.name, part_detail: item.detail || "", maker: item.maker || "", unit: item.unit || "" }));
+    } else {
+      setForm((x) => ({ ...x, toolingText: "", tooling_item_id: "" }));
     }
   }
 
@@ -226,6 +238,8 @@ export function OrderInfoModal({
           ? (project?.pending_data_date || "")
           : form.pending_data_date,
         part_id: form.part_id,
+        tooling_item_id: form.tooling_item_id,
+        item_type: form.tooling_item_id ? "TOOLING" : "PART",
         part_name: form.part_name,
         part_detail: form.part_detail,
         maker: form.maker,
@@ -285,7 +299,7 @@ export function OrderInfoModal({
         )}
         {stockLocked && (
           <div className="alert success">
-            รายการนี้รับเข้า Stock แล้ว: Part ID, JOB และ AMOUNT ถูกล็อก
+            รายการนี้รับเข้า Stock แล้ว: Part ID / Tooling ID, JOB และ AMOUNT ถูกล็อก
           </div>
         )}
 
@@ -388,7 +402,7 @@ export function OrderInfoModal({
           <label className="field span3">
             <span>Part ID (ไม่บังคับ)</span>
             <SearchableSelect
-              disabled={stockLocked}
+              disabled={stockLocked || !!form.tooling_item_id}
               value={form.part_id}
               initialLabel={form.partText}
               onSearch={async (text) => {
@@ -405,12 +419,31 @@ export function OrderInfoModal({
             />
           </label>
 
+          <label className="field span3">
+            <span>Tooling ID (ไม่บังคับ)</span>
+            <SearchableSelect
+              disabled={stockLocked || !!form.part_id}
+              value={form.tooling_item_id}
+              initialLabel={form.toolingText}
+              onSearch={async (text) => {
+                if (!text.trim()) return [];
+                const data = await apiGet("/orders/tooling-options/");
+                const needle = text.trim().toLowerCase();
+                return (data.results || []).filter((x) => (x.equipment_number + " " + x.name + " " + (x.detail || "")).toLowerCase().includes(needle)).slice(0, 15);
+              }}
+              onChange={(_, item) => toolingChange(item)}
+              getLabel={(x) => x.equipment_number + " · " + x.name}
+              getSearchText={(x) => x.equipment_number + " " + x.name + " " + (x.detail || "")}
+              placeholder="พิมพ์ Tooling ID หรือชื่ออุปกรณ์"
+            />
+          </label>
+
           <label className="field">
-            <span>Part Name *</span>
+            <span>Part / Tooling Name *</span>
             <input
               required
               value={form.part_name}
-              readOnly={!!form.part_id}
+              readOnly={!!form.part_id || !!form.tooling_item_id}
               onChange={(e) => set("part_name", e.target.value)}
             />
           </label>
@@ -418,9 +451,9 @@ export function OrderInfoModal({
           <label className="field">
             <span>Part Detail *</span>
             <input
-              required
+              required={!form.tooling_item_id}
               value={form.part_detail}
-              readOnly={!!form.part_id}
+              readOnly={!!form.part_id || !!form.tooling_item_id}
               onChange={(e) => set("part_detail", e.target.value)}
             />
           </label>
@@ -428,9 +461,9 @@ export function OrderInfoModal({
           <label className="field">
             <span>MAKER *</span>
             <input
-              required
+              required={!form.tooling_item_id}
               value={form.maker}
-              readOnly={!!form.part_id}
+              readOnly={!!form.part_id || !!form.tooling_item_id}
               onChange={(e) => set("maker", e.target.value)}
             />
           </label>
@@ -451,8 +484,9 @@ export function OrderInfoModal({
           <label className="field">
             <span>UNIT *</span>
             <select
+              required={!form.tooling_item_id}
               value={form.unit}
-              disabled={!!form.part_id}
+              disabled={!!form.part_id || !!form.tooling_item_id}
               onChange={(e) => set("unit", e.target.value)}
               required
             >
@@ -1209,7 +1243,7 @@ function OrderTable({
                       <span className="mono-cell">
                         <EditableCell
                           value={o.part_id}
-                          display={<b>{o.item_id || "-"}</b>}
+                          display={<b>{o.item_id || o.tooling_id || "-"}</b>}
                           initialLabel={o.item_id ? `${o.item_id} · ${o.part_name || ""}` : ""}
                           type="searchable"
                           onSearch={async (text) => {
@@ -1222,7 +1256,7 @@ function OrderTable({
                           getLabel={(x) => `${x.sku} · ${x.name}`}
                           getSearchText={(x) => `${x.sku || ""} ${x.name || ""}`}
                           placeholder="พิมพ์ Part ID / ชื่อ"
-                          canEdit={auth.can("can_edit_order_info")}
+                          canEdit={auth.can("can_edit_order_info") && o.item_type !== "TOOLING"}
                           onSave={(val) => onInlineSave(o, "part_id", val)}
                         />
                       </span>
@@ -1601,7 +1635,7 @@ function QuotationTable({
             <th>DATE</th>
             <th>GROUP ORDER</th>
             <th>MACHINE</th>
-            <th>Part ID</th>
+            <th>Part ID / Tooling ID</th>
             <th>Part Name</th>
             <th>Part Detail</th>
             <th>MAKER</th>
