@@ -402,7 +402,7 @@ export function OrderInfoModal({
           <label className="field span3">
             <span>Part ID (ไม่บังคับ)</span>
             <SearchableSelect
-              disabled={stockLocked}
+              disabled={stockLocked || !!form.tooling_item_id}
               value={form.part_id}
               initialLabel={form.partText}
               onSearch={async (text) => {
@@ -453,7 +453,7 @@ export function OrderInfoModal({
             <input
               required
               value={form.part_detail}
-              readOnly={!!form.part_id}
+              readOnly={!!form.part_id || !!form.tooling_item_id}
               onChange={(e) => set("part_detail", e.target.value)}
             />
           </label>
@@ -463,7 +463,7 @@ export function OrderInfoModal({
             <input
               required
               value={form.maker}
-              readOnly={!!form.part_id}
+              readOnly={!!form.part_id || !!form.tooling_item_id}
               onChange={(e) => set("maker", e.target.value)}
             />
           </label>
