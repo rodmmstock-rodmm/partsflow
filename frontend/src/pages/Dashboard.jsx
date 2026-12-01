@@ -748,10 +748,12 @@ export default function Dashboard() {
                         title="คลิกเพื่อดูรายละเอียด"
                         style={{ cursor: "pointer" }}
                       >
+                        {auth.can("can_add_order") && partView === "active" && (
+                          <td onClick={(event) => event.stopPropagation()}>
+                            {!inactive && <StockFastOrderCheckbox part={part} checked={!!selectedFastOrderParts[part.id]} onChange={(checked) => toggleFastOrderPart(part, checked)} />}
+                          </td>
+                        )}
                         <td>
-                          {!inactive && auth.can("can_add_order") && partView === "active" && (
-                            <StockFastOrderCheckbox part={part} checked={!!selectedFastOrderParts[part.id]} onChange={(checked) => toggleFastOrderPart(part, checked)} />
-                          )}
                           <div className="table-thumb">
                             <PartImage src={part.image_url || part.image_path} fallbackSrc={part.image_fallback_url} alt={part.name} />
                           </div>
