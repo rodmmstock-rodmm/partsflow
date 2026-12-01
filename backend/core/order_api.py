@@ -565,6 +565,26 @@ def urgency_class(order):
     return "normal"
 
 
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def tooling_options(request):
+    actor, err = require_permission(request, "can_add_order")
+    if err:
+        return err
+    qs = ToolingItem.objects.filter(active=True).order_by("equipment_number", "name")
+    return Response({
+        "count": qs.count(),
+        "results": [{
+            "id": str(item.id),
+            "equipment_number": item.equipment_number,
+            "name": item.name,
+            "detail": item.detail,
+            "maker": item.maker,
+            "unit": item.unit,
+        } for item in qs],
+    })
+
+
 @csrf_exempt
 @api_view(["POST"])
 @permission_classes([AllowAny])
