@@ -630,6 +630,7 @@ def create_orders_batch(request):
                     "urgent_status": raw.get("urgent_status") or "",
                     "pending_data_date": raw.get("pending_data_date") or "",
                     "part_id": part_id,
+                    "tooling_item_id": tooling_id if is_tooling else "",
                     "part_name": tooling.name if is_tooling else raw.get("part_name", ""),
                     "part_detail": tooling.detail if is_tooling else raw.get("part_detail", ""),
                     "maker": tooling.maker if is_tooling else raw.get("maker", ""),
@@ -1207,6 +1208,7 @@ def receive_order(request, pk):
                 tooling.quantity += amount
                 tooling.save(update_fields=["quantity", "updated_at"])
                 tooling_stock_after = tooling.quantity
+                order.stock_received = True
 
             now = timezone.now()
             order.received_at = now
