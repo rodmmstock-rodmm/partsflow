@@ -106,7 +106,7 @@ export default function MobileDashboard() {
     else delete next[part.id];
     return next;
   });
-    async function deletePart(p) {
+  async function deletePart(p) {
     const ok = await confirm(
       `ลบอะไหล่ ${p.sku} · ${p.name} ถาวร? การลบนี้ย้อนกลับไม่ได้`,
       { title: "ยืนยันการลบ", confirmLabel: "ลบ", danger: true },
