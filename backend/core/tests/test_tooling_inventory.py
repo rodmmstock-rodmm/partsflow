@@ -350,6 +350,17 @@ class ToolingSafetyStockOrderTests(TestCase):
         self.assertEqual(row["tooling_item_id"], str(self.item.id))
         self.assertEqual(row["tooling_id"], self.item.equipment_number)
 
+    def test_order_creator_can_load_tooling_id_options_without_tooling_view_permission(self):
+        response = self.client.get(reverse("web-orders-tooling-options"))
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(response.data["results"][0]["id"], str(self.item.id))
+        self.assertEqual(
+            response.data["results"][0]["equipment_number"],
+            self.item.equipment_number,
+        )
+
     def test_regular_order_form_can_select_tooling_id_and_receive_stock(self):
         payload = {
             "factory": "MM-4",
