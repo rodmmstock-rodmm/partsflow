@@ -371,6 +371,8 @@ def apply_order_info(order, data, *, creating=False, allow_order_date=False):
     has_tooling_selection = "tooling_item_id" in data or item_type == "TOOLING"
     if has_tooling_selection:
         tooling_id = str(data.get("tooling_item_id") or "").strip()
+        if item_type == "TOOLING" and not tooling_id:
+            raise ValueError("กรุณาเลือก Tooling ID")
         tooling = ToolingItem.objects.filter(pk=tooling_id, active=True).first() if tooling_id else None
         if tooling_id and not tooling:
             raise ValueError("ไม่พบรายการ Tooling หรือถูกปิดใช้งานแล้ว")
