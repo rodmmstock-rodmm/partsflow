@@ -299,7 +299,7 @@ export function OrderInfoModal({
         )}
         {stockLocked && (
           <div className="alert success">
-            รายการนี้รับเข้า Stock แล้ว: Part ID, JOB และ AMOUNT ถูกล็อก
+            รายการนี้รับเข้า Stock แล้ว: Part ID / Tooling ID, JOB และ AMOUNT ถูกล็อก
           </div>
         )}
 
@@ -1256,7 +1256,7 @@ function OrderTable({
                           getLabel={(x) => `${x.sku} · ${x.name}`}
                           getSearchText={(x) => `${x.sku || ""} ${x.name || ""}`}
                           placeholder="พิมพ์ Part ID / ชื่อ"
-                          canEdit={auth.can("can_edit_order_info")}
+                          canEdit={auth.can("can_edit_order_info") && o.item_type !== "TOOLING"}
                           onSave={(val) => onInlineSave(o, "part_id", val)}
                         />
                       </span>
