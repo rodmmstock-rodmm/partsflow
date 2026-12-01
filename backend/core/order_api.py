@@ -1115,6 +1115,8 @@ def receive_order(request, pk):
 
             stock_before = None
             stock_after = None
+            tooling_stock_before = None
+            tooling_stock_after = None
             tx = None
 
             # New business rule:
@@ -1152,6 +1154,29 @@ def receive_order(request, pk):
 
                 order.stock_received = True
                 order.stock_transaction = tx
+            elif (
+                order.legacy_source == "TOOLING_SAFETY_STOCK"
+                and order.legacy_id
+            ):
+                # Tooling Safety Stock orders store the ToolingItem UUID in
+                # legacy_id rather than linking a Part. Receive the ordered
+                # amount into that ToolingItem in the same atomic transaction.
+                tooling = ToolingItem.objects.select_for_update().filter(
+                    pk=order.legacy_id
+                ).first()
+                if not tooling:
+                    raise ValueError("ไม่พบรายการ Tooling ที่ผูกกับ Order นี้")
+
+                amount = int(order.amount or 0)
+                if amount <= 0:
+                    raise ValueError("AMOUNT ต้องมากกว่า 0")
+                if tooling.quantity + amount > 2147483647:
+                    raise ValueError("จำนวน Tooling เกินขีดจำกัดที่ระบบรองรับ")
+
+                tooling_stock_before = tooling.quantity
+                tooling.quantity += amount
+                tooling.save(update_fields=["quantity", "updated_at"])
+                tooling_stock_after = tooling.quantity
 
             now = timezone.now()
             order.received_at = now
@@ -1175,7 +1200,7 @@ def receive_order(request, pk):
                     "order_number": order.order_number,
                     "received_at": order.received_at.isoformat(),
                     "lifecycle_status": order.lifecycle_status,
-                    "stock_added": bool(tx),
+                    "stock_added": bool(tx) or tooling_stock_after is not None,
                     "stock_before": (
                         str(stock_before)
                         if stock_before is not None else None
@@ -1184,6 +1209,9 @@ def receive_order(request, pk):
                         str(stock_after)
                         if stock_after is not None else None
                     ),
+                    "tooling_stock_added": tooling_stock_after is not None,
+                    "tooling_stock_before": tooling_stock_before,
+                    "tooling_stock_after": tooling_stock_after,
                     "stock_transaction_id": (
                         str(tx.id) if tx else None
                     ),
