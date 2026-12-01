@@ -427,7 +427,7 @@ export function OrderInfoModal({
               initialLabel={form.toolingText}
               onSearch={async (text) => {
                 if (!text.trim()) return [];
-                const data = await apiGet("/tooling/items/");
+                const data = await apiGet("/orders/tooling-options/");
                 const needle = text.trim().toLowerCase();
                 return (data.results || []).filter((x) => (x.equipment_number + " " + x.name + " " + (x.detail || "")).toLowerCase().includes(needle)).slice(0, 15);
               }}
