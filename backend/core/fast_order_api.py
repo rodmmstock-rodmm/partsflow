@@ -58,10 +58,17 @@ def preset_json(item):
 @api_view(["GET", "POST"])
 @permission_classes([AllowAny])
 def fast_orders(request):
-    permission = "can_view_orders" if request.method == "GET" else "can_add_order"
-    actor, err = require_permission(request, permission)
+    actor, err = require_permission(request)
     if err:
         return err
+    from .auth_api import permissions_for
+    permissions = permissions_for(actor)
+    can_stock_fast_order = bool(permissions.get("can_add_fast_order_from_stock"))
+    if request.method == "GET":
+        if not (permissions.get("can_view_orders") or can_stock_fast_order):
+            return Response({"detail": "คุณไม่มีสิทธิ์ใช้งานส่วนนี้"}, status=403)
+    elif not (permissions.get("can_add_order") or can_stock_fast_order):
+        return Response({"detail": "คุณไม่มีสิทธิ์ใช้งานส่วนนี้"}, status=403)
 
     if request.method == "GET":
         q = str(request.GET.get("q", "")).strip()
@@ -69,6 +76,8 @@ def fast_orders(request):
         active = active_raw not in {"false", "0", "no", "inactive"}
 
         qs = preset_queryset().filter(active=active)
+        if can_stock_fast_order and not permissions.get("can_view_orders"):
+            qs = qs.filter(machine__isnull=True)
         if q:
             qs = qs.filter(
                 Q(part__sku__icontains=q) | Q(part__name__icontains=q)
@@ -80,6 +89,8 @@ def fast_orders(request):
 
     part_id = str(request.data.get("part_id") or "").strip()
     machine_id = str(request.data.get("machine_id") or "").strip()
+    if can_stock_fast_order and not permissions.get("can_add_order") and machine_id:
+        return Response({"detail": "สิทธิ์เพิ่ม Fast Order จาก Stock ใช้ได้เฉพาะรายการทั่วไป"}, status=403)
     factory = str(request.data.get("factory") or "MM-4").strip().upper()
 
     if factory not in {"MM-4", "MM-11"}:
@@ -128,13 +139,31 @@ def fast_orders(request):
 @api_view(["PATCH", "DELETE"])
 @permission_classes([AllowAny])
 def fast_order_detail(request, pk):
-    actor, err = require_permission(request, "can_add_order")
+    actor, err = require_permission(request)
     if err:
         return err
+    from .auth_api import permissions_for
+    permissions = permissions_for(actor)
+    can_add_order = bool(permissions.get("can_add_order"))
+    can_stock_fast_order = bool(permissions.get("can_add_fast_order_from_stock"))
+    if not (can_add_order or can_stock_fast_order):
+        return Response({"detail": "คุณไม่มีสิทธิ์ใช้งานส่วนนี้"}, status=403)
 
     item = preset_queryset().filter(pk=pk).first()
     if not item:
         return Response({"detail": "ไม่พบ Fast Order"}, status=404)
+
+    if not can_add_order:
+        if (
+            request.method != "PATCH"
+            or set(request.data.keys()) != {"active"}
+            or request.data.get("active") is not True
+            or item.machine_id is not None
+        ):
+            return Response(
+                {"detail": "สิทธิ์นี้ใช้ได้เฉพาะเปิดใช้งาน Fast Order ทั่วไปจาก Stock"},
+                status=403,
+            )
 
     if request.method == "DELETE":
         item.active = False

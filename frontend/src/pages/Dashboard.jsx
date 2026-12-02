@@ -656,7 +656,7 @@ export default function Dashboard() {
         </button>
       </div>
 
-      {auth.can("can_add_order") && partView === "active" && (
+      {auth.can("can_add_fast_order_from_stock") && partView === "active" && (
         <StockFastOrderActions
           parts={selectedFastOrderRows}
           defaultFactory={warehouse || "MM-4"}
@@ -713,7 +713,7 @@ export default function Dashboard() {
               <table className="dashboard-stock-table">
                 <thead>
                   <tr>
-                    {auth.can("can_add_order") && partView === "active" && (
+                    {auth.can("can_add_fast_order_from_stock") && partView === "active" && (
                       <th><input type="checkbox" aria-label="เลือกอะไหล่ทั้งหมดในหน้านี้" checked={parts.length > 0 && parts.filter((part) => part.active !== false).every((part) => !!selectedFastOrderParts[part.id])} onChange={(event) => toggleVisibleFastOrderParts(event.target.checked)} /></th>
                     )}
                     <th>รูป</th>
@@ -748,7 +748,7 @@ export default function Dashboard() {
                         title="คลิกเพื่อดูรายละเอียด"
                         style={{ cursor: "pointer" }}
                       >
-                        {auth.can("can_add_order") && partView === "active" && (
+                        {auth.can("can_add_fast_order_from_stock") && partView === "active" && (
                           <td onClick={(event) => event.stopPropagation()}>
                             {!inactive && <StockFastOrderCheckbox part={part} checked={!!selectedFastOrderParts[part.id]} onChange={(checked) => toggleFastOrderPart(part, checked)} />}
                           </td>

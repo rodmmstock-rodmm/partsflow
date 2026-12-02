@@ -25,6 +25,7 @@ PERMISSION_FIELDS = [
     "can_view_order_status",
     "can_view_order_updates",
     "can_add_order",
+    "can_add_fast_order_from_stock",
     "can_edit_order_info",
     "can_edit_order_date",
     "can_edit_purchase_info",
