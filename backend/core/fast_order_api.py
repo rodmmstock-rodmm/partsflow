@@ -76,6 +76,8 @@ def fast_orders(request):
         active = active_raw not in {"false", "0", "no", "inactive"}
 
         qs = preset_queryset().filter(active=active)
+        if can_stock_fast_order and not permissions.get("can_view_orders"):
+            qs = qs.filter(machine__isnull=True)
         if q:
             qs = qs.filter(
                 Q(part__sku__icontains=q) | Q(part__name__icontains=q)
@@ -152,8 +154,16 @@ def fast_order_detail(request, pk):
         return Response({"detail": "ไม่พบ Fast Order"}, status=404)
 
     if not can_add_order:
-        if request.method != "PATCH" or set(request.data.keys()) != {"active"} or request.data.get("active") is not True or item.machine_id is not None:
-            return Response({"detail": "สิทธิ์นี้ใช้ได้เฉพาะเปิดใช้งาน Fast Order ทั่วไปจาก Stock"}, status=403)
+        if (
+            request.method != "PATCH"
+            or set(request.data.keys()) != {"active"}
+            or request.data.get("active") is not True
+            or item.machine_id is not None
+        ):
+            return Response(
+                {"detail": "สิทธิ์นี้ใช้ได้เฉพาะเปิดใช้งาน Fast Order ทั่วไปจาก Stock"},
+                status=403,
+            )
 
     if request.method == "DELETE":
         item.active = False
