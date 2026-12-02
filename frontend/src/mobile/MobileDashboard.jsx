@@ -254,7 +254,7 @@ export default function MobileDashboard() {
               title="แตะเพื่อดูรายละเอียด"
               style={{ cursor: "pointer" }}
             >
-              <div className="m-part-card-top">
+              <div className={`m-part-card-top${auth.can("can_add_fast_order_from_stock") && view === "active" ? " has-fast-order-select" : ""}`}>
                 {auth.can("can_add_fast_order_from_stock") && view === "active" && (
                   <StockFastOrderCheckbox
                     part={p}
