@@ -220,7 +220,7 @@ export default function MobileDashboard() {
           </button>
         </div>
       </div>
-      {auth.can("can_add_order") && view === "active" && (
+      {auth.can("can_add_fast_order_from_stock") && view === "active" && (
         <StockFastOrderActions
           parts={selectedFastOrderRows}
           defaultFactory={warehouse || "MM-4"}
@@ -255,7 +255,7 @@ export default function MobileDashboard() {
               style={{ cursor: "pointer" }}
             >
               <div className="m-part-card-top">
-                {auth.can("can_add_order") && view === "active" && (
+                {auth.can("can_add_fast_order_from_stock") && view === "active" && (
                   <StockFastOrderCheckbox
                     part={p}
                     checked={!!selectedFastOrderParts[p.id]}
