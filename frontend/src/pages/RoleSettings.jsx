@@ -29,6 +29,7 @@ export const PERMISSIONS = [
 
   ["can_view_orders", "View Order", "Order"],
   ["can_add_order", "Add Order", "Order"],
+  ["can_add_fast_order_from_stock", "เลือกอะไหล่และเพิ่มไปยัง Fast Order จากหน้า Stock", "Fast Order"],
   ["can_edit_order_info", "Edit Order Information", "Order"],
   ["can_edit_order_date", "Edit Order Date", "Order"],
   ["can_edit_purchase_info", "Edit Purchase Information", "Order"],
