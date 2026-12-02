@@ -65,10 +65,11 @@ class StockFastOrderPermissionTests(TestCase):
         )
 
     def test_stock_permission_can_create_only_general_preset(self):
+        new_part = Part.objects.create(sku="FAST-PART-003", name="New General Part")
         request = self.factory.post(
             "/api/fast-orders/",
             {
-                "part_id": str(self.part.id),
+                "part_id": str(new_part.id),
                 "factory": "MM-4",
                 "machine_id": "",
                 "amount": 4,
@@ -80,7 +81,7 @@ class StockFastOrderPermissionTests(TestCase):
         self.assertEqual(response.status_code, 201)
         self.assertTrue(
             FastOrderPreset.objects.filter(
-                part=self.part,
+                part=new_part,
                 factory="MM-4",
                 machine__isnull=True,
                 active=True,
