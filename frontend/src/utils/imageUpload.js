@@ -13,12 +13,13 @@ function loadImage(file) {
 
 /**
  * Compress raster photos in the browser before upload.
- * Animated GIFs and formats the browser cannot decode (for example HEIC on
- * some iOS versions) are passed through for the existing server optimizer.
+ * Animated GIFs are passed through unchanged. HEIC/HEIF are attempted too:
+ * browsers that can decode them compress to WebP; unsupported browsers fall
+ * back to the original file for the existing server optimizer.
  */
 export async function optimizeImageForUpload(file) {
   if (!file || !String(file.type || "").startsWith("image/")) return file;
-  if (file.type === "image/gif" || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) return file;
+  if (file.type === "image/gif" || !["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"].includes(file.type)) return file;
 
   try {
     const image = await loadImage(file);
