@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import { apiDelete, apiGet, apiPatch, apiPost, apiUpload } from "../api";
+import { optimizeImageForUpload } from "../utils/imageUpload";
 import { useAuth } from "../auth";
 import { Alert, Modal, PageHeader, formatDMY } from "../components/Common";
 import { useFeedback } from "../feedback";
@@ -43,7 +44,8 @@ export function ToolModal({ row, onClose, onSaved }) {
         : await apiPost("/tools/", form);
       if (imageFile && saved?.id) {
         const data = new FormData();
-        data.append("image", imageFile);
+        const optimizedImage = await optimizeImageForUpload(imageFile);
+        data.append("image", optimizedImage);
         await apiUpload(`/tools/${saved.id}/image/`, data);
       }
       onSaved();
@@ -93,8 +95,8 @@ export function ToolModal({ row, onClose, onSaved }) {
           <label className="field span2">
             <span>รูปภาพอุปกรณ์</span>
             {form.image_url && !imageFile && <img src={form.image_url} alt="รูปอุปกรณ์ปัจจุบัน" style={{ width: 120, height: 90, objectFit: "contain", borderRadius: 8, background: "#f3f6fa" }} />}
-            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(e) => setImageFile(e.target.files?.[0] || null)} />
-            <small>รองรับ JPG, PNG, WEBP, GIF ขนาดไม่เกิน 10 MB</small>
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" onChange={(e) => setImageFile(e.target.files?.[0] || null)} />
+            <small>รองรับ JPG, PNG, WEBP, GIF, HEIC ขนาดไม่เกิน 10 MB</small>
           </label>
           <label className="field span2">
             <span>Remark</span>

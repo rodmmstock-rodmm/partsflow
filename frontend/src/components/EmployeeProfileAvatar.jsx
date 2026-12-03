@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { apiUpload } from "../api";
+import { optimizeImageForUpload } from "../utils/imageUpload";
 import { useAuth } from "../auth";
 import { Alert, Modal } from "./Common";
 import EmployeePhoto from "./EmployeePhoto";
@@ -59,8 +60,8 @@ export default function EmployeeProfileAvatar() {
   function chooseFile(event) {
     const next = event.target.files?.[0] || null;
     if (!next) return;
-    if (!/^image\/(jpeg|png|webp|gif)$/.test(next.type)) {
-      setError("กรุณาเลือกไฟล์ JPG, PNG, WEBP หรือ GIF");
+    if (!/^image\/(jpeg|png|webp|gif|heic|heif)$/.test(next.type)) {
+      setError("กรุณาเลือกไฟล์ JPG, PNG, WEBP, HEIC หรือ GIF");
       event.target.value = "";
       return;
     }
@@ -83,7 +84,12 @@ export default function EmployeeProfileAvatar() {
     };
     probe.onerror = () => {
       URL.revokeObjectURL(url);
-      setError("ไม่สามารถเปิดไฟล์รูปภาพนี้ได้");
+      setSourceFile(next);
+      setSourceUrl("");
+      setSourceSize(null);
+      setCroppedFile(next);
+      setCroppedPreview("");
+      setError("อุปกรณ์ไม่สามารถแสดงตัวอย่างไฟล์นี้ได้ จะอัปโหลดไฟล์ต้นฉบับโดยไม่ครอป");
     };
     probe.src = url;
     event.target.value = "";
@@ -158,7 +164,8 @@ export default function EmployeeProfileAvatar() {
     setError("");
     try {
       const body = new FormData();
-      body.append("image", croppedFile);
+      const optimizedImage = await optimizeImageForUpload(croppedFile);
+      body.append("image", optimizedImage);
       await apiUpload(`/employees/${employee.id}/image/`, body);
       await auth.refresh();
       close();
@@ -241,8 +248,8 @@ export default function EmployeeProfileAvatar() {
               <button type="button" className="btn ghost" onClick={() => inputRef.current?.click()}>{sourceUrl || employee?.image_url ? "เลือก/ปรับรูปภาพ" : "เพิ่มรูปภาพ"}</button>
               {croppedFile && <button type="button" className="btn primary" disabled={busy} onClick={upload}>{busy ? "กำลังอัปโหลด..." : "บันทึกรูปภาพ"}</button>}
             </div>
-            <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={chooseFile} style={{ display: "none" }} />
-            <small style={{ color: "#718096" }}>JPG / PNG / WEBP ไม่เกิน 10 MB · GIF ไม่เกิน 5 MB และไม่ Crop</small>
+            <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" onChange={chooseFile} style={{ display: "none" }} />
+            <small style={{ color: "#718096" }}>JPG / PNG / WEBP / HEIC ไม่เกิน 10 MB · GIF ไม่เกิน 5 MB และไม่ Crop</small>
             <Alert>{error}</Alert>
           </div>
         </Modal>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiDelete, apiGet, apiPatch, apiPost, apiUpload } from "../api";
+import { optimizeImageForUpload } from "../utils/imageUpload";
 import { useAuth } from "../auth";
 import { Alert, Modal, PageHeader, Pagination, PartImage, SearchableSelect, SkeletonRows, fmt, stockDisplay, isNoCountSku } from "../components/Common";
 import { useFeedback } from "../feedback";
@@ -66,7 +67,7 @@ export function PartModal({ part, options, onClose, onSaved }) {
     if (!allowed.includes(file.type)) {
       event.target.value = "";
       setImageFile(null);
-      setError("รองรับเฉพาะ JPG, PNG, WEBP และ GIF");
+      setError("รองรับเฉพาะ JPG, PNG, WEBP, HEIC และ GIF");
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
@@ -103,7 +104,8 @@ export function PartModal({ part, options, onClose, onSaved }) {
 
       if (imageFile) {
         const uploadData = new FormData();
-        uploadData.append("image", imageFile);
+        const optimizedImage = await optimizeImageForUpload(imageFile);
+        uploadData.append("image", optimizedImage);
         savedPart = await apiUpload(`/parts/${savedPart.id}/image/`, uploadData);
         setImageFile(null);
         setForm((current) => ({ ...current, ...savedPart }));
