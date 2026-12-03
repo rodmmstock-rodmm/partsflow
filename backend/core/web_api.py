@@ -1195,6 +1195,7 @@ def safety_stock(request):
             stock_qty__lt=F("min_stock"),
         )
         .exclude(sku__istartswith="N")
+        .exclude(sku__istartswith="M")
         .annotate(
             last_machine_code=Subquery(latest_issue.values("machine__code")[:1]),
             last_machine_id=Subquery(latest_issue.values("machine_id")[:1]),
