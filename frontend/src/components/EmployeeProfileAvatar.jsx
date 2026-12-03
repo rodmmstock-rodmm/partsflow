@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { apiUpload } from "../api";
+import { optimizeImageForUpload } from "../utils/imageUpload";
 import { useAuth } from "../auth";
 import { Alert, Modal } from "./Common";
 import EmployeePhoto from "./EmployeePhoto";
@@ -158,7 +159,8 @@ export default function EmployeeProfileAvatar() {
     setError("");
     try {
       const body = new FormData();
-      body.append("image", croppedFile);
+      const optimizedImage = await optimizeImageForUpload(croppedFile);
+      body.append("image", optimizedImage);
       await apiUpload(`/employees/${employee.id}/image/`, body);
       await auth.refresh();
       close();
