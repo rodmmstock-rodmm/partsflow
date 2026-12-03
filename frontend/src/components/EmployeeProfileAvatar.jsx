@@ -84,7 +84,12 @@ export default function EmployeeProfileAvatar() {
     };
     probe.onerror = () => {
       URL.revokeObjectURL(url);
-      setError("ไม่สามารถเปิดไฟล์รูปภาพนี้ได้");
+      setSourceFile(next);
+      setSourceUrl("");
+      setSourceSize(null);
+      setCroppedFile(next);
+      setCroppedPreview("");
+      setError("อุปกรณ์ไม่สามารถแสดงตัวอย่างไฟล์นี้ได้ จะอัปโหลดไฟล์ต้นฉบับโดยไม่ครอป");
     };
     probe.src = url;
     event.target.value = "";
