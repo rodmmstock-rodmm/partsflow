@@ -60,8 +60,8 @@ export default function EmployeeProfileAvatar() {
   function chooseFile(event) {
     const next = event.target.files?.[0] || null;
     if (!next) return;
-    if (!/^image\/(jpeg|png|webp|gif)$/.test(next.type)) {
-      setError("กรุณาเลือกไฟล์ JPG, PNG, WEBP หรือ GIF");
+    if (!/^image\/(jpeg|png|webp|gif|heic|heif)$/.test(next.type)) {
+      setError("กรุณาเลือกไฟล์ JPG, PNG, WEBP, HEIC หรือ GIF");
       event.target.value = "";
       return;
     }
@@ -243,8 +243,8 @@ export default function EmployeeProfileAvatar() {
               <button type="button" className="btn ghost" onClick={() => inputRef.current?.click()}>{sourceUrl || employee?.image_url ? "เลือก/ปรับรูปภาพ" : "เพิ่มรูปภาพ"}</button>
               {croppedFile && <button type="button" className="btn primary" disabled={busy} onClick={upload}>{busy ? "กำลังอัปโหลด..." : "บันทึกรูปภาพ"}</button>}
             </div>
-            <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={chooseFile} style={{ display: "none" }} />
-            <small style={{ color: "#718096" }}>JPG / PNG / WEBP ไม่เกิน 10 MB · GIF ไม่เกิน 5 MB และไม่ Crop</small>
+            <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" onChange={chooseFile} style={{ display: "none" }} />
+            <small style={{ color: "#718096" }}>JPG / PNG / WEBP / HEIC ไม่เกิน 10 MB · GIF ไม่เกิน 5 MB และไม่ Crop</small>
             <Alert>{error}</Alert>
           </div>
         </Modal>
