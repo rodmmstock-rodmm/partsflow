@@ -87,8 +87,8 @@ def stock_total(rows):
 
 
 def is_no_count_part(part):
-    """Part IDs starting with N are issued without decrementing inventory."""
-    return str(getattr(part, "sku", "") or "").strip().upper().startswith("N")
+    """Part IDs starting with M or N are issued without decrementing inventory."""
+    return str(getattr(part, "sku", "") or "").strip().upper().startswith(("M", "N"))
 
 
 def tx_no(prefix):
