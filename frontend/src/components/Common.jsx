@@ -82,7 +82,7 @@ export function NotificationBell({ compact = false }) {
               {summary.safety_stock > 0 && (
                 <button type="button" className="notif-item" onClick={() => go("/safety-stock")}>
                   <span className="notif-item-icon danger">⚠</span>
-                  <span>อะไหล่ต่ำกว่า Min <strong>{summary.safety_stock}</strong> รายการ</span>
+                  <span>รายการต่ำกว่า Min <strong>{summary.safety_stock}</strong> รายการ</span>
                 </button>
               )}
               {summary.wait_confirm_steps > 0 && (
