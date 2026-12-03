@@ -5,7 +5,7 @@ from django.test import TestCase
 from rest_framework.test import APIRequestFactory
 
 from core.models import Employee, Inventory, Machine, Part, StockTransaction
-from core.stock_api import is_no_count_part, issue_stock
+from core.stock_api import history_delete, history_update, is_no_count_part, issue_stock
 from core.web_api import part_stock_status
 
 
@@ -62,6 +62,29 @@ class NoCountPartTests(TestCase):
         transaction = StockTransaction.objects.get(part=part)
         self.assertEqual(transaction.transaction_type, "ISSUE")
         self.assertEqual(transaction.quantity, Decimal("25"))
+
+    def test_m_issue_history_edit_and_void_do_not_change_stock(self):
+        part = Part.objects.create(sku="M-004", name="No-count M part")
+        inventory = Inventory.objects.create(part=part, quantity=Decimal("0"))
+        response = self.issue(part, 25)
+        self.assertEqual(response.status_code, 200)
+        tx = StockTransaction.objects.get(part=part)
+
+        update_request = self.factory.patch(
+            f"/api/stock/history/{tx.pk}/", {"quantity": 30}, format="json"
+        )
+        with patch("core.stock_api.require_permission", return_value=(self.recorder, None)):
+            update_response = history_update(update_request, tx.pk)
+        self.assertEqual(update_response.status_code, 200)
+        inventory.refresh_from_db()
+        self.assertEqual(inventory.quantity, Decimal("0"))
+
+        delete_request = self.factory.delete(f"/api/stock/history/{tx.pk}/")
+        with patch("core.stock_api.require_permission", return_value=(self.recorder, None)):
+            delete_response = history_delete(delete_request, tx.pk)
+        self.assertEqual(delete_response.status_code, 200)
+        inventory.refresh_from_db()
+        self.assertEqual(inventory.quantity, Decimal("0"))
 
     def test_regular_part_still_rejects_issue_above_stock(self):
         part = Part.objects.create(sku="P-001", name="Counted part")
