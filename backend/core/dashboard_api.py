@@ -8,7 +8,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from .auth_api import require_permission
-from .models import Inventory, OrderRecord, Part
+from .models import Inventory, OrderRecord, Part, ToolingItem
 
 QTY_FIELD = DecimalField(max_digits=18, decimal_places=2)
 
@@ -42,6 +42,7 @@ def dashboard(request):
     low_parts = (
         Part.objects.filter(active=True, min_stock__gt=0)
         .exclude(sku__istartswith="N")
+        .exclude(sku__istartswith="M")
         .annotate(
             stock_qty=Coalesce(
                 Subquery(inventory_total, output_field=QTY_FIELD),
@@ -52,6 +53,14 @@ def dashboard(request):
         )
         .filter(stock_qty__lt=F("min_stock"))
     )
+
+    active_tooling_order_ids = OrderRecord.objects.filter(
+        legacy_source="TOOLING_SAFETY_STOCK",
+        is_deleted=False,
+        procurement_phase=OrderRecord.PROCUREMENT_PURCHASE,
+        lifecycle_status__in=[OrderRecord.LIFECYCLE_ACTIVE, OrderRecord.LIFECYCLE_WAIT_CONFIRM],
+    ).values_list("legacy_id", flat=True)
+    low_tooling = ToolingItem.objects.filter(active=True, quantity__lt=F("min_quantity"))
 
     today = timezone.localdate()
     month_start = today.replace(day=1)
@@ -71,8 +80,8 @@ def dashboard(request):
         {
             "kpi": {
                 "parts": Part.objects.filter(active=True).count(),
-                "safety_stock": low_parts.filter(active_ordering=False).count(),
-                "safety_stock_ordered": low_parts.filter(active_ordering=True).count(),
+                "safety_stock": low_parts.filter(active_ordering=False).count() + low_tooling.exclude(id__in=active_tooling_order_ids).count(),
+                "safety_stock_ordered": low_parts.filter(active_ordering=True).count() + low_tooling.filter(id__in=active_tooling_order_ids).count(),
                 "monthly_purchase_spend": str(monthly_spend or Decimal("0")),
                 "spend_month": month_start.strftime("%Y-%m"),
             }
