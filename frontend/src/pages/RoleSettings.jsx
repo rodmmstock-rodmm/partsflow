@@ -115,12 +115,12 @@ export function EmployeeModal({ row, roles, onClose, onSaved }) {
   useEffect(()=>{if(!imagePreview)return undefined;return()=>URL.revokeObjectURL(imagePreview)},[imagePreview]);
   function chooseImage(event){
     const file=event.target.files?.[0];if(!file)return;
-    if(!/^image\/(jpeg|png|webp|gif|heic|heif)$/.test(file.type)||(file.type==="image/gif"?file.size>5*1024*1024:file.size>10*1024*1024)){setError(file.type==="image/gif"?"GIF ต้องมีขนาดไม่เกิน 5 MB":"กรุณาเลือก JPG, PNG หรือ WEBP ขนาดไม่เกิน 10 MB");event.target.value="";return}
+    if(!/^image\/(jpeg|png|webp|gif|heic|heif)$/.test(file.type)||(file.type==="image/gif"?file.size>5*1024*1024:file.size>10*1024*1024)){setError(file.type==="image/gif"?"GIF ต้องมีขนาดไม่เกิน 5 MB":"กรุณาเลือก JPG, PNG, WEBP หรือ HEIC ขนาดไม่เกิน 10 MB");event.target.value="";return}
     const url=URL.createObjectURL(file);
     if(file.type==="image/gif"){setImageSource(file);setCropUrl("");setCropSize(null);setZoom(1);setOffset({x:0,y:0});setImageFile(file);setImagePreview(url);setError("");event.target.value="";return}
     const probe=new Image();
     probe.onload=()=>{setImageSource(file);setCropUrl(url);setCropSize({width:probe.naturalWidth,height:probe.naturalHeight});setZoom(1);setOffset({x:0,y:0});setImageFile(null);setImagePreview("");setError("")};
-    probe.onerror=()=>{setImageSource(file);setCropUrl("");setCropSize(null);setImageFile(file);setImagePreview("");setError("อุปกรณ์ไม่สามารถแสดงตัวอย่างไฟล์นี้ได้ จะอัปโหลดไฟล์ต้นฉบับโดยไม่ครอป")};probe.src=url;event.target.value="";
+    probe.onerror=()=>{URL.revokeObjectURL(url);setImageSource(file);setCropUrl("");setCropSize(null);setImageFile(file);setImagePreview("");setError("อุปกรณ์ไม่สามารถแสดงตัวอย่างไฟล์นี้ได้ จะอัปโหลดไฟล์ต้นฉบับโดยไม่ครอป")};probe.src=url;event.target.value="";
   }
   function clampOffset(next,nextZoom=zoom){
     if(!cropSize)return next;
