@@ -67,7 +67,7 @@ export function PartModal({ part, options, onClose, onSaved }) {
     if (!allowed.includes(file.type)) {
       event.target.value = "";
       setImageFile(null);
-      setError("รองรับเฉพาะ JPG, PNG, WEBP และ GIF");
+      setError("รองรับเฉพาะ JPG, PNG, WEBP, HEIC และ GIF");
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
