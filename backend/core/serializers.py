@@ -284,7 +284,7 @@ class PartListSerializer(serializers.ModelSerializer):
         if cache is None:
             cache = self._partsflow_status_cache = {}
         if part.pk not in cache:
-            if str(part.sku or "").strip().upper().startswith("N"):
+            if str(part.sku or "").strip().upper().startswith(("M", "N")):
                 status = "normal"
             elif bool(getattr(part, "active_ordering", False)):
                 status = "ordering_now"

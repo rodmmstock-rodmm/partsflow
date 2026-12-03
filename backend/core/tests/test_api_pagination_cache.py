@@ -20,6 +20,7 @@ from core.models import (
     Part,
     StockTransaction,
     Supplier,
+    ToolingItem,
     Unit,
 )
 from core.stock_api import history_list
@@ -218,6 +219,33 @@ class ApiPaginationAndCacheTests(TestCase):
         Inventory.objects.create(
             part=no_count, location=self.location, quantity=Decimal("0")
         )
+        no_count_m = Part.objects.create(
+            sku="M-001",
+            name="M Prefix No Count Part",
+            location=self.location,
+            min_stock=Decimal("10"),
+            active=True,
+        )
+        Inventory.objects.create(
+            part=no_count_m, location=self.location, quantity=Decimal("0")
+        )
+        low_tooling = ToolingItem.objects.create(
+            name="Low Tooling", quantity=0, min_quantity=2
+        )
+        ordered_tooling = ToolingItem.objects.create(
+            name="Ordered Tooling", quantity=0, min_quantity=2
+        )
+        OrderRecord.objects.create(
+            order_number="ORD-TOOLING-001",
+            order_date=date.today(),
+            part_name=ordered_tooling.name,
+            unit_text="PCS",
+            legacy_source="TOOLING_SAFETY_STOCK",
+            legacy_id=str(ordered_tooling.id),
+            procurement_phase=OrderRecord.PROCUREMENT_PURCHASE,
+            lifecycle_status=OrderRecord.LIFECYCLE_ACTIVE,
+            is_deleted=False,
+        )
         OrderRecord.objects.create(
             order_number="ORD-001",
             order_date=date.today(),
@@ -239,10 +267,10 @@ class ApiPaginationAndCacheTests(TestCase):
                 key: response.data["kpi"][key]
                 for key in ("parts", "safety_stock", "safety_stock_ordered")
             },
-            {"parts": 3, "safety_stock": 1, "safety_stock_ordered": 1},
+            {"parts": 4, "safety_stock": 2, "safety_stock_ordered": 2},
         )
-        # Dashboard currently performs four bounded aggregate/count queries.
-        self.assertLessEqual(len(queries), 4)
+        # Dashboard uses bounded aggregate/count queries plus two lightweight Tooling ID lookups.
+        self.assertLessEqual(len(queries), 5)
 
     def test_safety_stock_filters_in_database_and_uses_latest_non_void_issue(self):
         latest_machine = Machine.objects.create(
@@ -348,6 +376,16 @@ class ApiPaginationAndCacheTests(TestCase):
         )
         Inventory.objects.create(
             part=at_minimum, location=self.location, quantity=Decimal("5")
+        )
+        m_part = Part.objects.create(
+            sku="M-SAFETY-001",
+            name="M Prefix Part",
+            location=self.location,
+            min_stock=Decimal("10"),
+            active=True,
+        )
+        Inventory.objects.create(
+            part=m_part, location=self.location, quantity=Decimal("0")
         )
         n_part = Part.objects.create(
             sku="N-SAFETY-001",

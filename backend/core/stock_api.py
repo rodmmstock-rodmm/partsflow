@@ -87,8 +87,8 @@ def stock_total(rows):
 
 
 def is_no_count_part(part):
-    """Part IDs starting with N are issued without decrementing inventory."""
-    return str(getattr(part, "sku", "") or "").strip().upper().startswith("N")
+    """Part IDs starting with M or N are issued without decrementing inventory."""
+    return str(getattr(part, "sku", "") or "").strip().upper().startswith(("M", "N"))
 
 
 def tx_no(prefix):
@@ -344,6 +344,13 @@ def transaction_affects_current_inventory(tx):
     ).upper() in {"WEB", "ORDER"}
 
 
+def transaction_updates_inventory(tx):
+    # M/N items record issue history but do not decrement physical inventory.
+    if is_no_count_part(tx.part) and type_group(tx.transaction_type) == "OUT":
+        return False
+    return transaction_affects_current_inventory(tx)
+
+
 def recorder_name(tx):
     return transaction_recorder_name(tx)
 
@@ -588,7 +595,7 @@ def history_update(request, pk):
                 tx.remark = str(request.data.get("remark") or "").strip()
             tx.save()
 
-            if transaction_affects_current_inventory(tx):
+            if transaction_updates_inventory(tx):
                 new_effect = inventory_effect(tx)
                 delta = new_effect - old_effect
                 if delta:
@@ -617,7 +624,7 @@ def history_delete(request, pk):
 
     try:
         with transaction.atomic():
-            if transaction_affects_current_inventory(tx):
+            if transaction_updates_inventory(tx):
                 rows = locked_inventory(tx.part)
                 add_stock_to_first_row(rows, -inventory_effect(tx))
             tx.is_void = True
