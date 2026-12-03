@@ -477,11 +477,9 @@ export function formatDMY(value, withTime = false) {
   return `${datePart} ${hh}:${min}`;
 }
 
-// Items whose Part ID starts with "N" are bulk/uncountable stock (wire,
-// tape, tubing, etc. that gets cut to length) - showing a precise number
-// is misleading, so the stock quantity display is replaced with a prompt
-// to physically check on-site instead.
-export const isNoCountSku = (sku) => String(sku || "").trim().toUpperCase().startsWith("N");
+// Items whose Part ID starts with "M" or "N" require a physical stock check;
+// displaying a precise quantity would be misleading for these items.
+export const isNoCountSku = (sku) => /^[MN]/i.test(String(sku || "").trim());
 export const stockDisplay = (part) =>
   isNoCountSku(part?.sku) ? "เช็คหน้างาน" : fmt(part?.stock_qty);
 export const money = (v) => Number(v || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
