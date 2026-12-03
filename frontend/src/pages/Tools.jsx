@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import { apiDelete, apiGet, apiPatch, apiPost, apiUpload } from "../api";
+import { optimizeImageForUpload } from "../utils/imageUpload";
 import { useAuth } from "../auth";
 import { Alert, Modal, PageHeader, formatDMY } from "../components/Common";
 import { useFeedback } from "../feedback";
@@ -43,7 +44,8 @@ export function ToolModal({ row, onClose, onSaved }) {
         : await apiPost("/tools/", form);
       if (imageFile && saved?.id) {
         const data = new FormData();
-        data.append("image", imageFile);
+        const optimizedImage = await optimizeImageForUpload(imageFile);
+        data.append("image", optimizedImage);
         await apiUpload(`/tools/${saved.id}/image/`, data);
       }
       onSaved();
