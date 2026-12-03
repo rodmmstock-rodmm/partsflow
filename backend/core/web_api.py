@@ -163,8 +163,8 @@ def image_payload(part):
 
 
 def part_stock_status(part, stock_qty):
-    """Dashboard status priority: N-prefix > Ordering > Out > Low > Normal."""
-    if str(part.sku or "").strip().upper().startswith("N"):
+    """Dashboard status priority: M/N-prefix > Ordering > Out > Low > Normal."""
+    if str(part.sku or "").strip().upper().startswith(("M", "N")):
         return {"stock_status": "normal", "stock_status_label": "ปกติ"}
     if bool(getattr(part, "active_ordering", False)):
         return {"stock_status": "ordering_now", "stock_status_label": "กำลังสั่ง"}
