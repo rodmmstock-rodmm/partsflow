@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { apiDelete, apiGet, apiPatch, apiPost, apiUpload } from "../api";
+import { optimizeImageForUpload } from "../utils/imageUpload";
 import { useAuth } from "../auth";
 import { Alert, PageHeader, Pagination } from "../components/Common";
 import BackupDownloadButton from "../components/BackupDownloadButton";
@@ -98,7 +99,8 @@ export default function Tooling() {
         : await apiPost("/tooling/items/", form);
       if (imageFile) {
         const payload = new FormData();
-        payload.append("image", imageFile);
+        const optimizedImage = await optimizeImageForUpload(imageFile);
+        payload.append("image", optimizedImage);
         await apiUpload(`/tooling/items/${saved.id}/image/`, payload);
       }
       setEditing(null); setForm(empty); setImageFile(null); setFormOpen(false);
