@@ -1,8 +1,8 @@
 from decimal import Decimal
 from django.utils import timezone
 
-from django.db.models import CharField, Count, DecimalField, Exists, F, OuterRef, Q, Subquery, Sum, Value
-from django.db.models.functions import Cast, Coalesce
+from django.db.models import Count, DecimalField, Exists, F, OuterRef, Q, Subquery, Sum, Value
+from django.db.models.functions import Coalesce
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -54,24 +54,28 @@ def dashboard(request):
         .filter(stock_qty__lt=F("min_stock"))
     )
 
-    active_tooling_order = OrderRecord.objects.filter(
-        legacy_source="TOOLING_SAFETY_STOCK",
-        legacy_id=Cast(OuterRef("pk"), output_field=CharField()),
-        is_deleted=False,
-        procurement_phase=OrderRecord.PROCUREMENT_PURCHASE,
-        lifecycle_status__in=[OrderRecord.LIFECYCLE_ACTIVE, OrderRecord.LIFECYCLE_WAIT_CONFIRM],
+    low_tooling_ids = list(
+        ToolingItem.objects.filter(
+            active=True, quantity__lt=F("min_quantity")
+        ).values_list("id", flat=True)
     )
-    low_tooling = ToolingItem.objects.filter(
-        active=True, quantity__lt=F("min_quantity")
-    ).annotate(active_ordering=Exists(active_tooling_order))
+    active_tooling_order_ids = set(
+        OrderRecord.objects.filter(
+            legacy_source="TOOLING_SAFETY_STOCK",
+            legacy_id__in=[str(item_id) for item_id in low_tooling_ids],
+            is_deleted=False,
+            procurement_phase=OrderRecord.PROCUREMENT_PURCHASE,
+            lifecycle_status__in=[OrderRecord.LIFECYCLE_ACTIVE, OrderRecord.LIFECYCLE_WAIT_CONFIRM],
+        ).values_list("legacy_id", flat=True)
+    )
     part_counts = low_parts.aggregate(
         unordered=Count("pk", filter=Q(active_ordering=False)),
         ordered=Count("pk", filter=Q(active_ordering=True)),
     )
-    tooling_counts = low_tooling.aggregate(
-        unordered=Count("pk", filter=Q(active_ordering=False)),
-        ordered=Count("pk", filter=Q(active_ordering=True)),
+    tooling_ordered_count = sum(
+        1 for item_id in low_tooling_ids if str(item_id) in active_tooling_order_ids
     )
+    tooling_unordered_count = len(low_tooling_ids) - tooling_ordered_count
 
     today = timezone.localdate()
     month_start = today.replace(day=1)
@@ -91,8 +95,8 @@ def dashboard(request):
         {
             "kpi": {
                 "parts": Part.objects.filter(active=True).count(),
-                "safety_stock": part_counts["unordered"] + tooling_counts["unordered"],
-                "safety_stock_ordered": part_counts["ordered"] + tooling_counts["ordered"],
+                "safety_stock": part_counts["unordered"] + tooling_unordered_count,
+                "safety_stock_ordered": part_counts["ordered"] + tooling_ordered_count,
                 "monthly_purchase_spend": str(monthly_spend or Decimal("0")),
                 "spend_month": month_start.strftime("%Y-%m"),
             }
@@ -144,16 +148,24 @@ def notification_summary(request):
         )
         .filter(stock_qty__lt=F("min_stock"), active_ordering=False)
     )
-    active_tooling_order = OrderRecord.objects.filter(
-        legacy_source="TOOLING_SAFETY_STOCK",
-        legacy_id=Cast(OuterRef("pk"), output_field=CharField()),
-        is_deleted=False,
-        procurement_phase=OrderRecord.PROCUREMENT_PURCHASE,
-        lifecycle_status__in=[OrderRecord.LIFECYCLE_ACTIVE, OrderRecord.LIFECYCLE_WAIT_CONFIRM],
+    low_tooling_ids = list(
+        ToolingItem.objects.filter(
+            active=True, quantity__lt=F("min_quantity")
+        ).values_list("id", flat=True)
     )
-    safety_stock = safety_stock_parts.count() + ToolingItem.objects.filter(
-        active=True, quantity__lt=F("min_quantity")
-    ).annotate(active_ordering=Exists(active_tooling_order)).filter(active_ordering=False).count()
+    active_tooling_order_ids = set(
+        OrderRecord.objects.filter(
+            legacy_source="TOOLING_SAFETY_STOCK",
+            legacy_id__in=[str(item_id) for item_id in low_tooling_ids],
+            is_deleted=False,
+            procurement_phase=OrderRecord.PROCUREMENT_PURCHASE,
+            lifecycle_status__in=[OrderRecord.LIFECYCLE_ACTIVE, OrderRecord.LIFECYCLE_WAIT_CONFIRM],
+        ).values_list("legacy_id", flat=True)
+    )
+    tooling_unordered_count = sum(
+        1 for item_id in low_tooling_ids if str(item_id) not in active_tooling_order_ids
+    )
+    safety_stock = safety_stock_parts.count() + tooling_unordered_count
 
     from .auth_api import permissions_for
     from .models import OrderStep
