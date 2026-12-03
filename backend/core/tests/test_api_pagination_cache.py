@@ -269,8 +269,8 @@ class ApiPaginationAndCacheTests(TestCase):
             },
             {"parts": 4, "safety_stock": 2, "safety_stock_ordered": 2},
         )
-        # Dashboard currently performs four bounded aggregate/count queries.
-        self.assertLessEqual(len(queries), 4)
+        # Dashboard uses bounded aggregate/count queries plus two lightweight Tooling ID lookups.
+        self.assertLessEqual(len(queries), 5)
 
     def test_safety_stock_filters_in_database_and_uses_latest_non_void_issue(self):
         latest_machine = Machine.objects.create(
