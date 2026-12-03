@@ -130,7 +130,7 @@ def notification_summary(request):
             OrderRecord.LIFECYCLE_WAIT_CONFIRM,
         ],
     )
-    safety_stock = (
+    safety_stock_parts = (
         Part.objects.filter(active=True, min_stock__gt=0)
         .exclude(sku__istartswith="N")
         .exclude(sku__istartswith="M")
@@ -143,6 +143,13 @@ def notification_summary(request):
             active_ordering=Exists(active_order),
         )
         .filter(stock_qty__lt=F("min_stock"), active_ordering=False)
+    )
+    active_tooling_order = OrderRecord.objects.filter(
+        legacy_source="TOOLING_SAFETY_STOCK",
+        legacy_id=Cast(OuterRef("pk"), output_field=CharField()),
+        is_deleted=False,
+        procurement_phase=OrderRecord.PROCUREMENT_PURCHASE,
+        lifecycle_status__in=[OrderRecord.LIFECYCLE_ACTIVE, OrderRecord.LIFECYCLE_WAIT_CONFIRM],
     )
     safety_stock = safety_stock_parts.count() + ToolingItem.objects.filter(
         active=True, quantity__lt=F("min_quantity")
