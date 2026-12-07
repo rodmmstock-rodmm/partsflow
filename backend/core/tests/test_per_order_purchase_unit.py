@@ -1,8 +1,11 @@
+from unittest.mock import patch
+
 from django.test import TestCase
 from django.urls import reverse
-from rest_framework.test import APIClient
+from rest_framework.test import APIClient, APIRequestFactory
 
 from core.models import Employee, Inventory, Machine, Maker, Part, RoleAccess, Unit, OrderRecord
+from core.web_api import part_detail
 
 
 class PerOrderPurchaseUnitTests(TestCase):
@@ -92,3 +95,39 @@ class PerOrderPurchaseUnitTests(TestCase):
         self.assertEqual(received.status_code, 200, received.data)
         inventory.refresh_from_db()
         self.assertEqual(inventory.quantity, 12)
+
+    def test_part_default_purchase_unit_is_saved_and_matching_unit_forces_one_to_one(self):
+        order = self.create_order()
+        factory = APIRequestFactory()
+        request = factory.patch(
+            f"/api/parts/{self.part.id}/",
+            {
+                "default_purchase_unit": "BOX",
+                "default_purchase_unit_conversion": "24",
+            },
+            format="json",
+        )
+        with patch("core.web_api.require_permission", return_value=(self.actor, None)):
+            response = part_detail(request, pk=str(self.part.id))
+        self.assertEqual(response.status_code, 200, response.data)
+        self.part.refresh_from_db()
+        self.assertEqual(self.part.default_purchase_unit, "BOX")
+        self.assertEqual(str(self.part.default_purchase_unit_conversion), "24.0000")
+        self.assertEqual(response.data["default_purchase_unit"], "BOX")
+        self.assertEqual(str(order.stock_unit_conversion), "20.0000")
+
+        request = factory.patch(
+            f"/api/parts/{self.part.id}/",
+            {
+                "default_purchase_unit": " pcs ",
+                "default_purchase_unit_conversion": "99",
+            },
+            format="json",
+        )
+        with patch("core.web_api.require_permission", return_value=(self.actor, None)):
+            response = part_detail(request, pk=str(self.part.id))
+        self.assertEqual(response.status_code, 200, response.data)
+        self.part.refresh_from_db()
+        self.assertEqual(self.part.default_purchase_unit, "pcs")
+        self.assertEqual(str(self.part.default_purchase_unit_conversion), "1.0000")
+        self.assertEqual(str(order.stock_unit_conversion), "20.0000")
