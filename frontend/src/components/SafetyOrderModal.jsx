@@ -58,7 +58,7 @@ export default function SafetyOrderModal({ rows, employee, onClose, onSaved }) {
     (x.item_type !== "TOOLING" && (
       !String(x.purchase_unit || "").trim() ||
       (!unitsMatch(x.purchase_unit, x.unit_code) &&
-        (!Number.isFinite(Number(x.conversion)) || Number(x.conversion) <= 0))
+        (!Number.isInteger(Number(x.conversion)) || Number(x.conversion) <= 0))
     ))
   ), [items]);
   const update = (i, p) => setItems(xs => xs.map((x, n) => n === i ? { ...x, ...p } : x));
@@ -68,7 +68,7 @@ export default function SafetyOrderModal({ rows, employee, onClose, onSaved }) {
     setError("");
     if (!orderedById) return setError("กรุณาเลือกชื่อผู้สั่ง");
     if (!job) return setError("กรุณาเลือก JOB");
-    if (invalid) return setError("กรุณาเลือก Machine และใส่จำนวนเป็นเลขจำนวนเต็มมากกว่า 0 ให้ครบทุกแถว");
+    if (invalid) return setError("กรุณาเลือก Machine และใส่จำนวน Order และจำนวนหน่วย Stock ต่อหน่วยซื้อเป็นเลขจำนวนเต็มมากกว่า 0 ให้ครบทุกแถว");
     setBusy(true);
     try {
       const result = await apiPost("/orders/batch/", {
@@ -135,7 +135,7 @@ export default function SafetyOrderModal({ rows, employee, onClose, onSaved }) {
                   </label>
                   {!sameUnit && <label className="field">
                     <span>{item.unit_code || "หน่วย Stock"} ต่อหน่วยซื้อ *</span>
-                    <input type="number" min="0.01" step="0.01" value={item.conversion} onChange={e => update(index, { conversion: e.target.value })} />
+                    <input type="number" min="1" step="1" value={item.conversion} onChange={e => update(index, { conversion: e.target.value })} />
                     <small>รับเข้า Stock {fmt(Number(item.amount) * Number(item.conversion || 0))} {item.unit_code}</small>
                   </label>}
                   {sameUnit && <div className="field"><span>การแปลงหน่วย</span><small>หน่วยซื้อและหน่วย Stock ตรงกัน ({item.unit_code}) จึงไม่ต้องแปลงหน่วย · 1:1</small></div>}

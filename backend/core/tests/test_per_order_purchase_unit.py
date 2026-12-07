@@ -131,3 +131,34 @@ class PerOrderPurchaseUnitTests(TestCase):
         self.assertEqual(self.part.default_purchase_unit, "pcs")
         self.assertEqual(str(self.part.default_purchase_unit_conversion), "1.0000")
         self.assertEqual(str(order.stock_unit_conversion), "20.0000")
+
+
+    def test_fractional_purchase_unit_conversion_is_rejected_for_orders(self):
+        response = self.client.post(reverse("web-orders-batch"), {
+            "job": "SPARE", "ordered_by_id": str(self.requester.id),
+            "items": [{
+                "item_type": "PART", "part_id": str(self.part.id),
+                "part_name": self.part.name, "part_detail": self.part.description,
+                "maker": self.maker.name, "unit": "BOX",
+                "stock_unit_conversion": "20.5", "amount": 2,
+                "machine_id": str(self.machine.id), "factory": "MM-4",
+            }],
+        }, format="json")
+        self.assertEqual(response.status_code, 400, response.data)
+        self.assertFalse(OrderRecord.objects.filter(part=self.part).exists())
+
+    def test_fractional_default_purchase_unit_conversion_is_rejected(self):
+        factory = APIRequestFactory()
+        request = factory.patch(
+            f"/api/parts/{self.part.id}/",
+            {
+                "default_purchase_unit": "BOX",
+                "default_purchase_unit_conversion": "20.5",
+            },
+            format="json",
+        )
+        with patch("core.web_api.require_permission", return_value=(self.actor, None)):
+            response = part_detail(request, pk=str(self.part.id))
+        self.assertEqual(response.status_code, 400, response.data)
+        self.part.refresh_from_db()
+        self.assertEqual(str(self.part.default_purchase_unit_conversion), "1.0000")

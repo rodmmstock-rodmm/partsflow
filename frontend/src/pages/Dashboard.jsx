@@ -93,6 +93,11 @@ export function PartModal({ part, options, onClose, onSaved }) {
 
   async function save(event) {
     event.preventDefault();
+    const conversion = Number(form.default_purchase_unit_conversion);
+    if (purchaseUnit && !samePurchaseUnit && (!Number.isInteger(conversion) || conversion <= 0)) {
+      setError("จำนวนหน่วย Stock ต่อ 1 หน่วยจัดซื้อต้องเป็นเลขจำนวนเต็มมากกว่า 0");
+      return;
+    }
     setBusy(true);
     setError("");
     let savedPart = null;
@@ -204,8 +209,8 @@ export function PartModal({ part, options, onClose, onSaved }) {
             <span>{form.unit_code || "หน่วย Stock"} ต่อ 1 {purchaseUnit}</span>
             <input
               type="number"
-              min="0.0001"
-              step="0.01"
+              min="1"
+              step="1"
               value={form.default_purchase_unit_conversion}
               onChange={(e) => set("default_purchase_unit_conversion", e.target.value)}
             />
