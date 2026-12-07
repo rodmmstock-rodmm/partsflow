@@ -20,6 +20,7 @@ from .models import (
     Machine,
     OrderProject,
     OrderRecord,
+    OrderReceipt,
     OrderRFQ,
     OrderRFQItem,
     OrderStep,
@@ -233,6 +234,10 @@ def order_json(order):
         "maker": order.maker_text,
         "amount": order.amount,
         "unit": order.unit_text,
+        "stock_unit": order.stock_unit_text,
+        "stock_unit_conversion": float(order.stock_unit_conversion or 1),
+        "received_purchase_quantity": int(order.received_purchase_quantity or 0),
+        "remaining_purchase_quantity": max(int(order.amount or 0)-int(order.received_purchase_quantity or 0),0),
         "po_number": order.po_number,
         "price_per_unit": float(order.price_per_unit or 0),
         "price_total": float(order.price_total or 0),
@@ -399,7 +404,7 @@ def apply_order_info(order, data, *, creating=False, allow_order_date=False):
         order.part_name = order.part.name
         order.part_detail = order.part.description or ""
         order.maker_text = order.part.maker.name if order.part.maker else ""
-        order.unit_text = order.part.unit.code if order.part.unit else ""
+        order.unit_text = str(data.get("unit") or (order.part.unit.code if order.part.unit else "")).strip()
     elif not has_tooling_selection:
         if "part_name" in data or creating:
             order.part_name = str(data.get("part_name") or "").strip()
@@ -634,6 +639,30 @@ def create_orders_batch(request):
                     part_id = str(raw.get("part_id") or "").strip()
                     if not part_id:
                         raise ValueError(f"รายการที่ {index}: ไม่พบ Part ID")
+                    part_for_order = Part.objects.select_related("unit").filter(pk=part_id, active=True).first()
+                    if not part_for_order:
+                        raise ValueError(f"รายการที่ {index}: ไม่พบอะไหล่หรือถูกปิดใช้งานแล้ว")
+                    purchase_unit = str(raw.get("unit") or (part_for_order.unit.code if part_for_order.unit else "")).strip()
+                    stock_unit = part_for_order.unit.code if part_for_order.unit else ""
+                    try:
+                        conversion = Decimal(str(raw.get("stock_unit_conversion", 1)))
+                        purchase_amount_decimal = Decimal(str(raw.get("amount")))
+                    except (TypeError, ValueError, InvalidOperation):
+                        raise ValueError(f"รายการที่ {index}: จำนวนหรืออัตราแปลงหน่วยไม่ถูกต้อง")
+                    if (not purchase_amount_decimal.is_finite()
+                            or purchase_amount_decimal != purchase_amount_decimal.to_integral_value()):
+                        raise ValueError(f"รายการที่ {index}: จำนวน PAK/BOX ต้องเป็นจำนวนเต็ม")
+                    purchase_amount = int(purchase_amount_decimal)
+                    if purchase_amount <= 0 or not conversion.is_finite() or conversion <= 0 or conversion > Decimal("9999999999.99"):
+                        raise ValueError(f"รายการที่ {index}: จำนวนและอัตราแปลงหน่วยต้องมากกว่า 0")
+                    if not purchase_unit or not stock_unit:
+                        raise ValueError(f"รายการที่ {index}: ไม่พบหน่วยจัดซื้อหรือหน่วย Stock")
+                    # Matching purchase and stock units are always a 1:1 receipt.
+                    # Ignore any stale/client-supplied conversion in this case.
+                    if purchase_unit.strip().casefold() == stock_unit.strip().casefold():
+                        conversion = Decimal("1")
+                    elif conversion.as_tuple().exponent < -2:
+                        raise ValueError(f"รายการที่ {index}: อัตราแปลงรองรับทศนิยมไม่เกิน 2 ตำแหน่ง")
                     duplicate_key = f"PART:{part_id}"
                     if OrderRecord.objects.filter(
                         part_id=part_id, is_deleted=False,
@@ -656,7 +685,7 @@ def create_orders_batch(request):
                     "part_name": tooling.name if is_tooling else raw.get("part_name", ""),
                     "part_detail": tooling.detail if is_tooling else raw.get("part_detail", ""),
                     "maker": tooling.maker if is_tooling else raw.get("maker", ""),
-                    "unit": tooling.unit if is_tooling else raw.get("unit", ""),
+                    "unit": tooling.unit if is_tooling else purchase_unit,
                     "item_type": "TOOLING" if is_tooling else "PART",
                     "amount": raw.get("amount"),
                     "remark": raw.get("remark") or shared_remark or "Safety Stock",
@@ -676,6 +705,12 @@ def create_orders_batch(request):
                     apply_order_info(order, payload, creating=True)
                 except ValueError as exc:
                     raise ValueError(f"รายการที่ {index}: {exc}")
+                if is_tooling:
+                    order.stock_unit_text = tooling.unit or ""
+                    order.stock_unit_conversion = Decimal("1")
+                else:
+                    order.stock_unit_text = stock_unit
+                    order.stock_unit_conversion = conversion
                 order.save()
                 created_ids.append(order.id)
                 audit(
@@ -974,18 +1009,25 @@ def update_order_info(request, pk):
     order = order_queryset().filter(pk=pk, is_deleted=False).first()
     if not order:
         return Response({"detail": "ไม่พบ Order"}, status=404)
-    if order.received_at and order.stock_received:
+    if (order.received_at or int(order.received_purchase_quantity or 0) > 0) and order.stock_received:
         incoming_part = str(request.data.get("part_id", order.part_id or ""))
         current_part = str(order.part_id or "")
         incoming_tooling = str(request.data.get("tooling_item_id", order.legacy_id if order.legacy_source == "TOOLING_SAFETY_STOCK" else "") or "")
         current_tooling = str(order.legacy_id if order.legacy_source == "TOOLING_SAFETY_STOCK" else "")
         incoming_job = str(request.data.get("job", order.job) or "").strip().upper()
+        incoming_unit = str(request.data.get("unit", order.unit_text) or "").strip()
+        incoming_stock_unit = str(request.data.get("stock_unit_text", order.stock_unit_text) or "").strip()
         try:
             incoming_amount = int(request.data.get("amount", order.amount) or 0)
-        except (TypeError, ValueError):
+            incoming_conversion = Decimal(str(request.data.get("stock_unit_conversion", order.stock_unit_conversion or 1)))
+        except (TypeError, ValueError, InvalidOperation):
             incoming_amount = order.amount
-        if incoming_part != current_part or incoming_tooling != current_tooling or incoming_job != (order.job or "").upper() or incoming_amount != order.amount:
-            return Response({"detail": "Order นี้รับเข้า Stock แล้ว จึงไม่อนุญาตให้เปลี่ยน Part ID, Tooling ID, JOB หรือ AMOUNT เพื่อป้องกัน Stock ไม่ตรง"}, status=400)
+            incoming_conversion = order.stock_unit_conversion
+        if (incoming_part != current_part or incoming_tooling != current_tooling
+                or incoming_job != (order.job or "").upper() or incoming_amount != order.amount
+                or incoming_unit != order.unit_text or incoming_stock_unit != order.stock_unit_text
+                or incoming_conversion != order.stock_unit_conversion):
+            return Response({"detail": "Order นี้เริ่มรับเข้า Stock แล้ว จึงไม่อนุญาตให้เปลี่ยน Part ID, Tooling ID, JOB, AMOUNT หรืออัตราแปลงหน่วย"}, status=400)
     before = order_json(order)
     can_edit_order_date = bool(permissions_for(actor).get("can_edit_order_date"))
     if "date" in request.data:
@@ -1125,70 +1167,56 @@ def receive_order(request, pk):
     actor, err = require_permission(request, "can_receive_order")
     if err:
         return err
-
-    order = order_queryset().filter(pk=pk, is_deleted=False).first()
-    if not order:
+    if not order_queryset().filter(pk=pk, is_deleted=False).exists():
         return Response({"detail": "ไม่พบ Order"}, status=404)
-    if order.procurement_phase == OrderRecord.PROCUREMENT_QUOTATION:
-        return Response(
-            {"detail": "รายการขอราคายัง Receive ไม่ได้ กรุณาสร้างไปยัง Order Step ก่อน"},
-            status=400,
-        )
-
-    if (
-        order.lifecycle_status == OrderRecord.LIFECYCLE_CANCELLED
-        or order.cancel_status
-    ):
-        return Response({"detail": "Order ถูกยกเลิกแล้ว"}, status=400)
-
-    if order.received_at or order.lifecycle_status == OrderRecord.LIFECYCLE_COMPLETED:
-        return Response({"detail": "รายการนี้รับของแล้ว"}, status=400)
-
     try:
         with transaction.atomic():
-            # IMPORTANT: lock only the OrderRecord table. Do not start from
-            # order_queryset(), because it select_related()s nullable FKs and
-            # PostgreSQL may reject FOR UPDATE on nullable outer joins.
-            order = OrderRecord.objects.select_for_update().get(
-                pk=pk,
-                is_deleted=False,
-            )
-
-            if (
-                order.received_at
-                or order.lifecycle_status == OrderRecord.LIFECYCLE_COMPLETED
-            ):
-                raise ValueError("รายการนี้รับของแล้ว")
-
-            if (
-                order.lifecycle_status == OrderRecord.LIFECYCLE_CANCELLED
-                or order.cancel_status
-            ):
+            order = OrderRecord.objects.select_for_update().filter(pk=pk, is_deleted=False).first()
+            if not order:
+                raise ValueError("ไม่พบ Order")
+            if order.procurement_phase == OrderRecord.PROCUREMENT_QUOTATION:
+                raise ValueError("รายการขอราคายัง Receive ไม่ได้ กรุณาสร้างไปยัง Order Step ก่อน")
+            if order.lifecycle_status == OrderRecord.LIFECYCLE_CANCELLED or order.cancel_status:
                 raise ValueError("Order ถูกยกเลิกแล้ว")
+            receipt_key = str(request.data.get("receipt_key") or "").strip()
+            if receipt_key and OrderReceipt.objects.filter(order=order, receipt_key=receipt_key).exists():
+                return Response(order_json(order_queryset().get(pk=pk)))
+            if order.received_at or order.lifecycle_status == OrderRecord.LIFECYCLE_COMPLETED:
+                raise ValueError("รายการนี้รับของครบแล้ว")
 
-            stock_before = None
-            stock_after = None
-            tooling_stock_before = None
-            tooling_stock_after = None
+            stock_before = stock_after = None
+            tooling_stock_before = tooling_stock_after = None
             tx = None
+            purchase_received = 0
 
-            # New business rule:
-            # Any Order that has a Part ID / linked Part increases stock.
-            # JOB no longer has to be SPARE.
             if order.part_id:
                 part = Part.objects.select_for_update().get(pk=order.part_id)
                 rows, target = locked_inventory(part)
                 stock_before = stock_total(rows)
-
-                amount = Decimal(str(order.amount or 0))
-                if amount <= 0:
-                    raise ValueError("AMOUNT ต้องมากกว่า 0")
-
-                target.quantity = Decimal(str(target.quantity or 0)) + amount
+                remaining = int(order.amount or 0) - int(order.received_purchase_quantity or 0)
+                try:
+                    purchase_received_decimal = Decimal(str(request.data.get("receive_quantity", remaining)))
+                except (TypeError, ValueError, InvalidOperation):
+                    raise ValueError("จำนวนรับต้องเป็นจำนวนเต็ม")
+                if (not purchase_received_decimal.is_finite()
+                        or purchase_received_decimal != purchase_received_decimal.to_integral_value()):
+                    raise ValueError("จำนวนรับต้องเป็นจำนวนเต็ม")
+                purchase_received = int(purchase_received_decimal)
+                if purchase_received < remaining and not receipt_key:
+                    raise ValueError("การรับของบางส่วนต้องมี Receipt Key เพื่อป้องกันการบันทึกซ้ำ")
+                if purchase_received <= 0:
+                    raise ValueError("จำนวนรับต้องมากกว่า 0")
+                if purchase_received > remaining:
+                    raise ValueError(f"จำนวนรับเกินยอดค้างรับ {remaining} {order.unit_text}")
+                conversion = Decimal(str(order.stock_unit_conversion or 1))
+                if (order.unit_text or "").strip().casefold() == (order.stock_unit_text or "").strip().casefold():
+                    conversion = Decimal("1")
+                if not conversion.is_finite() or conversion <= 0 or conversion > Decimal("9999999999.99"):
+                    raise ValueError("อัตราแปลงหน่วยไม่ถูกต้อง")
+                stock_quantity = Decimal(purchase_received) * conversion
+                target.quantity = Decimal(str(target.quantity or 0)) + stock_quantity
                 target.save(update_fields=["quantity", "updated_at"])
-
-                stock_after = stock_before + amount
-
+                stock_after = stock_before + stock_quantity
                 tx = StockTransaction.objects.create(
                     legacy_source="ORDER",
                     legacy_id=str(order.id),
@@ -1196,95 +1224,92 @@ def receive_order(request, pk):
                     part=part,
                     location_id=part.location_id,
                     transaction_type="RECEIVE",
-                    quantity=amount,
+                    quantity=stock_quantity,
                     recorded_by_employee=actor,
                     reference_type="ORDER",
                     reference_id=str(order.id),
                     transaction_date=timezone.now(),
-                    remark=f"รับเข้าจาก Order {order.order_number}",
+                    remark=(
+                        f"รับเข้าจาก Order {order.order_number} "
+                        f"({purchase_received} {order.unit_text} × {conversion} "
+                        f"{order.stock_unit_text or (part.unit.code if part.unit else '')})"
+                    ),
                     created_by=None,
                 )
-
+                order.received_purchase_quantity = int(order.received_purchase_quantity or 0) + purchase_received
                 order.stock_received = True
                 order.stock_transaction = tx
-            elif (
-                order.legacy_source == "TOOLING_SAFETY_STOCK"
-                and order.legacy_id
-            ):
-                # Tooling Safety Stock orders store the ToolingItem UUID in
-                # legacy_id rather than linking a Part. Receive the ordered
-                # amount into that ToolingItem in the same atomic transaction.
-                tooling = ToolingItem.objects.select_for_update().filter(
-                    pk=order.legacy_id
-                ).first()
+                if receipt_key:
+                    OrderReceipt.objects.create(
+                        order=order, receipt_key=receipt_key,
+                        purchase_quantity=purchase_received,
+                        stock_quantity=stock_quantity, recorded_by_employee=actor,
+                    )
+                if order.received_purchase_quantity >= order.amount:
+                    now = timezone.now()
+                    order.received_at = now
+                    order.completed_at = now
+                    order.completed_by_employee = actor
+                    order.lifecycle_status = OrderRecord.LIFECYCLE_COMPLETED
+                else:
+                    order.received_at = None
+                    order.completed_at = None
+                    order.completed_by_employee = None
+                    order.lifecycle_status = (
+                        OrderRecord.LIFECYCLE_WAIT_CONFIRM if order.wait_confirm
+                        else OrderRecord.LIFECYCLE_ACTIVE
+                    )
+            elif order.legacy_source == "TOOLING_SAFETY_STOCK" and order.legacy_id:
+                tooling = ToolingItem.objects.select_for_update().filter(pk=order.legacy_id).first()
                 if not tooling:
                     raise ValueError("ไม่พบรายการ Tooling ที่ผูกกับ Order นี้")
-
                 amount = int(order.amount or 0)
                 if amount <= 0:
                     raise ValueError("AMOUNT ต้องมากกว่า 0")
                 if tooling.quantity + amount > 2147483647:
                     raise ValueError("จำนวน Tooling เกินขีดจำกัดที่ระบบรองรับ")
-
                 tooling_stock_before = tooling.quantity
                 tooling.quantity += amount
                 tooling.save(update_fields=["quantity", "updated_at"])
                 tooling_stock_after = tooling.quantity
                 order.stock_received = True
+                now = timezone.now()
+                order.received_at = now
+                order.completed_at = now
+                order.completed_by_employee = actor
+                order.lifecycle_status = OrderRecord.LIFECYCLE_COMPLETED
+            else:
+                now = timezone.now()
+                order.received_at = now
+                order.completed_at = now
+                order.completed_by_employee = actor
+                order.lifecycle_status = OrderRecord.LIFECYCLE_COMPLETED
 
-            now = timezone.now()
-            order.received_at = now
-            order.completed_at = now
-            order.completed_by_employee = actor
-            order.completion_note = str(
-                request.data.get("completion_note") or ""
-            ).strip()
-            order.lifecycle_status = OrderRecord.LIFECYCLE_COMPLETED
-            order.cancel_status = False
-            order.wait_confirm = False
+            if order.lifecycle_status == OrderRecord.LIFECYCLE_COMPLETED:
+                order.completion_note = str(request.data.get("completion_note") or "").strip()
+                order.cancel_status = False
+                order.wait_confirm = False
             sync_system_fields(order, validate=False)
             order.save()
-
-            audit(
-                actor,
-                "RECEIVE_ORDER",
-                "OrderRecord",
-                order.id,
-                {
-                    "order_number": order.order_number,
-                    "received_at": order.received_at.isoformat(),
-                    "lifecycle_status": order.lifecycle_status,
-                    "stock_added": bool(tx) or tooling_stock_after is not None,
-                    "stock_before": (
-                        str(stock_before)
-                        if stock_before is not None else None
-                    ),
-                    "stock_after": (
-                        str(stock_after)
-                        if stock_after is not None else None
-                    ),
-                    "tooling_stock_added": tooling_stock_after is not None,
-                    "tooling_stock_before": tooling_stock_before,
-                    "tooling_stock_after": tooling_stock_after,
-                    "stock_transaction_id": (
-                        str(tx.id) if tx else None
-                    ),
-                },
-            )
-
+            audit(actor, "RECEIVE_ORDER", "OrderRecord", order.id, {
+                "order_number": order.order_number,
+                "received_at": order.received_at.isoformat() if order.received_at else None,
+                "lifecycle_status": order.lifecycle_status,
+                "purchase_quantity_received_now": purchase_received or None,
+                "purchase_quantity_received_total": int(order.received_purchase_quantity or 0),
+                "stock_added": bool(tx) or tooling_stock_after is not None,
+                "stock_before": str(stock_before) if stock_before is not None else None,
+                "stock_after": str(stock_after) if stock_after is not None else None,
+                "tooling_stock_added": tooling_stock_after is not None,
+                "tooling_stock_before": tooling_stock_before,
+                "tooling_stock_after": tooling_stock_after,
+                "stock_transaction_id": str(tx.id) if tx else None,
+            })
         return Response(order_json(order_queryset().get(pk=pk)))
-
     except ValueError as exc:
         return Response({"detail": str(exc)}, status=400)
     except IntegrityError:
-        return Response(
-            {
-                "detail":
-                "รับของไม่สำเร็จเนื่องจากข้อมูล Stock ซ้ำหรือไม่สมบูรณ์ "
-                "กรุณาลองใหม่อีกครั้ง"
-            },
-            status=409,
-        )
+        return Response({"detail": "รับของไม่สำเร็จเนื่องจากข้อมูล Stock หรือประวัติรับของซ้ำ กรุณารีเฟรชแล้วตรวจสอบอีกครั้ง"}, status=409)
 
 
 @csrf_exempt
@@ -1406,6 +1431,7 @@ def cancel_order(request, pk):
 
             if target and (
                 order.received_at
+                or int(order.received_purchase_quantity or 0) > 0
                 or order.lifecycle_status == OrderRecord.LIFECYCLE_COMPLETED
             ):
                 return Response(
@@ -1489,6 +1515,8 @@ def delete_order(request, pk):
             },
             status=400,
         )
+    if 0 < int(order.received_purchase_quantity or 0) < int(order.amount or 0):
+        return Response({"detail": "ไม่สามารถลบ Order ที่รับของไปแล้วบางส่วนได้ กรุณารับให้ครบหรือจัดการยอดค้างก่อน"}, status=400)
     before = order_json(order)
     order.is_deleted = True
     order.deleted_at = timezone.now()
