@@ -128,7 +128,7 @@ export function PartModal({ part, options, onClose, onSaved }) {
 
   const savedPreview = form.image_url || form.image_path || "";
   const purchaseUnit = String(form.default_purchase_unit || form.unit_code || "").trim();
-  const samePurchaseUnit = purchaseUnit.toUpperCase() === String(form.unit_code || "").trim().toUpperCase();
+  const samePurchaseUnit = !!purchaseUnit && purchaseUnit.toUpperCase() === String(form.unit_code || "").trim().toUpperCase();
 
   return (
     <Modal title={edit ? "แก้ไขข้อมูลอะไหล่" : "เพิ่มรายการอะไหล่"} onClose={onClose} wide>
@@ -201,7 +201,7 @@ export function PartModal({ part, options, onClose, onSaved }) {
             <input
               type="number"
               min="0.0001"
-              step="any"
+              step="0.01"
               value={form.default_purchase_unit_conversion}
               onChange={(e) => set("default_purchase_unit_conversion", e.target.value)}
             />
