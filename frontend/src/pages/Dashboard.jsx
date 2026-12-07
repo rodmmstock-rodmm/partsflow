@@ -183,7 +183,7 @@ export function PartModal({ part, options, onClose, onSaved }) {
           <label className="field">
             <span>หน่วยซื้อเริ่มต้น</span>
             <select
-              value={purchaseUnit}
+              value={form.default_purchase_unit || ""}
               onChange={(e) => {
                 const nextUnit = e.target.value;
                 setForm((current) => ({
