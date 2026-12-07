@@ -646,9 +646,13 @@ def create_orders_batch(request):
                     stock_unit = part_for_order.unit.code if part_for_order.unit else ""
                     try:
                         conversion = Decimal(str(raw.get("stock_unit_conversion", 1)))
-                        purchase_amount = int(raw.get("amount"))
+                        purchase_amount_decimal = Decimal(str(raw.get("amount")))
                     except (TypeError, ValueError, InvalidOperation):
                         raise ValueError(f"รายการที่ {index}: จำนวนหรืออัตราแปลงหน่วยไม่ถูกต้อง")
+                    if (not purchase_amount_decimal.is_finite()
+                            or purchase_amount_decimal != purchase_amount_decimal.to_integral_value()):
+                        raise ValueError(f"รายการที่ {index}: จำนวน PAK/BOX ต้องเป็นจำนวนเต็ม")
+                    purchase_amount = int(purchase_amount_decimal)
                     if purchase_amount <= 0 or conversion <= 0 or not conversion.is_finite():
                         raise ValueError(f"รายการที่ {index}: จำนวนและอัตราแปลงหน่วยต้องมากกว่า 0")
                     if conversion.as_tuple().exponent < -2:
@@ -1163,12 +1167,11 @@ def receive_order(request, pk):
                 raise ValueError("รายการขอราคายัง Receive ไม่ได้ กรุณาสร้างไปยัง Order Step ก่อน")
             if order.lifecycle_status == OrderRecord.LIFECYCLE_CANCELLED or order.cancel_status:
                 raise ValueError("Order ถูกยกเลิกแล้ว")
-            if order.received_at or order.lifecycle_status == OrderRecord.LIFECYCLE_COMPLETED:
-                raise ValueError("รายการนี้รับของครบแล้ว")
-
             receipt_key = str(request.data.get("receipt_key") or "").strip()
             if receipt_key and OrderReceipt.objects.filter(order=order, receipt_key=receipt_key).exists():
                 return Response(order_json(order_queryset().get(pk=pk)))
+            if order.received_at or order.lifecycle_status == OrderRecord.LIFECYCLE_COMPLETED:
+                raise ValueError("รายการนี้รับของครบแล้ว")
 
             stock_before = stock_after = None
             tooling_stock_before = tooling_stock_after = None
@@ -1181,9 +1184,15 @@ def receive_order(request, pk):
                 stock_before = stock_total(rows)
                 remaining = int(order.amount or 0) - int(order.received_purchase_quantity or 0)
                 try:
-                    purchase_received = int(request.data.get("receive_quantity", remaining))
-                except (TypeError, ValueError):
+                    purchase_received_decimal = Decimal(str(request.data.get("receive_quantity", remaining)))
+                except (TypeError, ValueError, InvalidOperation):
                     raise ValueError("จำนวนรับต้องเป็นจำนวนเต็ม")
+                if (not purchase_received_decimal.is_finite()
+                        or purchase_received_decimal != purchase_received_decimal.to_integral_value()):
+                    raise ValueError("จำนวนรับต้องเป็นจำนวนเต็ม")
+                purchase_received = int(purchase_received_decimal)
+                if purchase_received < remaining and not receipt_key:
+                    raise ValueError("การรับของบางส่วนต้องมี Receipt Key เพื่อป้องกันการบันทึกซ้ำ")
                 if purchase_received <= 0:
                     raise ValueError("จำนวนรับต้องมากกว่า 0")
                 if purchase_received > remaining:
