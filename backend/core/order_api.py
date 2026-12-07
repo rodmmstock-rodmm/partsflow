@@ -655,10 +655,14 @@ def create_orders_batch(request):
                     purchase_amount = int(purchase_amount_decimal)
                     if purchase_amount <= 0 or not conversion.is_finite() or conversion <= 0 or conversion > Decimal("9999999999.99"):
                         raise ValueError(f"รายการที่ {index}: จำนวนและอัตราแปลงหน่วยต้องมากกว่า 0")
-                    if conversion.as_tuple().exponent < -2:
-                        raise ValueError(f"รายการที่ {index}: อัตราแปลงรองรับทศนิยมไม่เกิน 2 ตำแหน่ง")
                     if not purchase_unit or not stock_unit:
                         raise ValueError(f"รายการที่ {index}: ไม่พบหน่วยจัดซื้อหรือหน่วย Stock")
+                    # Matching purchase and stock units are always a 1:1 receipt.
+                    # Ignore any stale/client-supplied conversion in this case.
+                    if purchase_unit.strip().casefold() == stock_unit.strip().casefold():
+                        conversion = Decimal("1")
+                    elif conversion.as_tuple().exponent < -2:
+                        raise ValueError(f"รายการที่ {index}: อัตราแปลงรองรับทศนิยมไม่เกิน 2 ตำแหน่ง")
                     duplicate_key = f"PART:{part_id}"
                     if OrderRecord.objects.filter(
                         part_id=part_id, is_deleted=False,
@@ -1205,6 +1209,8 @@ def receive_order(request, pk):
                 if purchase_received > remaining:
                     raise ValueError(f"จำนวนรับเกินยอดค้างรับ {remaining} {order.unit_text}")
                 conversion = Decimal(str(order.stock_unit_conversion or 1))
+                if (order.unit_text or "").strip().casefold() == (order.stock_unit_text or "").strip().casefold():
+                    conversion = Decimal("1")
                 if not conversion.is_finite() or conversion <= 0 or conversion > Decimal("9999999999.99"):
                     raise ValueError("อัตราแปลงหน่วยไม่ถูกต้อง")
                 stock_quantity = Decimal(purchase_received) * conversion
