@@ -611,6 +611,10 @@ class OrderRecord(LegacyMixin):
     maker_text = models.CharField(max_length=250, blank=True)
     amount = models.PositiveIntegerField(default=1)
     unit_text = models.CharField(max_length=80)
+    # Immutable purchase-unit conversion snapshot for each Order.
+    stock_unit_conversion = models.DecimalField(max_digits=14, decimal_places=4, default=1)
+    stock_unit_text = models.CharField(max_length=80, blank=True)
+    received_purchase_quantity = models.PositiveIntegerField(default=0)
 
     po_number = models.CharField(max_length=120, blank=True)
     price_per_unit = models.DecimalField(max_digits=16, decimal_places=4, default=0)
@@ -730,6 +734,25 @@ class OrderRecord(LegacyMixin):
 
     def __str__(self):
         return self.order_number
+
+
+class OrderReceipt(UUIDMixin):
+    """Idempotent receipt event for a purchase Order."""
+    order = models.ForeignKey(OrderRecord, on_delete=models.CASCADE, related_name="receipts")
+    receipt_key = models.CharField(max_length=80)
+    purchase_quantity = models.PositiveIntegerField()
+    stock_quantity = models.DecimalField(max_digits=16, decimal_places=2, default=0)
+    recorded_by_employee = models.ForeignKey(
+        Employee, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="order_receipts",
+    )
+
+    class Meta:
+        ordering = ["created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["order", "receipt_key"], name="uniq_order_receipt_key")
+        ]
+
 
 
 class RFQCCRule(UUIDMixin):

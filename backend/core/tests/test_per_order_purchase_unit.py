@@ -1,0 +1,63 @@
+from django.test import TestCase
+from django.urls import reverse
+from rest_framework.test import APIClient
+
+from core.models import Employee, Inventory, Machine, Maker, Part, RoleAccess, Unit, OrderRecord
+
+
+class PerOrderPurchaseUnitTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        role = RoleAccess.objects.create(role_name="PER_ORDER_UNIT_TEST", can_add_order=True, can_receive_order=True, can_view_safety_stock=True)
+        self.actor = Employee.objects.create(employee_code="PER-UNIT-ACTOR", name="Purchase Unit Actor", role=role.role_name)
+        self.requester = Employee.objects.create(employee_code="PER-UNIT-REQUESTER", name="Purchase Unit Requester")
+        self.machine = Machine.objects.create(code="PER-UNIT-MACHINE", name="Test Machine")
+        self.unit = Unit.objects.create(code="PCS", name="Pieces")
+        self.maker = Maker.objects.create(name="Per Order Unit Maker")
+        self.part = Part.objects.create(sku="PER-UNIT-001", name="Test Part", description="Test", unit=self.unit, maker=self.maker, min_stock=20)
+        self.inventory = Inventory.objects.create(part=self.part, quantity=10)
+        session = self.client.session
+        session["partsflow_employee_id"] = str(self.actor.id)
+        session.save()
+
+    def create_order(self):
+        response = self.client.post(reverse("web-orders-batch"), {
+            "job": "SPARE", "ordered_by_id": str(self.requester.id),
+            "items": [{
+                "item_type": "PART", "part_id": str(self.part.id),
+                "part_name": self.part.name, "part_detail": self.part.description,
+                "maker": self.maker.name, "unit": "BOX", "stock_unit_conversion": 20,
+                "amount": 2, "machine_id": str(self.machine.id), "factory": "MM-4",
+            }],
+        }, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        return OrderRecord.objects.get(pk=response.data["results"][0]["id"])
+
+    def test_partial_receipt_accumulates_stock_and_duplicate_key_is_idempotent(self):
+        order = self.create_order()
+        url = reverse("web-order-receive", kwargs={"pk": order.pk})
+        first = self.client.post(url, {"receive_quantity": 1, "receipt_key": "first-delivery"}, format="json")
+        self.assertEqual(first.status_code, 200, first.data)
+        order.refresh_from_db()
+        self.inventory.refresh_from_db()
+        self.assertEqual(self.inventory.quantity, 30)
+        self.assertEqual(order.received_purchase_quantity, 1)
+        self.assertEqual(order.lifecycle_status, OrderRecord.LIFECYCLE_ACTIVE)
+        duplicate = self.client.post(url, {"receive_quantity": 1, "receipt_key": "first-delivery"}, format="json")
+        self.assertEqual(duplicate.status_code, 200, duplicate.data)
+        self.inventory.refresh_from_db()
+        self.assertEqual(self.inventory.quantity, 30)
+        second = self.client.post(url, {"receive_quantity": 1, "receipt_key": "second-delivery"}, format="json")
+        self.assertEqual(second.status_code, 200, second.data)
+        order.refresh_from_db()
+        self.inventory.refresh_from_db()
+        self.assertEqual(self.inventory.quantity, 50)
+        self.assertEqual(order.received_purchase_quantity, 2)
+        self.assertEqual(order.lifecycle_status, OrderRecord.LIFECYCLE_COMPLETED)
+
+    def test_over_receipt_is_rejected_without_changing_stock(self):
+        order = self.create_order()
+        response = self.client.post(reverse("web-order-receive", kwargs={"pk": order.pk}), {"receive_quantity": 3, "receipt_key": "too-much"}, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.inventory.refresh_from_db()
+        self.assertEqual(self.inventory.quantity, 10)

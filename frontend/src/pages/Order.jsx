@@ -280,11 +280,20 @@ export default function OrdersV2(){
       const input=await promptText("เหตุผลการยกเลิก Order",{title:"ยกเลิก Order",placeholder:"ไม่บังคับกรอก",confirmLabel:"ยืนยันยกเลิก"});
       reason=input??"";
     }
+    let receiveQuantity=null;
+    if(action==="receive"&&list.length===1&&list[0].item_type!=="TOOLING"){
+      const row=list[0];
+      const remaining=Number(row.remaining_purchase_quantity??row.amount??0);
+      const entered=await promptText("จำนวนที่รับครั้งนี้ (ค้างรับ "+remaining+" "+(row.unit||"")+")",{title:"รับของบางส่วน",placeholder:String(remaining),confirmLabel:"ยืนยันจำนวนรับ"});
+      if(entered===null)return;
+      receiveQuantity=Number(entered);
+      if(!Number.isInteger(receiveQuantity)||receiveQuantity<=0||receiveQuantity>remaining){setError("กรุณาระบุจำนวนเต็มระหว่าง 1 ถึง "+remaining);return;}
+    }
     setBulkBusy(true); setError(""); const fail=[];
     for(const o of list){try{
       if(action==="wait_confirm") await apiPost(`/orders/${o.id}/wait-confirm/`,{wait_confirm:true,wait_confirm_remark:waitConfirmRemark});
       if(action==="cancel_wait_confirm") await apiPost(`/orders/${o.id}/wait-confirm/`,{wait_confirm:false});
-      if(action==="receive") await apiPost(`/orders/${o.id}/receive/`,{});
+      if(action==="receive") await apiPost(`/orders/${o.id}/receive/`,{...(receiveQuantity!==null?{receive_quantity:receiveQuantity}:{}),receipt_key:(globalThis.crypto?.randomUUID?.()||("rcv-"+o.id+"-"+Date.now()+"-"+Math.random()))});
       if(action==="cancel") await apiPost(`/orders/${o.id}/cancel/`,{cancel:true,reason});
       if(action==="restore") await apiPost(`/orders/${o.id}/cancel/`,{cancel:false});
       if(action==="delete") await apiDelete(`/orders/${o.id}/delete/`);
