@@ -8,7 +8,7 @@ from core.models import Employee, Inventory, Machine, Maker, Part, RoleAccess, U
 class PerOrderPurchaseUnitTests(TestCase):
     def setUp(self):
         self.client = APIClient()
-        role = RoleAccess.objects.create(role_name="PER_ORDER_UNIT_TEST", can_add_order=True, can_receive_order=True, can_view_safety_stock=True)
+        role = RoleAccess.objects.create(role_name="PER_ORDER_UNIT_TEST", can_add_order=True, can_receive_order=True, can_view_safety_stock=True, can_cancel_order=True)
         self.actor = Employee.objects.create(employee_code="PER-UNIT-ACTOR", name="Purchase Unit Actor", role=role.role_name)
         self.requester = Employee.objects.create(employee_code="PER-UNIT-REQUESTER", name="Purchase Unit Requester")
         self.machine = Machine.objects.create(code="PER-UNIT-MACHINE", name="Test Machine")
@@ -43,6 +43,8 @@ class PerOrderPurchaseUnitTests(TestCase):
         self.assertEqual(self.inventory.quantity, 30)
         self.assertEqual(order.received_purchase_quantity, 1)
         self.assertEqual(order.lifecycle_status, OrderRecord.LIFECYCLE_ACTIVE)
+        cancel = self.client.post(reverse("web-order-cancel", kwargs={"pk": order.pk}), {"cancel": True}, format="json")
+        self.assertEqual(cancel.status_code, 400, cancel.data)
         duplicate = self.client.post(url, {"receive_quantity": 1, "receipt_key": "first-delivery"}, format="json")
         self.assertEqual(duplicate.status_code, 200, duplicate.data)
         self.inventory.refresh_from_db()

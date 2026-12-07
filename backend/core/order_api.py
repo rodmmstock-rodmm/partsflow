@@ -653,7 +653,7 @@ def create_orders_batch(request):
                             or purchase_amount_decimal != purchase_amount_decimal.to_integral_value()):
                         raise ValueError(f"รายการที่ {index}: จำนวน PAK/BOX ต้องเป็นจำนวนเต็ม")
                     purchase_amount = int(purchase_amount_decimal)
-                    if purchase_amount <= 0 or conversion <= 0 or not conversion.is_finite():
+                    if purchase_amount <= 0 or not conversion.is_finite() or conversion <= 0 or conversion > Decimal("9999999999.99"):
                         raise ValueError(f"รายการที่ {index}: จำนวนและอัตราแปลงหน่วยต้องมากกว่า 0")
                     if conversion.as_tuple().exponent < -2:
                         raise ValueError(f"รายการที่ {index}: อัตราแปลงรองรับทศนิยมไม่เกิน 2 ตำแหน่ง")
@@ -1005,18 +1005,25 @@ def update_order_info(request, pk):
     order = order_queryset().filter(pk=pk, is_deleted=False).first()
     if not order:
         return Response({"detail": "ไม่พบ Order"}, status=404)
-    if order.received_at and order.stock_received:
+    if (order.received_at or int(order.received_purchase_quantity or 0) > 0) and order.stock_received:
         incoming_part = str(request.data.get("part_id", order.part_id or ""))
         current_part = str(order.part_id or "")
         incoming_tooling = str(request.data.get("tooling_item_id", order.legacy_id if order.legacy_source == "TOOLING_SAFETY_STOCK" else "") or "")
         current_tooling = str(order.legacy_id if order.legacy_source == "TOOLING_SAFETY_STOCK" else "")
         incoming_job = str(request.data.get("job", order.job) or "").strip().upper()
+        incoming_unit = str(request.data.get("unit", order.unit_text) or "").strip()
+        incoming_stock_unit = str(request.data.get("stock_unit_text", order.stock_unit_text) or "").strip()
         try:
             incoming_amount = int(request.data.get("amount", order.amount) or 0)
-        except (TypeError, ValueError):
+            incoming_conversion = Decimal(str(request.data.get("stock_unit_conversion", order.stock_unit_conversion or 1)))
+        except (TypeError, ValueError, InvalidOperation):
             incoming_amount = order.amount
-        if incoming_part != current_part or incoming_tooling != current_tooling or incoming_job != (order.job or "").upper() or incoming_amount != order.amount:
-            return Response({"detail": "Order นี้รับเข้า Stock แล้ว จึงไม่อนุญาตให้เปลี่ยน Part ID, Tooling ID, JOB หรือ AMOUNT เพื่อป้องกัน Stock ไม่ตรง"}, status=400)
+            incoming_conversion = order.stock_unit_conversion
+        if (incoming_part != current_part or incoming_tooling != current_tooling
+                or incoming_job != (order.job or "").upper() or incoming_amount != order.amount
+                or incoming_unit != order.unit_text or incoming_stock_unit != order.stock_unit_text
+                or incoming_conversion != order.stock_unit_conversion):
+            return Response({"detail": "Order นี้เริ่มรับเข้า Stock แล้ว จึงไม่อนุญาตให้เปลี่ยน Part ID, Tooling ID, JOB, AMOUNT หรืออัตราแปลงหน่วย"}, status=400)
     before = order_json(order)
     can_edit_order_date = bool(permissions_for(actor).get("can_edit_order_date"))
     if "date" in request.data:
@@ -1198,7 +1205,7 @@ def receive_order(request, pk):
                 if purchase_received > remaining:
                     raise ValueError(f"จำนวนรับเกินยอดค้างรับ {remaining} {order.unit_text}")
                 conversion = Decimal(str(order.stock_unit_conversion or 1))
-                if conversion <= 0 or not conversion.is_finite():
+                if not conversion.is_finite() or conversion <= 0 or conversion > Decimal("9999999999.99"):
                     raise ValueError("อัตราแปลงหน่วยไม่ถูกต้อง")
                 stock_quantity = Decimal(purchase_received) * conversion
                 target.quantity = Decimal(str(target.quantity or 0)) + stock_quantity
@@ -1418,6 +1425,7 @@ def cancel_order(request, pk):
 
             if target and (
                 order.received_at
+                or int(order.received_purchase_quantity or 0) > 0
                 or order.lifecycle_status == OrderRecord.LIFECYCLE_COMPLETED
             ):
                 return Response(
@@ -1501,6 +1509,8 @@ def delete_order(request, pk):
             },
             status=400,
         )
+    if 0 < int(order.received_purchase_quantity or 0) < int(order.amount or 0):
+        return Response({"detail": "ไม่สามารถลบ Order ที่รับของไปแล้วบางส่วนได้ กรุณารับให้ครบหรือจัดการยอดค้างก่อน"}, status=400)
     before = order_json(order)
     order.is_deleted = True
     order.deleted_at = timezone.now()
