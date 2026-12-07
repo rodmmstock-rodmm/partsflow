@@ -63,3 +63,32 @@ class PerOrderPurchaseUnitTests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.inventory.refresh_from_db()
         self.assertEqual(self.inventory.quantity, 10)
+
+    def test_matching_stock_and_purchase_unit_is_received_one_to_one(self):
+        box = Unit.objects.create(code="BOX", name="Box")
+        part = Part.objects.create(sku="PER-UNIT-BOX", name="Box Part", description="Test", unit=box, maker=self.maker, min_stock=5)
+        inventory = Inventory.objects.create(part=part, quantity=10)
+        response = self.client.post(reverse("web-orders-batch"), {
+            "job": "SPARE", "ordered_by_id": str(self.requester.id),
+            "items": [{
+                "item_type": "PART", "part_id": str(part.id),
+                "part_name": part.name, "part_detail": part.description,
+                "maker": self.maker.name, "unit": "BOX",
+                # A client accidentally sending 20 must not cause BOX -> 20 BOX.
+                "stock_unit_conversion": 20, "amount": 2,
+                "machine_id": str(self.machine.id), "factory": "MM-4",
+            }],
+        }, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        order = OrderRecord.objects.get(pk=response.data["results"][0]["id"])
+        self.assertEqual(order.stock_unit_conversion, 1)
+        self.assertEqual(order.unit_text, "BOX")
+        self.assertEqual(order.stock_unit_text, "BOX")
+        received = self.client.post(
+            reverse("web-order-receive", kwargs={"pk": order.pk}),
+            {"receipt_key": "same-unit-box", "receive_quantity": 2},
+            format="json",
+        )
+        self.assertEqual(received.status_code, 200, received.data)
+        inventory.refresh_from_db()
+        self.assertEqual(inventory.quantity, 12)
