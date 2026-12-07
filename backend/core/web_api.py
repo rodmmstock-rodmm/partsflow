@@ -535,6 +535,8 @@ def apply_part_fields(part, data):
         conversion = dec(data.get("default_purchase_unit_conversion"), default="1")
         if conversion <= 0:
             raise ValueError("อัตราแปลงหน่วยต้องมากกว่า 0")
+        if conversion.as_tuple().exponent < -2:
+            raise ValueError("อัตราแปลงรองรับทศนิยมไม่เกิน 2 ตำแหน่ง")
         part.default_purchase_unit_conversion = conversion
     purchase_unit = part.default_purchase_unit.strip()
     stock_unit = (part.unit.code if part.unit_id else "").strip()
