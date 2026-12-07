@@ -182,18 +182,22 @@ export function PartModal({ part, options, onClose, onSaved }) {
           </label>
           <label className="field">
             <span>หน่วยซื้อเริ่มต้น</span>
-            <input
-              value={purchaseUnit}
+            <select
+              value={form.default_purchase_unit || ""}
               onChange={(e) => {
                 const nextUnit = e.target.value;
                 setForm((current) => ({
                   ...current,
                   default_purchase_unit: nextUnit,
-                  default_purchase_unit_conversion: nextUnit.trim().toUpperCase() === String(current.unit_code || "").trim().toUpperCase() ? 1 : current.default_purchase_unit_conversion,
+                  default_purchase_unit_conversion: !nextUnit || nextUnit.trim().toUpperCase() === String(current.unit_code || "").trim().toUpperCase() ? 1 : current.default_purchase_unit_conversion,
                 }));
               }}
-              placeholder="เว้นว่างเพื่อใช้หน่วย Stock"
-            />
+            >
+              <option value="">ใช้หน่วย Stock</option>
+              {Array.from(new Set([...(options.units || []).map((item) => item.code), purchaseUnit].filter(Boolean))).map((unit) => (
+                <option key={unit} value={unit}>{unit}</option>
+              ))}
+            </select>
             <small className="field-help">กำหนดหน่วยซื้อที่ใช้เป็นค่าเริ่มต้นใน Safety Stock</small>
           </label>
           {!samePurchaseUnit && purchaseUnit && <label className="field">

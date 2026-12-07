@@ -122,7 +122,17 @@ export default function SafetyOrderModal({ rows, employee, onClose, onSaved }) {
                 <label className="field safety-machine-field"><span>Machine *</span><SearchableSelect required value={item.machine_id} options={options.machines || []} onChange={value => update(index, { machine_id: value })} disabled={loading} getLabel={x => x.code} getSearchText={x => `${x.code || ""} ${x.location || ""}`} placeholder="พิมพ์รหัส Machine" /></label>
                 <label className="field"><span>จำนวน Order *</span><input type="number" min="1" step="1" value={item.amount} onChange={e => update(index, { amount: e.target.value })} /></label>
                 {item.item_type !== "TOOLING" && <>
-                  <label className="field"><span>หน่วยจัดซื้อ *</span><input value={item.purchase_unit} onChange={e => update(index, { purchase_unit: e.target.value })} placeholder="เช่น PAK / BOX" /></label>
+                  <label className="field">
+                    <span>หน่วยจัดซื้อ *</span>
+                    <select value={item.purchase_unit} onChange={e => update(index, {
+                      purchase_unit: e.target.value,
+                      conversion: unitsMatch(e.target.value, item.unit_code) ? 1 : item.conversion,
+                    })}>
+                      {Array.from(new Set([...(options.units || []).map(unit => unit.code), item.purchase_unit, item.unit_code].filter(Boolean))).map(unit => (
+                        <option key={unit} value={unit}>{unit}</option>
+                      ))}
+                    </select>
+                  </label>
                   {!sameUnit && <label className="field">
                     <span>{item.unit_code || "หน่วย Stock"} ต่อหน่วยซื้อ *</span>
                     <input type="number" min="0.01" step="0.01" value={item.conversion} onChange={e => update(index, { conversion: e.target.value })} />
