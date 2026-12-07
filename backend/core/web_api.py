@@ -529,6 +529,17 @@ def apply_part_fields(part, data):
     for field in ["min_stock", "max_stock", "reorder_qty", "last_purchase_price"]:
         if field in data:
             setattr(part, field, dec(data.get(field)))
+    if "default_purchase_unit" in data:
+        part.default_purchase_unit = str(data.get("default_purchase_unit") or "").strip()
+    if "default_purchase_unit_conversion" in data:
+        conversion = dec(data.get("default_purchase_unit_conversion"), default="1")
+        if conversion <= 0:
+            raise ValueError("อัตราแปลงหน่วยต้องมากกว่า 0")
+        part.default_purchase_unit_conversion = conversion
+    purchase_unit = part.default_purchase_unit.strip()
+    stock_unit = (part.unit.code if part.unit_id else "").strip()
+    if not purchase_unit or purchase_unit.casefold() == stock_unit.casefold():
+        part.default_purchase_unit_conversion = Decimal("1")
     for field in ["vendor_lead_time_days", "purchasing_lead_time_days"]:
         if field in data:
             setattr(part, field, max(0, int(data.get(field) or 0)))
