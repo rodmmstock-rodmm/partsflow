@@ -61,6 +61,7 @@ jobs:
           python manage.py test core.tests.test_employee_rfq_message --verbosity 2
           python manage.py test core.tests.test_order_rfq_draft --verbosity 2
           python manage.py test core.tests.test_tooling_inventory --verbosity 2
+          python manage.py test core.tests.test_per_order_purchase_unit --verbosity 2
           python manage.py test core.tests.test_cloth_roll_history --verbosity 2
           python manage.py test core.tests.test_tooling_vehicle_keys --verbosity 2
           python manage.py test core.tests.test_seed_tooling_vehicle_keys_command --verbosity 2
