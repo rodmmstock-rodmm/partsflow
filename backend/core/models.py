@@ -186,6 +186,8 @@ class Part(LegacyMixin):
     min_stock = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     max_stock = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     reorder_qty = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    default_purchase_unit = models.CharField(max_length=30, blank=True, default="")
+    default_purchase_unit_conversion = models.DecimalField(max_digits=14, decimal_places=4, default=1)
     vendor_lead_time_days = models.PositiveIntegerField(default=0)
     purchasing_lead_time_days = models.PositiveIntegerField(default=0)
     total_lead_time_days = models.PositiveIntegerField(default=0)
