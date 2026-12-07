@@ -25,6 +25,8 @@ const blankPart = {
   image_path: "",
   min_stock: 0,
   reorder_qty: 0,
+  default_purchase_unit: "",
+  default_purchase_unit_conversion: 1,
   vendor_lead_time_days: 0,
   last_purchase_price: 0,
   critical: false,
@@ -125,6 +127,8 @@ export function PartModal({ part, options, onClose, onSaved }) {
   }
 
   const savedPreview = form.image_url || form.image_path || "";
+  const purchaseUnit = String(form.default_purchase_unit || form.unit_code || "").trim();
+  const samePurchaseUnit = purchaseUnit.toUpperCase() === String(form.unit_code || "").trim().toUpperCase();
 
   return (
     <Modal title={edit ? "แก้ไขข้อมูลอะไหล่" : "เพิ่มรายการอะไหล่"} onClose={onClose} wide>
@@ -163,11 +167,50 @@ export function PartModal({ part, options, onClose, onSaved }) {
           </label>
           <label className="field">
             <span>Unit</span>
-            <input list="unit-list" value={form.unit_code} onChange={(e) => set("unit_code", e.target.value)} />
+            <input list="unit-list" value={form.unit_code} onChange={(e) => {
+              const nextUnit = e.target.value;
+              setForm((current) => ({
+                ...current,
+                unit_code: nextUnit,
+                default_purchase_unit: !current.default_purchase_unit || current.default_purchase_unit.trim().toUpperCase() === String(current.unit_code || "").trim().toUpperCase() ? nextUnit : current.default_purchase_unit,
+                default_purchase_unit_conversion: !current.default_purchase_unit || current.default_purchase_unit.trim().toUpperCase() === String(current.unit_code || "").trim().toUpperCase() ? 1 : current.default_purchase_unit_conversion,
+              }));
+            }} />
             <datalist id="unit-list">
               {(options.units || []).map((item) => <option key={item.id} value={item.code} />)}
             </datalist>
           </label>
+          <label className="field">
+            <span>หน่วยซื้อเริ่มต้น</span>
+            <input
+              value={purchaseUnit}
+              onChange={(e) => {
+                const nextUnit = e.target.value;
+                setForm((current) => ({
+                  ...current,
+                  default_purchase_unit: nextUnit,
+                  default_purchase_unit_conversion: nextUnit.trim().toUpperCase() === String(current.unit_code || "").trim().toUpperCase() ? 1 : current.default_purchase_unit_conversion,
+                }));
+              }}
+              placeholder="เว้นว่างเพื่อใช้หน่วย Stock"
+            />
+            <small className="field-help">กำหนดหน่วยซื้อที่ใช้เป็นค่าเริ่มต้นใน Safety Stock</small>
+          </label>
+          {!samePurchaseUnit && purchaseUnit && <label className="field">
+            <span>{form.unit_code || "หน่วย Stock"} ต่อ 1 {purchaseUnit}</span>
+            <input
+              type="number"
+              min="0.0001"
+              step="any"
+              value={form.default_purchase_unit_conversion}
+              onChange={(e) => set("default_purchase_unit_conversion", e.target.value)}
+            />
+            <small className="field-help">อัตราแปลงเริ่มต้น แก้ไขได้อีกครั้งในแต่ละ Order</small>
+          </label>}
+          {samePurchaseUnit && <div className="field">
+            <span>การแปลงหน่วย</span>
+            <small className="field-help">หน่วยซื้อเหมือนหน่วย Stock จึงใช้ 1:1 โดยอัตโนมัติ</small>
+          </div>}
           <label className="field">
             <span>Vendor</span>
             <SearchableSelect
