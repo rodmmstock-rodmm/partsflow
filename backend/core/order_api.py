@@ -661,8 +661,8 @@ def create_orders_batch(request):
                     # Ignore any stale/client-supplied conversion in this case.
                     if purchase_unit.strip().casefold() == stock_unit.strip().casefold():
                         conversion = Decimal("1")
-                    elif conversion.as_tuple().exponent < -2:
-                        raise ValueError(f"รายการที่ {index}: อัตราแปลงรองรับทศนิยมไม่เกิน 2 ตำแหน่ง")
+                    elif conversion != conversion.to_integral_value():
+                        raise ValueError(f"รายการที่ {index}: จำนวนหน่วย Stock ต่อหน่วยจัดซื้อต้องเป็นจำนวนเต็ม")
                     duplicate_key = f"PART:{part_id}"
                     if OrderRecord.objects.filter(
                         part_id=part_id, is_deleted=False,
