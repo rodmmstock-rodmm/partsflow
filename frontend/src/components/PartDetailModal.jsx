@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { apiGet } from "../api";
+import { apiDownload, apiGet } from "../api";
 import { Alert, Modal, PartImage, fmt, formatDMY, money, stockDisplay } from "./Common";
 
 function dateText(value, withTime = false) {
@@ -22,6 +22,8 @@ export default function PartDetailModal({ part, onClose }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [imageZoom, setImageZoom] = useState(false);
+  const [imageDownloading, setImageDownloading] = useState(false);
+  const [imageDownloadError, setImageDownloadError] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -42,8 +44,21 @@ export default function PartDetailModal({ part, onClose }) {
   }, [imageZoom]);
 
   const p = detail || part;
+
+  async function downloadImage() {
+    if (imageDownloading || !p.image_path) return;
+    setImageDownloading(true);
+    setImageDownloadError("");
+    try {
+      await apiDownload(`/parts/${p.id}/image/download/`, `${p.sku || "part"}.jpg`);
+    } catch (err) {
+      setImageDownloadError(err.message || "ดาวน์โหลดรูปไม่สำเร็จ");
+    } finally {
+      setImageDownloading(false);
+    }
+  }
   return <Modal title={`รายละเอียดอะไหล่ · ${p.sku || ""}`} onClose={onClose} wide>
-    <Alert>{error}</Alert>
+    <Alert>{error || imageDownloadError}</Alert>
     {loading ? <div className="empty">กำลังโหลดรายละเอียด...</div> : <div className="part-detail-shell">
       <div className="part-detail-hero">
         <div
@@ -57,6 +72,16 @@ export default function PartDetailModal({ part, onClose }) {
           <PartImage src={p.image_url || p.image_path} fallbackSrc={p.image_fallback_url} alt={p.name}/>
           {(p.image_url || p.image_path) && <span className="zoom-hint">🔍 ดูขยาย</span>}
         </div>
+        {(p.image_url || p.image_path) && (
+          <button
+            type="button"
+            className="mini primary"
+            disabled={imageDownloading}
+            onClick={downloadImage}
+          >
+            {imageDownloading ? "กำลังดาวน์โหลด..." : "ดาวน์โหลดรูป"}
+          </button>
+        )}
         <div className="part-detail-title">
           <div className="m-card-code">{p.sku}</div>
           <h2>{p.name}</h2>
