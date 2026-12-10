@@ -129,7 +129,7 @@ tbody tr:hover .sticky-action{background:#f8fafc}
 .login-card,.login-box{border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.06)}
 /* Mobile: preserve existing navigation behavior and improve touch targets.
    Tables remain horizontally scrollable where necessary; controls are easier to tap. */
-@media (max-width: 767px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse){
+@media (max-width: 767px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse), (orientation: landscape) and (max-height: 500px) and (pointer: coarse){
   html,body{max-width:100%;overflow-x:hidden}
   .main-content{padding:16px 12px calc(92px + env(safe-area-inset-bottom));min-width:0}
   .page-content,.page-container,.content-area{min-width:0;max-width:100%}
