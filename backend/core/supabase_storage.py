@@ -266,7 +266,8 @@ def upload_object(
     upsert: bool = False,
     timeout: int = 90,
 ) -> dict:
-    if image_storage_provider() == "r2":
+    provider = image_storage_provider()
+    if provider == "r2":
         try:
             return r2_storage.upload_object(
                 object_path,
@@ -279,6 +280,10 @@ def upload_object(
             raise SupabaseStorageConfigError(str(exc)) from exc
         except r2_storage.R2StorageRequestError as exc:
             raise SupabaseStorageRequestError(str(exc)) from exc
+    if provider != "supabase":
+        raise SupabaseStorageConfigError(
+            "PARTSFLOW_IMAGE_STORAGE_PROVIDER ต้องเป็น supabase หรือ r2"
+        )
 
     base, bucket, key = require_admin_config()
     url = (
