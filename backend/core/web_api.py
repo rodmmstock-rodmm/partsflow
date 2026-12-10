@@ -28,6 +28,7 @@ from .image_optimizer import optimize_part_image
 from .supabase_storage import (
     SupabaseStorageConfigError,
     SupabaseStorageRequestError,
+    image_storage_provider,
     public_image_url,
     storage_enabled,
     storage_object_path,
@@ -158,7 +159,7 @@ def image_payload(part):
     return {
         "image_url": storage_url or drive_fallback,
         "image_fallback_url": drive_fallback if storage_url else "",
-        "image_source": "supabase" if storage_url else "drive",
+        "image_source": image_storage_provider() if storage_url else "drive",
     }
 
 
