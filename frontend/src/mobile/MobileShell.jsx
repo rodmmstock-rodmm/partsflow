@@ -204,7 +204,7 @@ export default function MobileShell() {
       >
         {visible.map(([to, label, icon]) => (
           <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => (isActive ? "active" : "")}>
-            {icon === "screw" ? <img className="m-nav-icon screw-nav-icon" src="https://cdn-icons-png.flaticon.com/512/13884/13884327.png" alt="" title="Screws icon by Nur syifa fauziah on Flaticon" /> : <svg className="m-nav-icon"><use href={`#ic-${icon}`} /></svg>}
+            {icon === "screw" ? <span className="m-nav-icon screw-nav-icon" aria-hidden="true" /> : <svg className="m-nav-icon"><use href={`#ic-${icon}`} /></svg>}
             <small>{label}</small>
           </NavLink>
         ))}
