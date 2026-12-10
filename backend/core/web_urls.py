@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import backup_api, image_backup_api, image_download_api, tooling_api, auth_api, cloth_roll_api, dashboard_api, drive_oauth, fast_order_api, order_api, order_audit_api, order_delete_api, order_rfq_compose_api, order_rfq_draft_api, gmail_oauth, order_step_api, order_vendor_api, qr_withdraw_api, rfq_api, rfq_step_guard, rfq_subject_api, role_api, spare_set_api, stock_api, supplier_rfq_message_api, tool_api, tooling_key_api, web_api
+from . import backup_api, image_backup_api, image_download_api, tooling_api, auth_api, cloth_roll_api, dashboard_api, drive_oauth, fast_order_api, order_api, order_audit_api, order_delete_api, order_rfq_compose_api, order_rfq_draft_api, gmail_oauth, order_step_api, order_vendor_api, qr_withdraw_api, rfq_api, rfq_step_guard, rfq_subject_api, role_api, stock_api, supplier_rfq_message_api, tool_api, tooling_key_api, web_api, r2_gateway_self_test
 
 urlpatterns = [
     path("auth/login/", auth_api.login_view),
@@ -9,6 +9,7 @@ urlpatterns = [
     path("auth/logout/", auth_api.logout_view),
 
     path("health/", web_api.health_check, name="web-health-check"),
+    path("r2-gateway-self-test/", r2_gateway_self_test.r2_gateway_self_test, name="r2-gateway-self-test"),
 
     path("drive/oauth/status/", drive_oauth.oauth_status, name="drive-oauth-status"),
     path("drive/oauth/prepare/", drive_oauth.oauth_prepare, name="drive-oauth-prepare"),
