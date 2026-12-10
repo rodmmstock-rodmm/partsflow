@@ -179,6 +179,7 @@ export default function MobileShell() {
         </Routes>
       </main>
 
+      <a href="https://www.flaticon.com/free-icon/screws_13884327" target="_blank" rel="noreferrer" style={{ display: "block", padding: "8px 16px", fontSize: "10px", color: "var(--text-muted, #8a929e)" }}>Screws icon by Nur syifa fauziah / Flaticon</a>
       <nav
         className="m-bottom-nav"
         aria-label="เมนูหลัก"
@@ -203,7 +204,7 @@ export default function MobileShell() {
       >
         {visible.map(([to, label, icon]) => (
           <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => (isActive ? "active" : "")}>
-            <svg className="m-nav-icon"><use href={`#ic-${icon}`} /></svg>
+            {icon === "screw" ? <img className="m-nav-icon screw-nav-icon" src="https://cdn-icons-png.flaticon.com/512/13884/13884327.png" alt="" title="Screws icon by Nur syifa fauziah on Flaticon" /> : <svg className="m-nav-icon"><use href={`#ic-${icon}`} /></svg>}
             <small>{label}</small>
           </NavLink>
         ))}
