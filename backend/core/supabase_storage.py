@@ -16,6 +16,7 @@ from urllib.parse import quote
 
 import requests
 
+from . import r2_storage
 from .drive_images import normalize_drive_relative_path
 
 
