@@ -1,5 +1,4 @@
 const OBJECT_PREFIX = "/objects/";
-const KEY_PREFIX = "drive-source/";
 
 function response(message, status, extra = {}) {
   return new Response(message, {
@@ -23,7 +22,7 @@ function objectKey(pathname) {
     return null;
   }
   if (
-    parts.length < 3 ||
+    parts.length !== 3 ||
     parts[0] !== "drive-source" ||
     parts.some((part) =>
       !part ||
