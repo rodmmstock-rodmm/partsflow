@@ -128,7 +128,7 @@ tbody tr:hover .sticky-action{background:#fafafa!important}
 [style*="border"][style*="#E4E1D9" i],[style*="border"][style*="#e4e1d9" i],[style*="border"][style*="#EDEBE4" i],[style*="border"][style*="#edebe4" i]{border-color:#e2e8f0!important}
 
 /* Mobile complete palette */
-@media(max-width:767px){
+@media (max-width: 767px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse){
   .m-topbar{border-bottom-color:#e2e8f0!important;background:rgba(255,255,255,.97)!important}
   .m-topbar>button{background:#f1f5f9!important;color:#64748b!important}
   .m-brand span,.m-page-head p,.m-row-between small,.m-pagination span,.m-loading,.m-empty{color:#94a3b8!important}
@@ -218,7 +218,7 @@ tbody tr:hover .sticky-action{background:#fafafa!important}
 .budget-kpi-over{color:#b45309;font-size:10px}
 .dashboard-overview-actions{border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
 @media(max-width:1100px){.dashboard-overview-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:767px){
+@media (max-width: 767px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse){
  .dashboard-overview-kpi-mobile{gap:10px}
  .dashboard-overview-kpi-mobile>button{min-width:0;min-height:96px;border:1px solid #edf0f4!important;border-radius:12px!important;background:#fff!important;box-shadow:0 1px 3px rgba(0,0,0,.08)!important;padding:14px!important;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px}
  .dashboard-overview-kpi-mobile>button span{font-size:11px;color:#898989}
