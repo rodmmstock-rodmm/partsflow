@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 import hashlib
 import hmac
 import os
-from urllib.parse import quote, urlencode
+from urllib.parse import quote
 
 import requests
 
@@ -133,7 +133,10 @@ def presigned_get_url(object_path: str, *, expires_seconds: int | None = None) -
     """Create a short-lived URL for a private R2 object."""
     account_id, access_key, secret_key, bucket = _config()
     url, host, path = _object_url(object_path)
-    ttl = expires_seconds or int(_env("R2_PRESIGNED_URL_TTL_SECONDS", "900"))
+    ttl = (
+        int(_env("R2_PRESIGNED_URL_TTL_SECONDS", "3600"))
+        if expires_seconds is None else int(expires_seconds)
+    )
     if ttl < 1 or ttl > 604800:
         raise R2StorageConfigError("R2 presigned URL TTL ต้องอยู่ระหว่าง 1–604800 วินาที")
     now = datetime.now(timezone.utc)
