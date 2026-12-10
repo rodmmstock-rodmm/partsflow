@@ -47,9 +47,20 @@ def bucket_name() -> str:
     return _env("SUPABASE_STORAGE_BUCKET", DEFAULT_BUCKET) or DEFAULT_BUCKET
 
 
+def image_storage_provider() -> str:
+    """Select the image object store; Supabase remains the safe default."""
+    provider = _env("PARTSFLOW_IMAGE_STORAGE_PROVIDER", "supabase").lower()
+    return provider if provider in {"supabase", "r2"} else "disabled"
+
+
 def storage_enabled() -> bool:
-    return _truthy(_env("SUPABASE_IMAGE_STORAGE_ENABLED", "false")) and bool(
-        supabase_url()
+    provider = image_storage_provider()
+    if provider == "r2":
+        return r2_storage.is_configured()
+    return (
+        provider == "supabase"
+        and _truthy(_env("SUPABASE_IMAGE_STORAGE_ENABLED", "false"))
+        and bool(supabase_url())
     )
 
 
@@ -113,6 +124,15 @@ def public_url_for_object(object_path: str, *, with_version: bool = True) -> str
     if not object_path:
         return ""
 
+    provider = image_storage_provider()
+    if provider == "r2":
+        try:
+            return r2_storage.presigned_get_url(object_path)
+        except r2_storage.R2StorageConfigError as exc:
+            raise SupabaseStorageConfigError(str(exc)) from exc
+    if provider != "supabase":
+        return ""
+
     base, bucket = require_public_config()
     url = (
         f"{base}/storage/v1/object/public/"
@@ -137,6 +157,8 @@ def public_image_url(image_path: str) -> str:
     """
     object_path = storage_object_path(image_path)
     if not object_path:
+        return ""
+    if image_storage_provider() == "disabled":
         return ""
     try:
         # Validate the existing Supabase public configuration even when a
@@ -169,6 +191,13 @@ def _admin_headers(key: str, content_type: str | None = None) -> dict:
 
 def public_object_status(object_path: str, timeout: int = 12) -> int:
     """Return HTTP status without downloading the full image."""
+    if image_storage_provider() == "r2":
+        try:
+            return r2_storage.head_object_status(object_path, timeout=timeout)
+        except r2_storage.R2StorageConfigError as exc:
+            raise SupabaseStorageConfigError(str(exc)) from exc
+        except r2_storage.R2StorageRequestError as exc:
+            raise SupabaseStorageRequestError(str(exc)) from exc
     url = public_url_for_object(object_path, with_version=False)
 
     try:
@@ -231,6 +260,20 @@ def upload_object(
     upsert: bool = False,
     timeout: int = 90,
 ) -> dict:
+    if image_storage_provider() == "r2":
+        try:
+            return r2_storage.upload_object(
+                object_path,
+                payload,
+                content_type=content_type,
+                upsert=upsert,
+                timeout=timeout,
+            )
+        except r2_storage.R2StorageConfigError as exc:
+            raise SupabaseStorageConfigError(str(exc)) from exc
+        except r2_storage.R2StorageRequestError as exc:
+            raise SupabaseStorageRequestError(str(exc)) from exc
+
     base, bucket, key = require_admin_config()
     url = (
         f"{base}/storage/v1/object/"
