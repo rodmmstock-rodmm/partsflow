@@ -10,14 +10,21 @@ source files.
 
 ## R2 configuration
 
-Configure these values only in a non-production Preview environment first:
+The provider flag switches **both image reads and image uploads** to R2. Do not
+set it on a populated Preview or Production environment until every required
+historical image has been copied to R2 and verified. Otherwise existing image
+URLs will point at objects that do not exist yet. Use an isolated Preview data
+set for early live testing, or wait until the separately approved migration.
+
+Configure these values only in a non-production Preview environment after the
+R2 bucket contains the images required by that Preview data set:
 
 - `PARTSFLOW_IMAGE_STORAGE_PROVIDER=r2`
 - `R2_ACCOUNT_ID`
 - `R2_ACCESS_KEY_ID`
 - `R2_SECRET_ACCESS_KEY`
 - `R2_BUCKET=partsflow-image-backup`
-- `R2_PRESIGNED_URL_TTL_SECONDS=900` (optional; maximum 7 days)
+- `R2_PRESIGNED_URL_TTL_SECONDS=3600` (optional; maximum 7 days)
 
 Create a narrowly scoped R2 API token for the target bucket. Store credentials
 as backend secrets; never add them to source control or browser environment
