@@ -9,7 +9,7 @@ from rest_framework import serializers
 
 from .drive_images import is_drive_relative_path
 from .models import Part, StockTransaction
-from .supabase_storage import public_image_url, storage_enabled
+from .supabase_storage import image_storage_provider, public_image_url, storage_enabled
 
 
 QTY_FIELD = DecimalField(max_digits=18, decimal_places=2)
@@ -249,7 +249,7 @@ class PartListSerializer(serializers.ModelSerializer):
             payload = {
                 "image_url": storage_url or drive_fallback,
                 "image_fallback_url": drive_fallback if storage_url else "",
-                "image_source": "supabase" if storage_url else "drive",
+                "image_source": image_storage_provider() if storage_url else "drive",
             }
         cache[part.pk] = payload
         return payload
