@@ -195,7 +195,7 @@
 .order-step-workspace .step-toggle{min-height:44px;border-radius:9px;background:#faf8f4}
 
 /* ========================= Mobile: Order / Order Step ========================= */
-@media (max-width: 767px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse), (orientation: landscape) and (max-height: 500px) and (pointer: coarse){
+@media (max-width: 767px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse){
   .m-order-card{
     padding:13px;
     border-radius:15px;
