@@ -164,7 +164,7 @@ input[type="date"][style*="#c1622b"]{
 .order-table-v9 th:nth-child(9),
 .order-table-v9 td:nth-child(9){display:none!important}
 
-@media(max-width:767px){
+@media (max-width: 767px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse){
   /* iOS/Safari auto-zooms focused form controls below 16px. Keep controls at 16px
      on mobile so typing does not zoom the whole page. Do not disable pinch zoom. */
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),

@@ -188,7 +188,7 @@ tbody tr:hover .sticky-action { background: #f5faff; }
   .main-content { padding-top: 74px; }
   .page-header { align-items: flex-start; }
 }
-@media (max-width: 767px) {
+@media (max-width: 767px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   html, body { max-width: 100%; overflow-x: hidden; }
   .main-content { padding-right: 12px; padding-left: 12px; }
   .page-header { gap: 10px; margin-bottom: 16px; }
@@ -382,7 +382,7 @@ tbody tr:hover .sticky-action { background:#f7fbff; }
 .toast { border-radius:12px; }
 
 /* Mobile: preserve the app's dedicated mobile routes while giving them the same visual system. */
-@media (max-width: 767px) {
+@media (max-width: 767px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .m-topbar {
     min-height:64px;
     padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
@@ -440,7 +440,7 @@ tbody tr:hover .sticky-action { background:#f7fbff; }
 .role-employees-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; }
 .role-employees-title { flex:1 1 220px; min-width:0; }
 .role-add-employee { flex:0 0 auto; white-space:nowrap; }
-@media (max-width: 767px) {
+@media (max-width: 767px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .m-main .role-employees-head { align-items:stretch; flex-direction:column; gap:10px; }
   .m-main .role-employees-title { width:100%; }
   .m-main .role-add-employee { display:flex; width:100%; max-width:none; justify-content:center; align-self:stretch; white-space:normal; }
