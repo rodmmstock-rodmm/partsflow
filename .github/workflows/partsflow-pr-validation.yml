@@ -67,6 +67,8 @@ jobs:
           python manage.py test core.tests.test_seed_tooling_vehicle_keys_command --verbosity 2
           python manage.py test core.tests.test_image_optimizer --verbosity 2
           python manage.py test core.tests.test_image_proxy_url --verbosity 2
+          python manage.py test core.tests.test_r2_storage --verbosity 2
+          python manage.py test core.tests.test_image_storage_provider --verbosity 2
           python manage.py test core.tests.test_image_backup --verbosity 2
           python manage.py test core.tests.test_part_image_filename_migration --verbosity 2
 
