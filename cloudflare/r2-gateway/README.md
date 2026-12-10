@@ -10,7 +10,7 @@ This isolated Worker is a private application gateway to the existing
 - Backend PUT/HEAD/DELETE requests require the `PARTSFLOW_R2_GATEWAY_SECRET`
   bearer secret.
 - Browser GET URLs are HMAC-signed and expire after the configured TTL.
-- Only `drive-source/` object keys are accepted.
+- Only canonical `drive-source/<20-char-hash>/<filename>` object keys are accepted.
 - Image uploads require an `image/*` content type.
 - Responses are private and not shared-cacheable.
 
