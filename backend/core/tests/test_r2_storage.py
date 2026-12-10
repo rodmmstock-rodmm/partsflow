@@ -25,7 +25,7 @@ class R2StorageTests(unittest.TestCase):
             "partsflow-image-backup/drive-source/"
         ))
         self.assertIn("X-Amz-Algorithm=AWS4-HMAC-SHA256", url)
-        self.assertIn("X-Amz-Expires=900", url)
+        self.assertIn("X-Amz-Expires=3600", url)
         self.assertIn("X-Amz-Signature=", url)
         self.assertNotIn("test-secret-key", url)
 
