@@ -59,7 +59,7 @@ def _key_path(object_path: str) -> str:
         not key
         or not key.startswith("drive-source/")
         or any(part in {"", ".", ".."} for part in parts)
-        or any("\\\\" in part or any(ord(char) < 32 or ord(char) == 127 for char in part) for part in parts)
+        or any(chr(92) in part or any(ord(char) < 32 or ord(char) == 127 for char in part) for part in parts)
     ):
         raise R2StorageConfigError("R2 object path ไม่ถูกต้อง")
     return "/objects/" + quote(key, safe="/-_.~")
