@@ -11,6 +11,7 @@ import QrCode01Icon from "../components/QrCode01Icon";
 import PartDetailModal from "../components/PartDetailModal";
 import BackupDownloadButton from "../components/BackupDownloadButton";
 import StockFastOrderActions, { StockFastOrderCheckbox } from "../components/StockFastOrderActions";
+import "./StockImageUpload.css";
 
 const blankPart = {
   sku: "",
@@ -43,6 +44,8 @@ export function PartModal({ part, options, onClose, onSaved }) {
   const [partId, setPartId] = useState(part?.id || "");
   const [imageFile, setImageFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState("");
+  const [isDraggingImage, setIsDraggingImage] = useState(false);
+  const imageInputRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const edit = !!partId;
@@ -58,27 +61,30 @@ export function PartModal({ part, options, onClose, onSaved }) {
     return () => URL.revokeObjectURL(url);
   }, [imageFile]);
 
-  function chooseImage(event) {
-    const file = event.target.files?.[0] || null;
+  function acceptImage(file) {
     setError("");
-    if (!file) {
-      setImageFile(null);
-      return;
-    }
+    if (!file) return;
     const allowed = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif", "image/heic-sequence", "image/heif-sequence"];
     if (!allowed.includes(file.type)) {
-      event.target.value = "";
-      setImageFile(null);
       setError("รองรับเฉพาะ JPG, PNG, WEBP, HEIC และ GIF");
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      event.target.value = "";
-      setImageFile(null);
       setError("รูปภาพต้องมีขนาดไม่เกิน 10 MB");
       return;
     }
     setImageFile(file);
+  }
+
+  function chooseImage(event) {
+    acceptImage(event.target.files?.[0] || null);
+    event.target.value = "";
+  }
+
+  function handleImageDrop(event) {
+    event.preventDefault();
+    setIsDraggingImage(false);
+    acceptImage(event.dataTransfer.files?.[0] || null);
   }
 
   function clearSavedImage() {
@@ -279,26 +285,65 @@ export function PartModal({ part, options, onClose, onSaved }) {
               <b>฿</b>
             </div>
           </label>
-          <label className="field span3">
-            <span>เลือกรูปจากเครื่อง / โทรศัพท์</span>
-            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" onChange={chooseImage} />
-            <small className="field-help">
-              JPG / PNG / WEBP / GIF / HEIC ไม่เกิน 10 MB · เมื่อเลือกรูปใหม่ รูปปัจจุบันจะถูกแทนที่หลังบันทึก
-            </small>
-          </label>
           <div className="field span3">
-            <span>จัดการรูป</span>
-            <div className="row-actions">
-              {imageFile && (
-                <button type="button" className="mini" onClick={() => setImageFile(null)}>ยกเลิกรูปใหม่</button>
-              )}
-              {!imageFile && savedPreview && (
-                <button type="button" className="mini danger" onClick={clearSavedImage}>ลบรูปออกจากรายการ</button>
-              )}
+            <span>รูปภาพอะไหล่</span>
+            <div
+              className={`stock-image-upload ${isDraggingImage ? "is-dragging" : ""}`}
+              onDragEnter={(event) => { event.preventDefault(); setIsDraggingImage(true); }}
+              onDragOver={(event) => event.preventDefault()}
+              onDragLeave={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) setIsDraggingImage(false);
+              }}
+              onDrop={handleImageDrop}
+            >
+              <input
+                ref={imageInputRef}
+                className="stock-image-upload-input"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif"
+                onChange={chooseImage}
+                tabIndex={-1}
+                aria-label="เลือกรูปภาพอะไหล่"
+              />
+              <div className="stock-image-upload-preview">
+                {(previewUrl || savedPreview) ? (
+                  <PartImage
+                    src={previewUrl || savedPreview}
+                    fallbackSrc={previewUrl ? "" : form.image_fallback_url}
+                    alt={form.name || "รูปอะไหล่"}
+                  />
+                ) : (
+                  <svg viewBox="0 0 48 48" aria-hidden="true">
+                    <rect x="5" y="7" width="38" height="34" rx="5" />
+                    <circle cx="17" cy="18" r="3" />
+                    <path d="m8 35 11-11 7 7 5-5 9 9" />
+                  </svg>
+                )}
+              </div>
+              <div className="stock-image-upload-copy">
+                <strong>{imageFile ? "เลือกรูปภาพแล้ว" : savedPreview ? "มีรูปภาพอะไหล่แล้ว" : "ลากรูปภาพมาวางที่นี่"}</strong>
+                <span>หรือเลือกรูปจากอุปกรณ์ของคุณ</span>
+                <small>JPG, PNG, WEBP, GIF, HEIC · ไม่เกิน 10 MB</small>
+                {imageFile && <small className="stock-image-upload-filename">{imageFile.name}</small>}
+                {!imageFile && savedPreview && <small>รูปปัจจุบันจะแสดงต่อไปจนกว่าจะบันทึกรูปใหม่</small>}
+              </div>
+              <div className="stock-image-upload-actions">
+                <button type="button" className="btn primary" onClick={() => imageInputRef.current?.click()}>
+                  {imageFile || savedPreview ? "เปลี่ยนรูปภาพ" : "เลือกรูปภาพ"}
+                </button>
+                {(imageFile || savedPreview) && (
+                  <button
+                    type="button"
+                    className="btn ghost"
+                    onClick={() => imageFile ? setImageFile(null) : clearSavedImage()}
+                  >
+                    {imageFile ? "ยกเลิกรูปใหม่" : "ลบรูปภาพ"}
+                  </button>
+                )}
+              </div>
             </div>
-            <small className="field-help">
-              “ลบรูปออกจากรายการ” จะล้างการเชื่อมรูป แต่จะไม่ลบไฟล์ต้นฉบับจาก Storage/Drive เพื่อป้องกันการลบข้อมูลโดยไม่ตั้งใจ
-            </small>
+            <small className="field-help">ระบบยังคงปรับขนาดและบีบอัดรูปก่อนอัปโหลดเมื่อกดบันทึก</small>
+            <small className="field-help">การลบรูปจะล้างการเชื่อมรูปจากรายการเท่านั้น ไม่ลบไฟล์ต้นฉบับจาก Storage/Drive</small>
           </div>
           <label className="field span3">
             <span>Remark</span>
