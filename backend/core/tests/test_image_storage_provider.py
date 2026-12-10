@@ -8,10 +8,9 @@ from core import supabase_storage
 class ImageStorageProviderTests(unittest.TestCase):
     R2_ENV = {
         "PARTSFLOW_IMAGE_STORAGE_PROVIDER": "r2",
-        "R2_ACCOUNT_ID": "0123456789abcdef0123456789abcdef",
-        "R2_ACCESS_KEY_ID": "test-access-key",
-        "R2_SECRET_ACCESS_KEY": "test-secret-key",
-        "R2_BUCKET": "partsflow-image-backup",
+        "R2_WORKER_URL": "https://partsflow-r2-gateway-preview.rodmmstock.workers.dev",
+        "R2_GATEWAY_SECRET": "test-gateway-secret",
+        "R2_PRESIGNED_URL_TTL_SECONDS": "3600",
     }
 
     def test_r2_is_enabled_without_supabase_configuration(self):
@@ -21,14 +20,14 @@ class ImageStorageProviderTests(unittest.TestCase):
     def test_r2_image_url_uses_short_lived_private_url(self):
         with patch.dict(os.environ, self.R2_ENV, clear=True), patch(
             "core.r2_storage.presigned_get_url",
-            return_value="https://private-r2.example/object?X-Amz-Signature=test",
+            return_value="https://private-r2.example/objects/drive-source/hash/photo.jpg?expires=1&sig=test",
         ) as signer:
             url = supabase_storage.public_image_url(
                 "DATA1_Images/Stock/part-photo.jpg"
             )
         self.assertEqual(
             url,
-            "https://private-r2.example/object?X-Amz-Signature=test",
+            "https://private-r2.example/objects/drive-source/hash/photo.jpg?expires=1&sig=test",
         )
         signer.assert_called_once()
 
