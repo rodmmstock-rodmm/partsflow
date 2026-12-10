@@ -158,8 +158,14 @@ def public_image_url(image_path: str) -> str:
     object_path = storage_object_path(image_path)
     if not object_path:
         return ""
-    if image_storage_provider() == "disabled":
+    provider = image_storage_provider()
+    if provider == "disabled":
         return ""
+    if provider == "r2":
+        try:
+            return public_url_for_object(object_path)
+        except SupabaseStorageConfigError:
+            return ""
     try:
         # Validate the existing Supabase public configuration even when a
         # proxy is configured, so a typo cannot silently mask a missing origin.
