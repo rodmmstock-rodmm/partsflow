@@ -21,15 +21,15 @@ TEST_IMAGE = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def r2_gateway_self_test(request):
-    # Vercel sets VERCEL_ENV to "preview" for Preview deployments. Fail closed
-    # everywhere else so this temporary route cannot operate in Production.
-    if os.getenv("VERCEL_ENV", "").strip().lower() != "preview":
+    # Explicit opt-in for the isolated, temporary Render test service only.
+    # Never enable this flag on Production.
+    if os.getenv("PARTSFLOW_R2_GATEWAY_SELF_TEST_ENABLED", "").strip() != "1":
         return JsonResponse({"detail": "Not found"}, status=404)
     if not r2_storage.is_configured():
         return JsonResponse({"detail": "R2 Preview configuration is incomplete"}, status=503)
 
     result = {
-        "environment": "preview",
+        "environment": "isolated-preview-test",
         "put": False,
         "head_after_put": False,
         "signed_get": False,
