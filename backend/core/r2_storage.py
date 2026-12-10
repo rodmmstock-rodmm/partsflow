@@ -94,7 +94,7 @@ def presigned_get_url(object_path: str, *, expires_seconds: int | None = None) -
         raise R2StorageConfigError("R2 presigned URL TTL ต้องอยู่ระหว่าง 1–604800 วินาที")
     expires = int(datetime.now(timezone.utc).timestamp()) + ttl
     key = str(object_path or "").lstrip("/")
-    signature = _signature(secret, f"GET\\n{key}\\n{expires}")
+    signature = _signature(secret, f"GET\n{key}\n{expires}")
     return f"{base}{path}?{urlencode({'expires': expires, 'sig': signature})}"
 
 
