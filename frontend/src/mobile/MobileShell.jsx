@@ -179,6 +179,7 @@ export default function MobileShell() {
         </Routes>
       </main>
 
+      <a href="https://www.flaticon.com/free-icon/screws_13884327" target="_blank" rel="noreferrer" style={{ display: "block", padding: "8px 16px", fontSize: "10px", color: "var(--text-muted, #8a929e)" }}>Screws icon by Nur syifa fauziah / Flaticon</a>
       <nav
         className="m-bottom-nav"
         aria-label="เมนูหลัก"
