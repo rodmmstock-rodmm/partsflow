@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "./auth";
+import { isMobileClient } from "./api";
 import Dashboard from "./pages/Dashboard";
 import DashboardOverview from "./pages/DashboardOverview";
 import History from "./pages/History";
@@ -82,8 +83,10 @@ const ICON_SPRITE = (
 );
 
 function useIsMobile(){
-  const [mobile,setMobile]=useState(()=>typeof window!=="undefined"&&window.matchMedia("(max-width: 767px)").matches);
-  useEffect(()=>{const m=window.matchMedia("(max-width: 767px)");const fn=e=>setMobile(e.matches);fn(m);m.addEventListener?.("change",fn);return()=>m.removeEventListener?.("change",fn)},[]);
+  // Choose the application shell once from the device identity/initial viewport.
+  // Rotating a phone changes its width, not the device class; keeping this stable
+  // prevents React from unmounting the active route and losing its local state.
+  const [mobile] = useState(() => isMobileClient());
   return mobile;
 }
 const ACCESS_FALLBACKS = [
