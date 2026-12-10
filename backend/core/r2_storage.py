@@ -177,7 +177,10 @@ def _signed_request(method: str, object_path: str, *, payload: bytes = b"",
                     content_type: str = "application/octet-stream",
                     if_none_match: str = "", timeout: int = 90):
     url, _host, _path = _object_url(object_path)
-    headers = {"Content-Type": content_type}
+    headers = {
+        "Content-Type": content_type,
+        "Cache-Control": "private, max-age=300",
+    }
     if if_none_match:
         headers["If-None-Match"] = if_none_match
     signed = _authorization(method, url, headers, payload)
