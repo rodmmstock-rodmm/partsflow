@@ -9,7 +9,7 @@ from rest_framework import serializers
 
 from .drive_images import is_drive_relative_path
 from .models import Part, StockTransaction
-from .supabase_storage import image_storage_provider, public_image_url, storage_enabled
+from .supabase_storage import public_image_url, storage_enabled
 
 
 QTY_FIELD = DecimalField(max_digits=18, decimal_places=2)
