@@ -760,11 +760,11 @@ def part_image(request, pk):
             return Response({"detail": str(exc)}, status=502)
         except Exception:
             return Response(
-                {"detail": "อัปโหลดรูปไป Supabase Storage ไม่สำเร็จ"},
+                {"detail": "อัปโหลดรูปไปยัง Image Storage ไม่สำเร็จ"},
                 status=502,
             )
 
-        # Supabase remains the delivery path. Google Drive is a secondary,
+        # The configured image provider is the delivery path. Google Drive is a secondary,
         # verified backup; failure must not make the new image unusable.
         backup_result = {"status": "pending", "verified": False}
         try:
