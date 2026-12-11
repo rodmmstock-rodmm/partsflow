@@ -11,7 +11,6 @@ import json
 from collections import OrderedDict
 
 import requests
-from django.db import transaction
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
@@ -140,6 +139,16 @@ def _set_refs_to_r2(refs):
     return updated
 
 
+def _has_current_supabase_refs(entry):
+    for ref in entry["refs"]:
+        model = _model_for(ref["model"])
+        if model.objects.filter(
+            pk=ref["pk"], image_path=ref["image_path"]
+        ).exclude(image_storage="r2").exists():
+            return True
+    return False
+
+
 def _migrate_one(entry, ledger, batch_bytes=0):
     object_path = entry["object_path"]
     source_url = public_url_for_object(
@@ -253,6 +262,17 @@ def migrate_r2_image_batch(request):
         ):
             entry = ledger["manifest"][ledger["cursor"]]
             try:
+                if not _has_current_supabase_refs(entry):
+                    skipped = {
+                        "object_path": entry["object_path"],
+                        "status": "no_longer_referenced",
+                    }
+                    results.append(skipped)
+                    ledger["cursor"] += 1
+                    ledger["last_result"] = skipped
+                    _write_ledger(ledger)
+                    batch_count += 1
+                    continue
                 result = _migrate_one(entry, ledger, batch_bytes=batch_bytes)
                 if result.get("budget_stop"):
                     results.append({
