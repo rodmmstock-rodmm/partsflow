@@ -166,7 +166,7 @@ def public_image_url(image_path: str, provider: str | None = None) -> str:
         return ""
     if provider == "r2":
         try:
-            return public_url_for_object(object_path)
+            return public_url_for_object(object_path, provider=provider)
         except SupabaseStorageConfigError:
             return ""
     try:
@@ -180,7 +180,7 @@ def public_image_url(image_path: str, provider: str | None = None) -> str:
                 f"{proxy_base}/image/{_quoted_object_path(object_path)}"
                 f"?v={quote('imgopt1-' + version, safe='-_.~')}"
             )
-        return public_url_for_object(object_path)
+        return public_url_for_object(object_path, provider=provider)
     except SupabaseStorageConfigError:
         return ""
 
