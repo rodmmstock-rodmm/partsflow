@@ -31,6 +31,20 @@ class ImageStorageProviderTests(unittest.TestCase):
         )
         signer.assert_called_once()
 
+    def test_r2_record_url_stays_on_r2_when_global_default_is_supabase(self):
+        env = dict(self.R2_ENV, PARTSFLOW_IMAGE_STORAGE_PROVIDER="supabase",
+                   SUPABASE_URL="https://supabase.example")
+        with patch.dict(os.environ, env, clear=True), patch(
+            "core.r2_storage.presigned_get_url",
+            return_value="https://private-r2.example/signed",
+        ) as signer:
+            url = supabase_storage.public_image_url(
+                "DATA1_Images/Stock/r2-photo.jpg",
+                provider="r2",
+            )
+        self.assertEqual(url, "https://private-r2.example/signed")
+        signer.assert_called_once()
+
     def test_r2_upload_routes_through_private_adapter(self):
         with patch.dict(os.environ, self.R2_ENV, clear=True), patch(
             "core.r2_storage.upload_object",
