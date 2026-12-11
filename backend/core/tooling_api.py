@@ -240,7 +240,7 @@ def item_image(request, pk):
             content_type=content_type,
         )
     except Exception as exc:
-        # Keep the existing Supabase image available if Google Drive is not
+        # Keep the uploaded image available if Google Drive is not
         # configured or temporarily unavailable. Never overwrite source data.
         backup_result = {"status": "pending", "verified": False, "detail": str(exc)[:240]}
 
