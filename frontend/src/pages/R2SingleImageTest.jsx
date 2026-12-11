@@ -73,8 +73,8 @@ export default function R2SingleImageTest() {
         <li>ไฟล์ที่ไม่ตรงกับรายการปัจจุบันจะไม่ถูกย้าย</li>
         <li>มีเพดาน Egress ฝั่ง Backend รวม 759,001,251 bytes (723.84 MiB)</li>
       </ul>
-      <button type="button" onClick={runBatchMigration} disabled={busy || result?.complete} style={{ padding: "12px 18px", borderRadius: 8, border: 0, background: "#2563eb", color: "#fff", fontWeight: 600, opacity: busy || result?.complete ? 0.65 : 1 }}>
-        {busy ? "กำลังย้ายรูปเป็นชุด..." : result?.complete ? "ย้ายครบแล้ว" : result ? "ดำเนินการย้ายต่อ" : "เริ่มย้ายรูปทั้งหมด"}
+      <button type="button" onClick={runBatchMigration} disabled={busy || result?.complete || result?.budget_stopped} style={{ padding: "12px 18px", borderRadius: 8, border: 0, background: "#2563eb", color: "#fff", fontWeight: 600, opacity: busy || result?.complete || result?.budget_stopped ? 0.65 : 1 }}>
+        {busy ? "กำลังย้ายรูปเป็นชุด..." : result?.complete ? "ย้ายครบแล้ว" : result?.budget_stopped ? "หยุดแล้ว — ถึงเพดาน Egress" : result ? "ดำเนินการย้ายต่อ" : "เริ่มย้ายรูปทั้งหมด"}
       </button>
       {busy && (
         <button type="button" onClick={stopAfterCurrentBatch} disabled={stopping} style={{ marginLeft: 10, padding: "12px 18px", borderRadius: 8 }}>
