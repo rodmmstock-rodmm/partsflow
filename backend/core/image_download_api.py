@@ -33,7 +33,7 @@ def download_part_image(request, pk):
         return error
 
     part = Part.objects.filter(pk=pk, active=True).only(
-        "id", "sku", "image_path"
+        "id", "sku", "image_path", "image_storage"
     ).first()
     if not part or not part.image_path:
         return Response({"detail": "ไม่พบรูปอะไหล่"}, status=404)
@@ -46,11 +46,12 @@ def download_part_image(request, pk):
 
     # Prefer the existing Supabase delivery copy. Fall back to the original
     # Drive source if the cached Storage object is unavailable.
-    if storage_enabled():
+    provider = getattr(part, "image_storage", "supabase") or "supabase"
+    if storage_enabled(provider):
         try:
             object_path = storage_object_path(part.image_path)
             response = requests.get(
-                public_url_for_object(object_path),
+                public_url_for_object(object_path, provider=provider),
                 timeout=30,
                 headers={"User-Agent": "PartsFlow-Backend/1.0"},
             )
