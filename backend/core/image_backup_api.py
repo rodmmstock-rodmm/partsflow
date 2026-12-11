@@ -90,21 +90,51 @@ def image_backup(request):
                         f"DATA1_Images/WebUploads/{drive_folder}/{PurePosixPath(image_path).name}"
                     )
                 image_bytes = None
-                drive_errors = []
-                for drive_path in drive_candidates:
+                storage_error = None
+
+                # R2 is the primary source for records migrated to R2. Prefer
+                # it over the legacy Google Drive copy so the Backup button
+                # verifies and exports the actual active image provider.
+                if provider == "r2":
                     try:
-                        file_id, _mime_type, _name = resolve_drive_file(drive_path)
-                        image_bytes = download_drive_file(file_id)
-                        if image_bytes:
-                            source = "Google Drive"
-                            break
-                        drive_errors.append("Google Drive ส่งไฟล์ว่าง")
+                        if not object_path:
+                            raise ValueError("ไม่มี Storage object path")
+                        url = public_url_for_object(
+                            object_path, with_version=False, provider=provider
+                        )
+                        response = requests.get(url, timeout=30)
+                        if response.status_code != 200:
+                            raise ValueError(f"R2 Storage HTTP {response.status_code}")
+                        image_bytes = response.content
+                        source = "R2 Storage"
                     except Exception as exc:
-                        drive_errors.append(str(exc)[:120])
+                        storage_error = str(exc)[:160]
+
+                drive_errors = []
                 if image_bytes is None:
+                    for drive_path in drive_candidates:
+                        try:
+                            file_id, _mime_type, _name = resolve_drive_file(drive_path)
+                            image_bytes = download_drive_file(file_id)
+                            if image_bytes:
+                                source = "Google Drive"
+                                break
+                            drive_errors.append("Google Drive ส่งไฟล์ว่าง")
+                        except Exception as exc:
+                            drive_errors.append(str(exc)[:120])
+
+                if image_bytes is None:
+                    if provider == "r2":
+                        raise ValueError(
+                            "อ่านรูปจาก R2 ไม่สำเร็จ"
+                            + (f": {storage_error}" if storage_error else "")
+                            + (f"; Drive fallback: {'; '.join(drive_errors[:2])}" if drive_errors else "")
+                        )
                     if not object_path:
                         raise ValueError("ไม่มี Storage object path")
-                    url = public_url_for_object(object_path, with_version=False, provider=provider)
+                    url = public_url_for_object(
+                        object_path, with_version=False, provider=provider
+                    )
                     response = requests.get(url, timeout=30)
                     if response.status_code != 200:
                         raise ValueError(f"Storage HTTP {response.status_code}")
