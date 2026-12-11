@@ -27,7 +27,7 @@ def tool_json(tool):
         "name": tool.name,
         "category": tool.category,
         "maker": tool.maker,
-        "image_url": public_image_url(tool.image_path, provider=getattr(tool, "image_storage", "supabase")) if tool.image_path else "",
+        "image_url": public_image_url(tool.image_path, provider=(getattr(tool, "image_storage", "supabase") or "supabase")) if tool.image_path else "",
         "warehouse": tool.warehouse,
         "serial_number": tool.serial_number,
         "location": tool.location,
