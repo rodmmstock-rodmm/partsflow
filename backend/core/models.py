@@ -59,6 +59,7 @@ class Employee(LegacyMixin):
     email = models.EmailField(blank=True, db_index=True)
     rfq_message = models.TextField(blank=True)
     image_path = models.TextField(blank=True)
+    image_storage = models.CharField(max_length=20, default="supabase")
     role = models.CharField(max_length=120, blank=True)
     department = models.CharField(max_length=120, blank=True)
     active = models.BooleanField(default=True)
@@ -183,6 +184,7 @@ class Part(LegacyMixin):
     default_supplier = models.ForeignKey(Supplier, null=True, blank=True, on_delete=models.SET_NULL)
     location = models.ForeignKey(Location, null=True, blank=True, on_delete=models.SET_NULL)
     image_path = models.CharField(max_length=500, blank=True)
+    image_storage = models.CharField(max_length=20, default="supabase")
     min_stock = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     max_stock = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     reorder_qty = models.DecimalField(max_digits=14, decimal_places=2, default=0)
@@ -1032,6 +1034,7 @@ class ToolingItem(UUIDMixin):
     order_quantity = models.PositiveIntegerField(default=0)
     unit = models.CharField(max_length=60, blank=True)
     image_path = models.TextField(blank=True)
+    image_storage = models.CharField(max_length=20, default="supabase")
     active = models.BooleanField(default=True)
 
     class Meta:
@@ -1079,6 +1082,7 @@ class ToolEquipment(UUIDMixin):
     category = models.CharField(max_length=120, blank=True)
     maker = models.CharField(max_length=200, blank=True)
     image_path = models.TextField(blank=True)
+    image_storage = models.CharField(max_length=20, default="supabase")
     serial_number = models.CharField(max_length=120, blank=True)
     # Retained for database migration compatibility; hidden from Gauge Control UI/API.
     warehouse = models.CharField(max_length=30, blank=True, choices=[("Phase4", "Phase4"), ("Phase11", "Phase11")])
