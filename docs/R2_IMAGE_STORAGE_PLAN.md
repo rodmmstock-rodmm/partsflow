@@ -2,9 +2,11 @@
 
 ## Scope and safety
 This integration is opt-in. Existing deployments continue to use Supabase
-Storage unless `PARTSFLOW_IMAGE_STORAGE_PROVIDER=r2` is explicitly configured.
-Supabase Database/Auth remain unchanged. This PR does not migrate historical
-images, read or download Supabase Storage objects, or delete source files.
+Storage unless `PARTSFLOW_IMAGE_STORAGE_PROVIDER=r2` is explicitly configured
+for new uploads. Each image record stores its own `image_storage` provider.
+Supabase Database/Auth remain unchanged apart from the additive image-provider
+metadata migration. This PR does not migrate historical images, read or
+download Supabase Storage objects, or delete source files.
 
 ## Private Worker gateway
 R2 is accessed only through the separate `partsflow-r2-gateway-preview`
@@ -17,7 +19,10 @@ The backend uses:
 - `R2_GATEWAY_SECRET`: shared secret stored only in backend Preview env and
   the Worker secret store; never in browser variables or source control.
 - `R2_PRESIGNED_URL_TTL_SECONDS=3600`: short-lived signed GET lifetime.
-- `PARTSFLOW_IMAGE_STORAGE_PROVIDER=r2`: switches reads and uploads to R2.
+- `PARTSFLOW_IMAGE_STORAGE_PROVIDER=r2`: selects R2 for new image uploads.
+- Per-record `image_storage` selects the read provider for existing images.
+  The migration adds this field to Part, ToolingItem, ToolEquipment and
+  Employee with default `supabase`, preserving every existing image source.
 
 Backend PUT/HEAD requests require the shared bearer secret. Browser GET URLs
 are HMAC-signed and expire. Only `drive-source/` object keys are accepted;
@@ -32,9 +37,10 @@ in both the Worker secret store and the Vercel Preview environment before
 turning on the provider flag.
 
 Do not enable `PARTSFLOW_IMAGE_STORAGE_PROVIDER=r2` against a populated
-Preview or Production dataset until every image needed by that dataset has
-been copied to R2 and verified. Existing Supabase images remain the source of
-truth until the separately approved migration.
+Preview or Production dataset until Preview secrets and the target R2 gateway
+have been validated. Enabling the provider affects new uploads only: existing
+records continue reading from their stored provider (default `supabase`).
+This allows Supabase and R2 images to coexist during a controlled migration.
 
 ## Object layout
 The existing deterministic
@@ -48,11 +54,14 @@ R2 conditional-write path to avoid replacing an existing object.
 2. Estimate remaining Supabase Egress immediately before migration.
 3. Obtain explicit user approval for the estimated Supabase reads/downloads.
 4. Copy in bounded batches and verify object size and SHA-256 without deleting
-   Supabase originals.
-5. Test image rendering, upload, edit, download, and role permissions on
+   Supabase originals. Update an image record to `r2` only after its R2 object
+   has been verified; unconverted records continue reading from Supabase.
+5. Test image rendering, upload, edit, download, backup export and role
+   permissions for Stock, Tooling, Gauge Control and employee profiles on
    Preview for desktop and mobile.
-6. Only after approval, enable R2 as Production image storage. Keep Supabase
-   originals available for rollback until a separately approved retirement.
+6. Only after approval, select R2 for new uploads and complete the per-record
+   cutover. Keep Supabase originals available for rollback until a separately
+   approved retirement.
 
 ## Billing guardrails
 Use R2 Standard only. Cloudflare's published free tier includes 10 GB-month
