@@ -34,7 +34,7 @@ def employee_json(employee):
         "id": str(employee.id),
         "employee_code": employee.employee_code,
         "name": employee.name,
-        "image_url": public_image_url(employee.image_path, provider=getattr(employee, "image_storage", "supabase")) if employee.image_path else "",
+        "image_url": public_image_url(employee.image_path, provider=(getattr(employee, "image_storage", "supabase") or "supabase")) if employee.image_path else "",
         "email": employee.email or "",
         "department": employee.department or "",
         "role": employee.role or "",
