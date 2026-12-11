@@ -58,7 +58,15 @@ def image_backup(request):
     manifest = []
     downloaded = 0
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
-        for category, identifier, image_path, provider in rows:
+        for row in rows:
+            # Keep compatibility with existing test/integration callers that
+            # provide the legacy three-column tuple; production rows include
+            # the per-image provider as the fourth value.
+            if len(row) == 3:
+                category, identifier, image_path = row
+                provider = "supabase"
+            else:
+                category, identifier, image_path, provider = row
             object_path = storage_object_path(image_path)
             safe_id = _safe_filename(identifier, "image")
             extension = PurePosixPath(image_path).suffix.lower()
