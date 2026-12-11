@@ -150,16 +150,17 @@ def image_payload(part):
         f"?v={image_path_version(raw)}"
     )
 
+    provider = getattr(part, "image_storage", "supabase") or "supabase"
     storage_url = (
-        public_image_url(raw)
-        if storage_enabled()
+        public_image_url(raw, provider=provider)
+        if storage_enabled(provider)
         else ""
     )
 
     return {
         "image_url": storage_url or drive_fallback,
         "image_fallback_url": drive_fallback if storage_url else "",
-        "image_source": image_storage_provider() if storage_url else "drive",
+        "image_source": provider if storage_url else "drive",
     }
 
 
@@ -678,7 +679,7 @@ def part_image(request, pk):
         return err
 
     part = Part.objects.filter(pk=pk, active=True).only(
-        "id", "sku", "image_path"
+        "id", "sku", "image_path", "image_storage"
     ).first()
     if not part:
         return Response({"detail": "ไม่พบอะไหล่"}, status=404)
@@ -689,7 +690,8 @@ def part_image(request, pk):
     # logical DATA1_Images/... path rather than a vendor-specific public URL.
     # ------------------------------------------------------------------
     if request.method == "POST":
-        if not storage_enabled():
+        upload_provider = image_storage_provider()
+        if not storage_enabled(upload_provider):
             return Response(
                 {
                     "detail":
@@ -750,6 +752,7 @@ def part_image(request, pk):
                 payload,
                 content_type=content_type,
                 upsert=False,
+                provider=upload_provider,
             )
         except SupabaseStorageConfigError as exc:
             return Response({"detail": str(exc)}, status=503)
@@ -786,6 +789,7 @@ def part_image(request, pk):
 
         before = part_json(base_parts().get(pk=pk))
         part.image_path = logical_path
+        part.image_storage = upload_provider
         part.save()
         after = part_json(base_parts().get(pk=pk))
 
