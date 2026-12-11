@@ -140,7 +140,7 @@ def _set_refs_to_r2(refs):
     return updated
 
 
-def _migrate_one(entry, ledger):
+def _migrate_one(entry, ledger, batch_bytes=0):
     object_path = entry["object_path"]
     source_url = public_url_for_object(
         object_path, with_version=False, provider="supabase"
@@ -168,6 +168,8 @@ def _migrate_one(entry, ledger):
         already_reserved = int(ledger.get("bytes_reserved", 0))
         if already_reserved + declared_size > MAX_TOTAL_SOURCE_BYTES:
             return {"budget_stop": True, "declared_size": declared_size}
+        if batch_bytes and batch_bytes + declared_size > MAX_BATCH_SOURCE_BYTES:
+            return {"batch_stop": True, "declared_size": declared_size}
 
         # Reserve the full declared size before reading any body bytes. If the
         # worker restarts mid-transfer, the budget remains conservatively safe.
@@ -251,11 +253,18 @@ def migrate_r2_image_batch(request):
         ):
             entry = ledger["manifest"][ledger["cursor"]]
             try:
-                result = _migrate_one(entry, ledger)
+                result = _migrate_one(entry, ledger, batch_bytes=batch_bytes)
                 if result.get("budget_stop"):
                     results.append({
                         "object_path": entry["object_path"],
                         "status": "stopped_budget",
+                        "declared_size": result["declared_size"],
+                    })
+                    break
+                if result.get("batch_stop"):
+                    results.append({
+                        "object_path": entry["object_path"],
+                        "status": "deferred_to_next_batch",
                         "declared_size": result["declared_size"],
                     })
                     break
