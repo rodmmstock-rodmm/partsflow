@@ -91,6 +91,21 @@ def _read_ledger():
     ledger = json.loads(payload.decode("utf-8"))
     if ledger.get("version") != 1 or not isinstance(ledger.get("manifest"), list):
         raise ValueError("Migration ledger มีรูปแบบไม่ถูกต้อง")
+    # A worker restart after reserving Content-Length but before completing
+    # verification is treated as a failed item. Keep the full reservation and
+    # advance, so a retry cannot silently spend the same Egress twice.
+    if ledger.get("pending"):
+        ledger["objects_failed"] = int(ledger.get("objects_failed", 0)) + 1
+        ledger["cursor"] = min(
+            int(ledger.get("cursor", 0)) + 1, len(ledger["manifest"])
+        )
+        ledger["last_result"] = {
+            "object_path": ledger["pending"].get("object_path", ""),
+            "status": "failed_after_restart",
+            "detail": "งานหยุดระหว่างถ่ายโอน จึงกันวงเงินตามขนาดเต็มไว้และข้ามไฟล์นี้",
+        }
+        ledger["pending"] = None
+        _write_ledger(ledger)
     return ledger
 
 
