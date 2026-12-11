@@ -45,6 +45,36 @@ class ImageStorageProviderTests(unittest.TestCase):
         self.assertEqual(result, {"status": 200})
         upload.assert_called_once()
 
+
+    def test_existing_supabase_image_stays_on_supabase_when_global_default_is_r2(self):
+        env = dict(self.R2_ENV, SUPABASE_URL="https://supabase.example")
+        with patch.dict(os.environ, env, clear=True):
+            url = supabase_storage.public_image_url(
+                "DATA1_Images/Stock/part-photo.jpg",
+                provider="supabase",
+            )
+        self.assertTrue(url.startswith("https://supabase.example/storage/v1/object/public/parts-images/"))
+        self.assertNotIn("private-r2.example", url)
+
+    def test_upload_can_target_record_provider_independently_of_global_default(self):
+        env = dict(self.R2_ENV, SUPABASE_URL="https://supabase.example",
+                   SUPABASE_SECRET_KEY="test-secret")
+        with patch.dict(os.environ, env, clear=True), patch(
+            "core.supabase_storage.requests.post",
+        ) as post, patch("core.r2_storage.upload_object") as r2_upload:
+            post.return_value.status_code = 201
+            post.return_value.json.return_value = {"Key": "uploaded"}
+            result = supabase_storage.upload_object(
+                "drive-source/0123456789abcdefabcd/photo.jpg",
+                b"image-bytes",
+                content_type="image/jpeg",
+                upsert=False,
+                provider="supabase",
+            )
+        self.assertEqual(result, {"Key": "uploaded"})
+        post.assert_called_once()
+        r2_upload.assert_not_called()
+
     def test_unknown_provider_fails_closed(self):
         with patch.dict(
             os.environ,
