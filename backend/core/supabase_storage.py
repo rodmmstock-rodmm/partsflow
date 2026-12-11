@@ -48,14 +48,14 @@ def bucket_name() -> str:
     return _env("SUPABASE_STORAGE_BUCKET", DEFAULT_BUCKET) or DEFAULT_BUCKET
 
 
-def image_storage_provider() -> str:
-    """Select the image object store; Supabase remains the safe default."""
-    provider = _env("PARTSFLOW_IMAGE_STORAGE_PROVIDER", "supabase").lower()
-    return provider if provider in {"supabase", "r2"} else "disabled"
+def image_storage_provider(provider: str | None = None) -> str:
+    """Resolve a record's provider, falling back to the global default for new uploads."""
+    selected = str(provider or _env("PARTSFLOW_IMAGE_STORAGE_PROVIDER", "supabase")).strip().lower()
+    return selected if selected in {"supabase", "r2"} else "disabled"
 
 
-def storage_enabled() -> bool:
-    provider = image_storage_provider()
+def storage_enabled(provider: str | None = None) -> bool:
+    provider = image_storage_provider(provider)
     if provider == "r2":
         return r2_storage.is_configured()
     return (
@@ -121,11 +121,13 @@ def _quoted_object_path(object_path: str) -> str:
     return quote(str(object_path or "").lstrip("/"), safe="/-_.~")
 
 
-def public_url_for_object(object_path: str, *, with_version: bool = True) -> str:
+def public_url_for_object(
+    object_path: str, *, with_version: bool = True, provider: str | None = None
+) -> str:
     if not object_path:
         return ""
 
-    provider = image_storage_provider()
+    provider = image_storage_provider(provider)
     if provider == "r2":
         try:
             return r2_storage.presigned_get_url(object_path)
@@ -149,8 +151,8 @@ def public_url_for_object(object_path: str, *, with_version: bool = True) -> str
     return url
 
 
-def public_image_url(image_path: str) -> str:
-    """Return the public image URL, optionally through the Cloudflare cache.
+def public_image_url(image_path: str, provider: str | None = None) -> str:
+    """Return the public image URL from the record's provider, optionally cached.
 
     SUPABASE_IMAGE_PROXY_URL is an opt-in, reversible delivery setting. Leaving
     it empty preserves the existing direct-Supabase URL exactly. Uploads,
@@ -159,7 +161,7 @@ def public_image_url(image_path: str) -> str:
     object_path = storage_object_path(image_path)
     if not object_path:
         return ""
-    provider = image_storage_provider()
+    provider = image_storage_provider(provider)
     if provider == "disabled":
         return ""
     if provider == "r2":
@@ -196,16 +198,18 @@ def _admin_headers(key: str, content_type: str | None = None) -> dict:
     return headers
 
 
-def public_object_status(object_path: str, timeout: int = 12) -> int:
+def public_object_status(
+    object_path: str, timeout: int = 12, provider: str | None = None
+) -> int:
     """Return HTTP status without downloading the full image."""
-    if image_storage_provider() == "r2":
+    if image_storage_provider(provider) == "r2":
         try:
             return r2_storage.head_object_status(object_path, timeout=timeout)
         except r2_storage.R2StorageConfigError as exc:
             raise SupabaseStorageConfigError(str(exc)) from exc
         except r2_storage.R2StorageRequestError as exc:
             raise SupabaseStorageRequestError(str(exc)) from exc
-    url = public_url_for_object(object_path, with_version=False)
+    url = public_url_for_object(object_path, with_version=False, provider=provider)
 
     try:
         response = requests.head(
@@ -239,8 +243,10 @@ def public_object_status(object_path: str, timeout: int = 12) -> int:
     return response.status_code
 
 
-def public_object_exists(object_path: str, timeout: int = 12) -> bool:
-    status = public_object_status(object_path, timeout=timeout)
+def public_object_exists(
+    object_path: str, timeout: int = 12, provider: str | None = None
+) -> bool:
+    status = public_object_status(object_path, timeout=timeout, provider=provider)
 
     if status in {200, 206}:
         return True
@@ -266,8 +272,9 @@ def upload_object(
     content_type: str = "application/octet-stream",
     upsert: bool = False,
     timeout: int = 90,
+    provider: str | None = None,
 ) -> dict:
-    provider = image_storage_provider()
+    provider = image_storage_provider(provider)
     if provider == "r2":
         try:
             return r2_storage.upload_object(
