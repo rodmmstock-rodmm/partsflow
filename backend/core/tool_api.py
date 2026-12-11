@@ -225,7 +225,7 @@ def tool_image(request, pk):
             content_type=content_type,
         )
     except Exception as exc:
-        # A Drive outage must not break the existing Supabase image upload.
+        # A Drive outage must not break the uploaded image.
         backup_result = {"status": "pending", "verified": False, "detail": str(exc)[:240]}
 
     tool.image_path = logical_path
