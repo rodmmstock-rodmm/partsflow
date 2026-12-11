@@ -59,7 +59,7 @@ def item_json(item):
         "location": item.location, "maker": item.maker, "quantity": item.quantity,
         "min_quantity": item.min_quantity, "order_quantity": item.order_quantity, "unit": item.unit,
         "active": item.active, "low_stock": item.quantity < item.min_quantity,
-        "image_url": public_image_url(item.image_path, provider=getattr(item, "image_storage", "supabase")) if item.image_path else "",
+        "image_url": public_image_url(item.image_path, provider=(getattr(item, "image_storage", "supabase") or "supabase")) if item.image_path else "",
     }
 
 
