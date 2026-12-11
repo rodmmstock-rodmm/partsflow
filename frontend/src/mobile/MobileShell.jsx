@@ -13,6 +13,7 @@ import MobileFastOrders from "./MobileFastOrders";
 import MobileVendors from "./MobileVendors";
 import MobileMachines from "./MobileMachines";
 import MobileRoles from "./MobileRoles";
+import R2SingleImageTest from "../pages/R2SingleImageTest";
 import POBalance from "../pages/POBalance";
 import Tools from "../pages/Tools";
 import Tooling from "../pages/Tooling";
@@ -176,6 +177,7 @@ export default function MobileShell() {
           <Route path="/cloth-rolls/scan/:token" element={<ClothRolls />} />
           <Route path="/cloth-rolls/:phase?" element={<Protected permission="can_view_cloth_rolls"><ClothRolls /></Protected>} />
           <Route path="/settings/roles" element={<Protected permission="can_manage_roles"><MobileRoles /></Protected>} />
+          <Route path="/admin/r2-test-migration" element={<Protected permission="can_edit_parts"><R2SingleImageTest /></Protected>} />
         </Routes>
       </main>
 
