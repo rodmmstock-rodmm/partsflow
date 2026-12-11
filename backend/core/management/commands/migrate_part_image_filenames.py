@@ -47,7 +47,7 @@ def source_image(part):
     """Read the current Storage image, falling back to its Drive source."""
     object_path = storage_object_path(part.image_path)
     if object_path:
-        url = public_url_for_object(object_path, with_version=False, provider=getattr(part, "image_storage", "supabase"))
+        url = public_url_for_object(object_path, with_version=False, provider=(getattr(part, "image_storage", "supabase") or "supabase"))
         response = requests.get(url, timeout=30)
         if response.status_code == 200 and response.content:
             content_type = response.headers.get("Content-Type", "").split(";", 1)[0].lower()
@@ -123,12 +123,12 @@ class Command(BaseCommand):
                     payload,
                     content_type=content_type or "application/octet-stream",
                     upsert=False,
-                    provider=getattr(part, "image_storage", "supabase"),
+                    provider=(getattr(part, "image_storage", "supabase") or "supabase"),
                 )
 
                 # Confirm the destination is publicly readable and byte-identical.
                 verify = requests.get(
-                    public_url_for_object(new_object_path, with_version=False, provider=getattr(part, "image_storage", "supabase")),
+                    public_url_for_object(new_object_path, with_version=False, provider=(getattr(part, "image_storage", "supabase") or "supabase")),
                     timeout=30,
                 )
                 if verify.status_code != 200 or hashlib.sha256(verify.content).hexdigest() != digest:
