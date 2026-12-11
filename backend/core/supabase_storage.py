@@ -154,9 +154,9 @@ def public_url_for_object(
 def public_image_url(image_path: str, provider: str | None = None) -> str:
     """Return the public image URL from the record's provider, optionally cached.
 
-    SUPABASE_IMAGE_PROXY_URL is an opt-in, reversible delivery setting. Leaving
-    it empty preserves the existing direct-Supabase URL exactly. Uploads,
-    existence checks, and Google Drive backups continue to use Supabase/Drive.
+    Supabase proxy delivery remains opt-in. The selected provider is explicit
+    per record; callers creating new uploads may omit it to use the global
+    PARTSFLOW_IMAGE_STORAGE_PROVIDER default.
     """
     object_path = storage_object_path(image_path)
     if not object_path:
