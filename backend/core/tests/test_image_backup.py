@@ -84,3 +84,32 @@ class ImageBackupTests(TestCase):
             }):
                 response = image_backup(self.factory.get("/api/backup/images.zip/"))
         self.assertEqual(response.status_code, 403)
+
+    def test_prefers_r2_for_records_migrated_to_r2(self):
+        class ImageResponse:
+            status_code = 200
+            content = b"r2-image"
+
+        with patch("core.image_backup_api.require_permission", return_value=(object(), None)), \
+             patch("core.image_backup_api.permissions_for", return_value={
+                 "can_view_tooling": True, "can_view_tools": True,
+             }), \
+             patch("core.image_backup_api._image_rows", return_value=[
+                 ("Stock", "PART-R2", "DATA1_Images/WebUploads/PART-R2/abc.jpg", "r2"),
+             ]), \
+             patch("core.image_backup_api.storage_object_path", return_value="drive-source/hash/abc.jpg"), \
+             patch("core.image_backup_api.public_url_for_object", return_value="https://r2.example/signed") as storage_url, \
+             patch("core.image_backup_api.requests.get", return_value=ImageResponse()) as storage_get, \
+             patch("core.image_backup_api.resolve_drive_file") as drive_resolve:
+            response = image_backup(self.factory.get("/api/backup/images.zip/"))
+
+        self.assertEqual(response.status_code, 200)
+        archive = ZipFile(BytesIO(b"".join(response.streaming_content)))
+        self.assertEqual(archive.read("Stock/PART-R2.jpg"), b"r2-image")
+        manifest = archive.read("backup_manifest.csv").decode("utf-8-sig")
+        self.assertIn("R2 Storage", manifest)
+        storage_url.assert_called_once_with(
+            "drive-source/hash/abc.jpg", with_version=False, provider="r2"
+        )
+        storage_get.assert_called_once_with("https://r2.example/signed", timeout=30)
+        drive_resolve.assert_not_called()
