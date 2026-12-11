@@ -28,7 +28,7 @@ from .supabase_storage import (
 # User-approved upper bound: 723.84 MiB. One already-migrated image is skipped.
 MAX_TOTAL_SOURCE_BYTES = 759001251
 MAX_BATCH_SOURCE_BYTES = 32 * 1024 * 1024
-MAX_BATCH_OBJECTS = 30
+MAX_BATCH_OBJECTS = 1
 LEDGER_KEY = "drive-source/_partsflow_migration_state/batch-ledger-v1.json"
 
 
