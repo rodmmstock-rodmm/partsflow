@@ -18,6 +18,7 @@ from .image_optimizer import optimize_part_image
 from .supabase_storage import (
     SupabaseStorageConfigError,
     SupabaseStorageRequestError,
+    image_storage_provider,
     public_image_url,
     storage_enabled,
     storage_object_path,
@@ -58,7 +59,7 @@ def item_json(item):
         "location": item.location, "maker": item.maker, "quantity": item.quantity,
         "min_quantity": item.min_quantity, "order_quantity": item.order_quantity, "unit": item.unit,
         "active": item.active, "low_stock": item.quantity < item.min_quantity,
-        "image_url": public_image_url(item.image_path) if item.image_path else "",
+        "image_url": public_image_url(item.image_path, provider=getattr(item, "image_storage", "supabase")) if item.image_path else "",
     }
 
 
@@ -201,8 +202,9 @@ def item_image(request, pk):
     item = ToolingItem.objects.filter(pk=pk, active=True).first()
     if not item:
         return Response({"detail": "ไม่พบรายการ Tooling"}, status=404)
-    if not storage_enabled():
-        return Response({"detail": "Supabase image storage ยังไม่ได้เปิดใช้งาน"}, status=503)
+    upload_provider = image_storage_provider()
+    if not storage_enabled(upload_provider):
+        return Response({"detail": "Image storage provider ยังไม่ได้เปิดใช้งานหรือกำหนดค่าไม่ครบ"}, status=503)
     upload = request.FILES.get("image")
     if not upload:
         return Response({"detail": "กรุณาเลือกไฟล์รูปภาพ"}, status=400)
@@ -224,7 +226,7 @@ def item_image(request, pk):
         digest = hashlib.sha256(payload).hexdigest()
         safe_number = re.sub(r"[^A-Za-z0-9._-]+", "_", item.equipment_number or str(item.id))[:80] or "tooling"
         logical_path = f"DATA1_Images/Tooling/{safe_number}/{digest[:24]}{extension}"
-        upload_object(storage_object_path(logical_path), payload, content_type=content_type, upsert=False)
+        upload_object(storage_object_path(logical_path), payload, content_type=content_type, upsert=False, provider=upload_provider)
     except (ValueError, SupabaseStorageConfigError) as exc:
         return Response({"detail": str(exc)}, status=400)
     except SupabaseStorageRequestError as exc:
@@ -243,7 +245,8 @@ def item_image(request, pk):
         backup_result = {"status": "pending", "verified": False, "detail": str(exc)[:240]}
 
     item.image_path = logical_path
-    item.save(update_fields=["image_path", "updated_at"])
+    item.image_storage = upload_provider
+    item.save(update_fields=["image_path", "image_storage", "updated_at"])
     audit(actor, "UPDATE", "ToolingItem", item.id, {
         "image_upload": {"size": len(payload), "sha256": digest},
         "image_backup": backup_result,
