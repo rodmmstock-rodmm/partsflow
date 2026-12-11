@@ -46,7 +46,7 @@ def download_part_image(request, pk):
 
     # Prefer the existing Supabase delivery copy. Fall back to the original
     # Drive source if the cached Storage object is unavailable.
-    provider = getattr(part, "image_storage", "supabase") or "supabase"
+    provider = (getattr(part, "image_storage", "supabase") or "supabase") or "supabase"
     if storage_enabled(provider):
         try:
             object_path = storage_object_path(part.image_path)
