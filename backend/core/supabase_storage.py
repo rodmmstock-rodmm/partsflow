@@ -16,6 +16,7 @@ from urllib.parse import quote
 
 import requests
 
+from . import r2_storage
 from .drive_images import normalize_drive_relative_path
 
 
@@ -47,9 +48,20 @@ def bucket_name() -> str:
     return _env("SUPABASE_STORAGE_BUCKET", DEFAULT_BUCKET) or DEFAULT_BUCKET
 
 
-def storage_enabled() -> bool:
-    return _truthy(_env("SUPABASE_IMAGE_STORAGE_ENABLED", "false")) and bool(
-        supabase_url()
+def image_storage_provider(provider: str | None = None) -> str:
+    """Resolve a record's provider, falling back to the global default for new uploads."""
+    selected = str(provider or _env("PARTSFLOW_IMAGE_STORAGE_PROVIDER", "supabase")).strip().lower()
+    return selected if selected in {"supabase", "r2"} else "disabled"
+
+
+def storage_enabled(provider: str | None = None) -> bool:
+    provider = image_storage_provider(provider)
+    if provider == "r2":
+        return r2_storage.is_configured()
+    return (
+        provider == "supabase"
+        and _truthy(_env("SUPABASE_IMAGE_STORAGE_ENABLED", "false"))
+        and bool(supabase_url())
     )
 
 
@@ -109,8 +121,19 @@ def _quoted_object_path(object_path: str) -> str:
     return quote(str(object_path or "").lstrip("/"), safe="/-_.~")
 
 
-def public_url_for_object(object_path: str, *, with_version: bool = True) -> str:
+def public_url_for_object(
+    object_path: str, *, with_version: bool = True, provider: str | None = None
+) -> str:
     if not object_path:
+        return ""
+
+    provider = image_storage_provider(provider)
+    if provider == "r2":
+        try:
+            return r2_storage.presigned_get_url(object_path)
+        except r2_storage.R2StorageConfigError as exc:
+            raise SupabaseStorageConfigError(str(exc)) from exc
+    if provider != "supabase":
         return ""
 
     base, bucket = require_public_config()
@@ -128,16 +151,24 @@ def public_url_for_object(object_path: str, *, with_version: bool = True) -> str
     return url
 
 
-def public_image_url(image_path: str) -> str:
-    """Return the public image URL, optionally through the Cloudflare cache.
+def public_image_url(image_path: str, provider: str | None = None) -> str:
+    """Return the public image URL from the record's provider, optionally cached.
 
-    SUPABASE_IMAGE_PROXY_URL is an opt-in, reversible delivery setting. Leaving
-    it empty preserves the existing direct-Supabase URL exactly. Uploads,
-    existence checks, and Google Drive backups continue to use Supabase/Drive.
+    Supabase proxy delivery remains opt-in. The selected provider is explicit
+    per record; callers creating new uploads may omit it to use the global
+    PARTSFLOW_IMAGE_STORAGE_PROVIDER default.
     """
     object_path = storage_object_path(image_path)
     if not object_path:
         return ""
+    provider = image_storage_provider(provider)
+    if provider == "disabled":
+        return ""
+    if provider == "r2":
+        try:
+            return public_url_for_object(object_path, provider=provider)
+        except SupabaseStorageConfigError:
+            return ""
     try:
         # Validate the existing Supabase public configuration even when a
         # proxy is configured, so a typo cannot silently mask a missing origin.
@@ -149,7 +180,7 @@ def public_image_url(image_path: str) -> str:
                 f"{proxy_base}/image/{_quoted_object_path(object_path)}"
                 f"?v={quote('imgopt1-' + version, safe='-_.~')}"
             )
-        return public_url_for_object(object_path)
+        return public_url_for_object(object_path, provider=provider)
     except SupabaseStorageConfigError:
         return ""
 
@@ -167,9 +198,18 @@ def _admin_headers(key: str, content_type: str | None = None) -> dict:
     return headers
 
 
-def public_object_status(object_path: str, timeout: int = 12) -> int:
+def public_object_status(
+    object_path: str, timeout: int = 12, provider: str | None = None
+) -> int:
     """Return HTTP status without downloading the full image."""
-    url = public_url_for_object(object_path, with_version=False)
+    if image_storage_provider(provider) == "r2":
+        try:
+            return r2_storage.head_object_status(object_path, timeout=timeout)
+        except r2_storage.R2StorageConfigError as exc:
+            raise SupabaseStorageConfigError(str(exc)) from exc
+        except r2_storage.R2StorageRequestError as exc:
+            raise SupabaseStorageRequestError(str(exc)) from exc
+    url = public_url_for_object(object_path, with_version=False, provider=provider)
 
     try:
         response = requests.head(
@@ -203,8 +243,10 @@ def public_object_status(object_path: str, timeout: int = 12) -> int:
     return response.status_code
 
 
-def public_object_exists(object_path: str, timeout: int = 12) -> bool:
-    status = public_object_status(object_path, timeout=timeout)
+def public_object_exists(
+    object_path: str, timeout: int = 12, provider: str | None = None
+) -> bool:
+    status = public_object_status(object_path, timeout=timeout, provider=provider)
 
     if status in {200, 206}:
         return True
@@ -230,7 +272,27 @@ def upload_object(
     content_type: str = "application/octet-stream",
     upsert: bool = False,
     timeout: int = 90,
+    provider: str | None = None,
 ) -> dict:
+    provider = image_storage_provider(provider)
+    if provider == "r2":
+        try:
+            return r2_storage.upload_object(
+                object_path,
+                payload,
+                content_type=content_type,
+                upsert=upsert,
+                timeout=timeout,
+            )
+        except r2_storage.R2StorageConfigError as exc:
+            raise SupabaseStorageConfigError(str(exc)) from exc
+        except r2_storage.R2StorageRequestError as exc:
+            raise SupabaseStorageRequestError(str(exc)) from exc
+    if provider != "supabase":
+        raise SupabaseStorageConfigError(
+            "PARTSFLOW_IMAGE_STORAGE_PROVIDER ต้องเป็น supabase หรือ r2"
+        )
+
     base, bucket, key = require_admin_config()
     url = (
         f"{base}/storage/v1/object/"

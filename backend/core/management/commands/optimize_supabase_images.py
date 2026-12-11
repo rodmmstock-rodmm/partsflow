@@ -206,7 +206,7 @@ class Command(BaseCommand):
                     raise CommandError(f"Backup verification failed for object: {path}")
 
             upload_object(
-                path, optimized, content_type=output_type, upsert=True, timeout=timeout
+                path, optimized, content_type=output_type, upsert=True, timeout=timeout, provider="supabase"
             )
             optimized_count += 1
             saved_total += saved

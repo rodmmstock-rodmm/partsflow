@@ -16,7 +16,7 @@ from .models import Employee, ToolEquipment, ToolLoanRecord
 from .image_optimizer import optimize_part_image
 from .supabase_storage import (
     SupabaseStorageConfigError, SupabaseStorageRequestError,
-    public_image_url, storage_enabled, storage_object_path, upload_object,
+    image_storage_provider, public_image_url, storage_enabled, storage_object_path, upload_object,
 )
 
 
@@ -27,7 +27,7 @@ def tool_json(tool):
         "name": tool.name,
         "category": tool.category,
         "maker": tool.maker,
-        "image_url": public_image_url(tool.image_path) if tool.image_path else "",
+        "image_url": public_image_url(tool.image_path, provider=(getattr(tool, "image_storage", "supabase") or "supabase")) if tool.image_path else "",
         "warehouse": tool.warehouse,
         "serial_number": tool.serial_number,
         "location": tool.location,
@@ -179,7 +179,7 @@ def tool_loan_history(request):
             | Q(borrower_name__icontains=q)
             | Q(purpose__icontains=q)
         )
-    return Response({"results": [dict(loan_json(l), maker=l.tool.maker, image_url=public_image_url(l.tool.image_path) if l.tool.image_path else "") for l in qs[:500]]})
+    return Response({"results": [dict(loan_json(l), maker=l.tool.maker, image_url=public_image_url(l.tool.image_path, provider=getattr(l.tool, "image_storage", "supabase")) if l.tool.image_path else "") for l in qs[:500]]})
 
 
 @csrf_exempt
@@ -192,8 +192,9 @@ def tool_image(request, pk):
     tool = ToolEquipment.objects.filter(pk=pk).first()
     if not tool:
         return Response({"detail": "ไม่พบอุปกรณ์"}, status=404)
-    if not storage_enabled():
-        return Response({"detail": "Supabase image storage ยังไม่ได้เปิดใช้งาน"}, status=503)
+    upload_provider = image_storage_provider()
+    if not storage_enabled(upload_provider):
+        return Response({"detail": "Image storage provider ยังไม่ได้เปิดใช้งานหรือกำหนดค่าไม่ครบ"}, status=503)
     upload = request.FILES.get("image")
     if not upload:
         return Response({"detail": "กรุณาเลือกไฟล์รูปภาพ"}, status=400)
@@ -210,7 +211,7 @@ def tool_image(request, pk):
         digest = hashlib.sha256(payload).hexdigest()
         safe_code = re.sub(r"[^A-Za-z0-9._-]+", "_", tool.code)[:80] or "tool"
         logical_path = f"DATA1_Images/Tools/{safe_code}/{digest[:24]}{extension}"
-        upload_object(storage_object_path(logical_path), payload, content_type=content_type, upsert=False)
+        upload_object(storage_object_path(logical_path), payload, content_type=content_type, upsert=False, provider=upload_provider)
     except (ValueError, SupabaseStorageConfigError) as exc:
         return Response({"detail": str(exc)}, status=400)
     except SupabaseStorageRequestError as exc:
@@ -224,11 +225,12 @@ def tool_image(request, pk):
             content_type=content_type,
         )
     except Exception as exc:
-        # A Drive outage must not break the existing Supabase image upload.
+        # A Drive outage must not break the uploaded image.
         backup_result = {"status": "pending", "verified": False, "detail": str(exc)[:240]}
 
     tool.image_path = logical_path
-    tool.save(update_fields=["image_path", "updated_at"])
+    tool.image_storage = upload_provider
+    tool.save(update_fields=["image_path", "image_storage", "updated_at"])
     audit(actor, "UPDATE", "ToolEquipment", tool.id, {
         "image_upload": {"size": len(payload), "sha256": digest},
         "image_backup": backup_result,

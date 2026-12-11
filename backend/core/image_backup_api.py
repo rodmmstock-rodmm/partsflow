@@ -27,11 +27,11 @@ def _safe_filename(value, fallback):
 
 def _image_rows():
     for part in Part.objects.exclude(image_path="").order_by("sku").iterator():
-        yield "Stock", part.sku, part.image_path
+        yield "Stock", part.sku, part.image_path, getattr(part, "image_storage", "supabase") or "supabase"
     for item in ToolingItem.objects.exclude(image_path="").order_by("equipment_number", "name").iterator():
-        yield "Tooling", item.equipment_number or str(item.pk), item.image_path
+        yield "Tooling", item.equipment_number or str(item.pk), item.image_path, getattr(item, "image_storage", "supabase") or "supabase"
     for tool in ToolEquipment.objects.exclude(image_path="").order_by("code").iterator():
-        yield "Gauge-Control", tool.code, tool.image_path
+        yield "Gauge-Control", tool.code, tool.image_path, getattr(tool, "image_storage", "supabase") or "supabase"
 
 
 @csrf_exempt
@@ -58,7 +58,15 @@ def image_backup(request):
     manifest = []
     downloaded = 0
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
-        for category, identifier, image_path in rows:
+        for row in rows:
+            # Keep compatibility with existing test/integration callers that
+            # provide the legacy three-column tuple; production rows include
+            # the per-image provider as the fourth value.
+            if len(row) == 3:
+                category, identifier, image_path = row
+                provider = "supabase"
+            else:
+                category, identifier, image_path, provider = row
             object_path = storage_object_path(image_path)
             safe_id = _safe_filename(identifier, "image")
             extension = PurePosixPath(image_path).suffix.lower()
@@ -96,12 +104,12 @@ def image_backup(request):
                 if image_bytes is None:
                     if not object_path:
                         raise ValueError("ไม่มี Storage object path")
-                    url = public_url_for_object(object_path, with_version=False)
+                    url = public_url_for_object(object_path, with_version=False, provider=provider)
                     response = requests.get(url, timeout=30)
                     if response.status_code != 200:
                         raise ValueError(f"Storage HTTP {response.status_code}")
                     image_bytes = response.content
-                    source = "Supabase Storage"
+                    source = f"{provider.upper()} Storage"
                 if not image_bytes:
                     raise ValueError("ไฟล์ว่างเปล่า")
                 archive.writestr(archive_name, image_bytes)

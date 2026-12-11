@@ -152,7 +152,7 @@ class Command(BaseCommand):
         for i, (part, normalized) in enumerate(candidates, start=1):
             object_path = storage_object_path(normalized)
             try:
-                exists = public_object_exists(object_path)
+                exists = public_object_exists(object_path, provider="supabase")
             except (SupabaseStorageConfigError, SupabaseStorageRequestError) as exc:
                 raise CommandError(str(exc)) from exc
 
@@ -234,7 +234,7 @@ class Command(BaseCommand):
                         "image_path": normalized,
                         "storage_object": object_path,
                         "status": "WOULD_UPLOAD",
-                        "detail": public_image_url(normalized),
+                        "detail": public_image_url(normalized, provider="supabase"),
                     }
                 )
 
@@ -275,6 +275,7 @@ class Command(BaseCommand):
                         payload,
                         content_type=mime_type,
                         upsert=force,
+                        provider="supabase",
                     ),
                     label=f"Supabase upload {part.sku}",
                 )

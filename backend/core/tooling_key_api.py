@@ -17,7 +17,7 @@ def employee_json(employee):
     return {
         "id": str(employee.id),
         "name": employee.name,
-        "image_url": public_image_url(employee.image_path) if employee.image_path else "",
+        "image_url": public_image_url(employee.image_path, provider=(getattr(employee, "image_storage", "supabase") or "supabase")) if employee.image_path else "",
     }
 
 
@@ -40,11 +40,11 @@ def loan_json(loan):
         "key_label": loan.key.label,
         "borrower_employee_id": str(loan.borrower_employee_id or ""),
         "borrower_name": loan.borrower_name,
-        "borrower_image_url": public_image_url(loan.borrower_employee.image_path) if loan.borrower_employee and loan.borrower_employee.image_path else "",
+        "borrower_image_url": public_image_url(loan.borrower_employee.image_path, provider=(getattr(loan.borrower_employee, "image_storage", "supabase") or "supabase")) if loan.borrower_employee and loan.borrower_employee.image_path else "",
         "borrowed_at": loan.borrowed_at.isoformat() if loan.borrowed_at else "",
         "returned_by_employee_id": str(loan.returned_by_employee_id or ""),
         "returned_by_name": loan.returned_by_name,
-        "returned_by_image_url": public_image_url(loan.returned_by_employee.image_path) if loan.returned_by_employee and loan.returned_by_employee.image_path else "",
+        "returned_by_image_url": public_image_url(loan.returned_by_employee.image_path, provider=(getattr(loan.returned_by_employee, "image_storage", "supabase") or "supabase")) if loan.returned_by_employee and loan.returned_by_employee.image_path else "",
         "returned_at": loan.returned_at.isoformat() if loan.returned_at else "",
         "borrow_remark": loan.borrow_remark,
         "return_remark": loan.return_remark,

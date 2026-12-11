@@ -245,11 +245,12 @@ class PartListSerializer(serializers.ModelSerializer):
         else:
             version = hashlib.sha256(raw.strip().encode("utf-8")).hexdigest()[:16]
             drive_fallback = f"/api/parts/{part.id}/image/?v={version}"
-            storage_url = public_image_url(raw) if storage_enabled() else ""
+            provider = getattr(part, "image_storage", "supabase") or "supabase"
+            storage_url = public_image_url(raw, provider=provider) if storage_enabled(provider) else ""
             payload = {
                 "image_url": storage_url or drive_fallback,
                 "image_fallback_url": drive_fallback if storage_url else "",
-                "image_source": "supabase" if storage_url else "drive",
+                "image_source": provider if storage_url else "drive",
             }
         cache[part.pk] = payload
         return payload
