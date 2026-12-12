@@ -1,10 +1,10 @@
 import hashlib
 import re
-from uuid import UUID
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import F
+from django.db.models import CharField, Exists, F, OuterRef
+from django.db.models.functions import Cast
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
@@ -81,24 +81,20 @@ def safety_stock(request):
     actor, err = require_permission(request, "can_view_safety_stock")
     if err:
         return err
-    active_tooling_order_ids = OrderRecord.objects.filter(
+    active_tooling_order = OrderRecord.objects.filter(
         legacy_source="TOOLING_SAFETY_STOCK",
+        legacy_id=Cast(OuterRef("pk"), output_field=CharField()),
         is_deleted=False,
         procurement_phase=OrderRecord.PROCUREMENT_PURCHASE,
         lifecycle_status__in=[
             OrderRecord.LIFECYCLE_ACTIVE,
             OrderRecord.LIFECYCLE_WAIT_CONFIRM,
         ],
-    ).values_list("legacy_id", flat=True)
-    active_tooling_ids = []
-    for value in active_tooling_order_ids:
-        try:
-            active_tooling_ids.append(UUID(str(value)))
-        except (TypeError, ValueError, AttributeError):
-            continue
+    )
     qs = (
         ToolingItem.objects.filter(active=True, quantity__lt=F("min_quantity"))
-        .exclude(id__in=active_tooling_ids)
+        .annotate(has_active_order=Exists(active_tooling_order))
+        .filter(has_active_order=False)
         .order_by("name")
     )
     return Response({"count": qs.count(), "results": [item_json(item) for item in qs]})
