@@ -3,8 +3,8 @@ from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.db import IntegrityError, transaction
-from django.db.models import CharField, Count, Exists, Max, OuterRef, Q, Subquery, Sum
-from django.db.models.functions import ExtractMonth
+from django.db.models import CharField, Count, Exists, Max, OuterRef, Q, Subquery, Sum, Value
+from django.db.models.functions import ExtractMonth, Replace
 from django.utils import timezone
 from django.db.models.functions import Cast
 from django.utils.dateparse import parse_date
@@ -541,9 +541,9 @@ def order_queryset():
         rfq__vendor__isnull=False,
     )
     tooling_equipment_number = ToolingItem.objects.annotate(
-        _id_text=Cast("pk", output_field=CharField())
+        _id_text=Replace(Cast("pk", output_field=CharField()), Value("-"), Value(""))
     ).filter(
-        _id_text=OuterRef("legacy_id")
+        _id_text=Replace(OuterRef("legacy_id"), Value("-"), Value(""))
     ).values("equipment_number")[:1]
     return OrderRecord.objects.select_related(
         "machine",
