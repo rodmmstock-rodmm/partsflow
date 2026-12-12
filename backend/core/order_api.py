@@ -3,8 +3,10 @@ from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Exists, Max, OuterRef, Q, Sum
+from django.db.models import CharField, Count, Exists, Max, OuterRef, Q, Subquery, Sum, Value
+from django.db.models.functions import ExtractMonth, Replace
 from django.utils import timezone
+from django.db.models.functions import Cast
 from django.utils.dateparse import parse_date
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework.decorators import api_view, permission_classes
@@ -225,8 +227,13 @@ def order_json(order):
         "item_id": order.part.sku if order.part else "",
         "tooling_item_id": str(order.legacy_id) if order.legacy_source == "TOOLING_SAFETY_STOCK" and order.legacy_id else "",
         "tooling_id": (
-            ToolingItem.objects.filter(pk=order.legacy_id).values_list("equipment_number", flat=True).first() or ""
-            if order.legacy_source == "TOOLING_SAFETY_STOCK" and order.legacy_id else ""
+            getattr(order, "_tooling_equipment_number", None)
+            or (
+                ToolingItem.objects.filter(pk=order.legacy_id).values_list("equipment_number", flat=True).first() or ""
+                if not hasattr(order, "_tooling_equipment_number")
+                and order.legacy_source == "TOOLING_SAFETY_STOCK" and order.legacy_id
+                else ""
+            )
         ),
         "item_type": "TOOLING" if order.legacy_source == "TOOLING_SAFETY_STOCK" else ("SPARE" if order.part_id else "CUSTOM"),
         "part_name": order.part_name,
@@ -533,6 +540,11 @@ def order_queryset():
         rfq__po_balance__price__isnull=False,
         rfq__vendor__isnull=False,
     )
+    tooling_equipment_number = ToolingItem.objects.annotate(
+        _id_text=Replace(Cast("pk", output_field=CharField()), Value("-"), Value(""))
+    ).filter(
+        _id_text=Replace(OuterRef("legacy_id"), Value("-"), Value(""))
+    ).values("equipment_number")[:1]
     return OrderRecord.objects.select_related(
         "machine",
         "part",
@@ -550,6 +562,7 @@ def order_queryset():
         "created_from_quotation_by_employee",
     ).annotate(
         _has_sent_rfq=Exists(sent_rfq),
+        _tooling_equipment_number=Subquery(tooling_equipment_number),
         _has_received_quote=Exists(received_quote),
         _has_ready_quote=Exists(ready_quote),
         rfq_count=Count(
@@ -856,24 +869,34 @@ def orders(request):
         qs = qs.filter(order_date__lte=date_to)
 
     order_fields = ("-deleted_at", "-updated_at") if view == "deleted" else ("-order_date", "-created_at")
-    rows = list(qs.order_by(*order_fields)[:2000])
-    if urgency in {"normal", "urgent", "pending", "urgent_pending"}:
-        rows = [row for row in rows if urgency_class(row) == urgency]
+    if urgency == "normal":
+        qs = qs.filter(
+            (Q(urgent_status="") | Q(urgent_status__isnull=True)),
+            pending_data_date__isnull=True,
+        )
+    elif urgency == "urgent":
+        qs = qs.filter(urgent_status__gt="", pending_data_date__isnull=True)
+    elif urgency == "pending":
+        qs = qs.filter(
+            (Q(urgent_status="") | Q(urgent_status__isnull=True)),
+            pending_data_date__isnull=False,
+        )
+    elif urgency == "urgent_pending":
+        qs = qs.filter(urgent_status__gt="", pending_data_date__isnull=False)
 
-    active_qs = order_queryset().filter(
+    # The API wrapper and both desktop/mobile Order screens display at most
+    # 500 rows. Limit the database result here instead of transferring 2,000
+    # fully joined Order rows to Render and discarding 1,500 afterwards.
+    total_count = qs.count()
+    rows = list(qs.order_by(*order_fields)[:500])
+
+    active_qs = OrderRecord.objects.filter(
         is_deleted=False,
         procurement_phase=OrderRecord.PROCUREMENT_PURCHASE,
         lifecycle_status__in=[
             OrderRecord.LIFECYCLE_ACTIVE,
             OrderRecord.LIFECYCLE_WAIT_CONFIRM,
         ],
-    )
-    active_rows = list(active_qs)
-    active_only_rows = [
-        x for x in active_rows if x.lifecycle_status == OrderRecord.LIFECYCLE_ACTIVE
-    ]
-    wait_confirm_count = sum(
-        1 for x in active_rows if x.lifecycle_status == OrderRecord.LIFECYCLE_WAIT_CONFIRM
     )
 
     # Month badge counts must match whichever tab (view) the person is
@@ -883,9 +906,9 @@ def orders(request):
     # filter used for the main queryset above, but scoped to the whole
     # summary_year instead of the date_from/date_to window.
     if view == "deleted":
-        year_qs = order_queryset().filter(is_deleted=True)
+        year_qs = OrderRecord.objects.filter(is_deleted=True)
     else:
-        year_qs = order_queryset().filter(
+        year_qs = OrderRecord.objects.filter(
             is_deleted=False,
             procurement_phase=OrderRecord.PROCUREMENT_PURCHASE,
         )
@@ -915,28 +938,42 @@ def orders(request):
 
     monthly_active_counts = [0] * 12
     date_field = "deleted_at" if view == "deleted" else "order_date"
-    for value in year_qs.values_list(date_field, flat=True):
-        if value and value.year == summary_year:
-            monthly_active_counts[value.month - 1] += 1
+    monthly_rows = (
+        year_qs.filter(**{f"{date_field}__year": summary_year})
+        .annotate(month=ExtractMonth(date_field))
+        .values("month")
+        .annotate(total=Count("pk"))
+    )
+    for item in monthly_rows:
+        if item["month"]:
+            monthly_active_counts[item["month"] - 1] = item["total"]
 
+    # Compute all Order KPIs in Postgres. The previous implementation loaded
+    # every active Order row into Render and counted the fields in Python on
+    # each page refresh, although the UI only needs aggregate values.
     job_core = {"REPAIR", "MODIFY", "AUTOMATION", "PM"}
-    kpi = {
-        "total": len(active_only_rows),
-        "wait_confirm": wait_confirm_count,
-        "urgent": sum(1 for x in active_rows if urgency_class(x) == "urgent"),
-        "urgent_pending": sum(1 for x in active_rows if urgency_class(x) == "urgent_pending"),
-        "urgent_stop": sum(1 for x in active_rows if x.urgent_status == "งานด่วนเครื่องหยุด"),
-        "urgent_no_stop": sum(1 for x in active_rows if x.urgent_status == "งานด่วนเครื่องไม่หยุด"),
-        "pending": sum(1 for x in active_rows if urgency_class(x) == "pending"),
-        "repair": sum(1 for x in active_rows if x.job == "REPAIR"),
-        "modify": sum(1 for x in active_rows if x.job == "MODIFY"),
-        "automation": sum(1 for x in active_rows if x.job == "AUTOMATION"),
-        "pm": sum(1 for x in active_rows if x.job == "PM"),
-        "general": sum(1 for x in active_rows if x.job not in job_core),
-    }
+    kpi = active_qs.aggregate(
+        total=Count("pk", filter=Q(lifecycle_status=OrderRecord.LIFECYCLE_ACTIVE)),
+        wait_confirm=Count("pk", filter=Q(lifecycle_status=OrderRecord.LIFECYCLE_WAIT_CONFIRM)),
+        urgent=Count("pk", filter=Q(urgent_status__gt="", pending_data_date__isnull=True)),
+        urgent_pending=Count("pk", filter=Q(urgent_status__gt="", pending_data_date__isnull=False)),
+        urgent_stop=Count("pk", filter=Q(urgent_status="งานด่วนเครื่องหยุด")),
+        urgent_no_stop=Count("pk", filter=Q(urgent_status="งานด่วนเครื่องไม่หยุด")),
+        pending=Count(
+            "pk",
+            filter=(Q(urgent_status="") | Q(urgent_status__isnull=True))
+            & Q(pending_data_date__isnull=False),
+        ),
+        repair=Count("pk", filter=Q(job="REPAIR")),
+        modify=Count("pk", filter=Q(job="MODIFY")),
+        automation=Count("pk", filter=Q(job="AUTOMATION")),
+        pm=Count("pk", filter=Q(job="PM")),
+        general=Count("pk", filter=Q(job__isnull=True) | ~Q(job__in=job_core)),
+    )
     return Response(
         {
             "count": len(rows),
+            "total_count": total_count,
             "kpi": kpi,
             "summary_year": summary_year,
             "monthly_active_counts": monthly_active_counts,

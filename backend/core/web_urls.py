@@ -25,7 +25,6 @@ urlpatterns = [
     path("backup/images.zip/", image_backup_api.image_backup, name="web-backup-images"),
     path("admin/images/migrate-r2-test/", r2_migration_test_api.migrate_test_part_image_to_r2, name="web-admin-image-r2-migration-test"),
     path("admin/images/migrate-r2-batch/", r2_batch_migration_api.migrate_r2_image_batch, name="web-admin-image-r2-migration-batch"),
-    path("notifications/summary/", dashboard_api.notification_summary, name="web-notification-summary"),
 
     path("parts/", web_api.parts_list, name="web-parts-list"),
     path("parts/<uuid:pk>/", web_api.part_detail, name="web-part-detail"),

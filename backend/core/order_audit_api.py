@@ -209,7 +209,7 @@ def orders(request):
     if request.method == "GET" and 200 <= getattr(response, "status_code", 500) < 300:
         data = getattr(response, "data", {}) or {}
         results = data.get("results") or []
-        total_count = len(results)
+        total_count = data.get("total_count", len(results))
         visible_results = results[:ORDER_LIST_PAGE_SIZE]
         sources = _import_source_map([row.get("id") for row in visible_results])
         for row in visible_results:
