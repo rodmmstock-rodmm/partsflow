@@ -2,7 +2,7 @@ from decimal import Decimal
 from django.utils import timezone
 
 from django.db.models import CharField, Count, DecimalField, Exists, F, OuterRef, Q, Subquery, Sum, Value
-from django.db.models.functions import Cast, Coalesce
+from django.db.models.functions import Cast, Coalesce, Replace
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -54,9 +54,11 @@ def dashboard(request):
         .filter(stock_qty__lt=F("min_stock"))
     )
 
-    active_tooling_order = OrderRecord.objects.filter(
+    active_tooling_order = OrderRecord.objects.annotate(
+        normalized_legacy_id=Replace("legacy_id", Value("-"), Value(""))
+    ).filter(
         legacy_source="TOOLING_SAFETY_STOCK",
-        legacy_id=Cast(OuterRef("pk"), output_field=CharField()),
+        normalized_legacy_id=Replace(Cast(OuterRef("pk"), output_field=CharField()), Value("-"), Value("")),
         is_deleted=False,
         procurement_phase=OrderRecord.PROCUREMENT_PURCHASE,
         lifecycle_status__in=[
