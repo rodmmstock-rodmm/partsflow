@@ -22,6 +22,7 @@ import "./minimal-theme.css";
 import "./partsflow-natural-theme.css";
 import "./partsflow-preview-current-theme.css";
 import "./modernize-inspired-theme.css";
+import "./pastel-modern-theme.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
