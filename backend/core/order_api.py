@@ -3,8 +3,9 @@ from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Exists, Max, OuterRef, Q, Sum
+from django.db.models import CharField, Count, Exists, Max, OuterRef, Q, Subquery, Sum
 from django.utils import timezone
+from django.db.models.functions import Cast
 from django.utils.dateparse import parse_date
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework.decorators import api_view, permission_classes
@@ -225,8 +226,13 @@ def order_json(order):
         "item_id": order.part.sku if order.part else "",
         "tooling_item_id": str(order.legacy_id) if order.legacy_source == "TOOLING_SAFETY_STOCK" and order.legacy_id else "",
         "tooling_id": (
-            ToolingItem.objects.filter(pk=order.legacy_id).values_list("equipment_number", flat=True).first() or ""
-            if order.legacy_source == "TOOLING_SAFETY_STOCK" and order.legacy_id else ""
+            getattr(order, "_tooling_equipment_number", None)
+            or (
+                ToolingItem.objects.filter(pk=order.legacy_id).values_list("equipment_number", flat=True).first() or ""
+                if not hasattr(order, "_tooling_equipment_number")
+                and order.legacy_source == "TOOLING_SAFETY_STOCK" and order.legacy_id
+                else ""
+            )
         ),
         "item_type": "TOOLING" if order.legacy_source == "TOOLING_SAFETY_STOCK" else ("SPARE" if order.part_id else "CUSTOM"),
         "part_name": order.part_name,
@@ -533,6 +539,11 @@ def order_queryset():
         rfq__po_balance__price__isnull=False,
         rfq__vendor__isnull=False,
     )
+    tooling_equipment_number = ToolingItem.objects.annotate(
+        _id_text=Cast("pk", output_field=CharField())
+    ).filter(
+        _id_text=OuterRef("legacy_id")
+    ).values("equipment_number")[:1]
     return OrderRecord.objects.select_related(
         "machine",
         "part",
@@ -550,6 +561,7 @@ def order_queryset():
         "created_from_quotation_by_employee",
     ).annotate(
         _has_sent_rfq=Exists(sent_rfq),
+        _tooling_equipment_number=Subquery(tooling_equipment_number),
         _has_received_quote=Exists(received_quote),
         _has_ready_quote=Exists(ready_quote),
         rfq_count=Count(
