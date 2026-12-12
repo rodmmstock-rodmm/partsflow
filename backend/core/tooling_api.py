@@ -3,8 +3,8 @@ import re
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import CharField, Exists, F, OuterRef
-from django.db.models.functions import Cast
+from django.db.models import CharField, Exists, F, OuterRef, Value
+from django.db.models.functions import Cast, Replace
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
@@ -81,9 +81,11 @@ def safety_stock(request):
     actor, err = require_permission(request, "can_view_safety_stock")
     if err:
         return err
-    active_tooling_order = OrderRecord.objects.filter(
+    active_tooling_order = OrderRecord.objects.annotate(
+        normalized_legacy_id=Replace("legacy_id", Value("-"), Value(""))
+    ).filter(
         legacy_source="TOOLING_SAFETY_STOCK",
-        legacy_id=Cast(OuterRef("pk"), output_field=CharField()),
+        normalized_legacy_id=Replace(Cast(OuterRef("pk"), output_field=CharField()), Value("-"), Value("")),
         is_deleted=False,
         procurement_phase=OrderRecord.PROCUREMENT_PURCHASE,
         lifecycle_status__in=[
