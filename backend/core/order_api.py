@@ -908,7 +908,7 @@ def orders(request):
     if view == "deleted":
         year_qs = OrderRecord.objects.filter(is_deleted=True)
     else:
-        year_qs = order_queryset().filter(
+        year_qs = OrderRecord.objects.filter(
             is_deleted=False,
             procurement_phase=OrderRecord.PROCUREMENT_PURCHASE,
         )
