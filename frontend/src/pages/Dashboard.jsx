@@ -872,18 +872,25 @@ export default function Dashboard() {
                             <span className="status muted">Inactive</span>
                           ) : (
                             part.stock_status === "ordering_now" && auth.can("can_view_orders") ? (
-                              <button
-                                type="button"
+                              <span
                                 className={`stock-state ${part.stock_status}`}
-                                style={{ cursor: "pointer", font: "inherit" }}
+                                role="button"
+                                tabIndex={0}
                                 onClick={(event) => {
                                   event.stopPropagation();
                                   navigate(`/orders?part=${encodeURIComponent(part.sku)}`);
                                 }}
+                                onKeyDown={(event) => {
+                                  if (event.key === "Enter" || event.key === " ") {
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    navigate(`/orders?part=${encodeURIComponent(part.sku)}`);
+                                  }
+                                }}
                                 aria-label={`ดู Order ของอะไหล่ ${part.sku}`}
                               >
                                 {part.stock_status_label || "กำลังออเดอร์"}
-                              </button>
+                              </span>
                             ) : (
                               <span className={`stock-state ${part.stock_status || "normal"}`}>{part.stock_status_label || "normal"}</span>
                             )
