@@ -1032,3 +1032,15 @@ html body input[type="radio"]:focus-visible{outline:2px solid var(--brand, #3978
 
 /* Keep the Flaticon screw glyph in sync with the navigation icon color. */
 .screw-nav-icon{display:block;flex-shrink:0;background-color:currentColor;-webkit-mask-image:url("https://cdn-icons-png.flaticon.com/512/13884/13884327.png");mask-image:url("https://cdn-icons-png.flaticon.com/512/13884/13884327.png");-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain}
+
+/* Machine Spare Sets: independent collapse controls and part thumbnails. */
+.spare-set-expand{align-self:center;min-height:30px}
+.spare-set-part-info{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+.spare-set-part-info>img,.spare-set-part-info>.image-fallback{width:48px;height:48px;flex:0 0 48px;border-radius:8px;object-fit:cover;background:#f3f6fa;border:1px solid var(--border-soft)}
+.spare-set-part-info>div{min-width:0}
+.spare-set-part-info strong{overflow-wrap:anywhere}
+.spare-set-item>.spare-set-part-info{min-width:0}
+.m-spare-items>div>.image-fallback,.m-spare-items>div>img{width:42px;height:42px;flex:0 0 42px;object-fit:cover;border-radius:8px;background:#f3f6fa;border:1px solid var(--border-soft)}
+.m-spare-items>div>div{flex:1;min-width:0}
+.m-spare-set-card .spare-set-expand{margin-left:auto;white-space:nowrap}
+@media(max-width:767px){.spare-set-expand{font-size:9px;padding:6px 7px}.spare-set-part-info>img,.spare-set-part-info>.image-fallback{width:42px;height:42px;flex-basis:42px}}

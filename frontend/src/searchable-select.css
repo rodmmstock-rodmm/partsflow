@@ -71,3 +71,5 @@
   color: #64748b;
   text-align: center;
 }
+
+.searchable-menu-portal{position:fixed;overflow-y:auto;overscroll-behavior:contain;}
