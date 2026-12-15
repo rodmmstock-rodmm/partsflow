@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { apiDelete, apiGet, apiPost } from "../api";
 import { useAuth } from "../auth";
 import { Alert, fmt, formatDMY } from "../components/Common";
@@ -48,6 +49,8 @@ function isAdmin(employee) {
 
 export default function MobileOrders() {
   const auth = useAuth();
+  const location = useLocation();
+  const deepLinkPart = new URLSearchParams(location.search).get("part") || "";
   const { confirm, promptText } = useFeedback();
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
@@ -56,7 +59,8 @@ export default function MobileOrders() {
   const [kpi, setKpi] = useState({});
   const [monthlyActiveCounts, setMonthlyActiveCounts] = useState(null);
   const [options, setOptions] = useState({});
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(deepLinkPart);
+  const [focusAllMonths, setFocusAllMonths] = useState(Boolean(deepLinkPart));
   const [status, setStatus] = useState("");
   const [job, setJob] = useState("");
   const [urgency, setUrgency] = useState("all");
@@ -79,16 +83,28 @@ export default function MobileOrders() {
     try {
       const p = new URLSearchParams({
         view: tab,
-        q: "",
+        q: focusAllMonths ? deepLinkPart : "",
         urgency,
         job,
         status,
-        date_from: range.from,
-        date_to: range.to,
         summary_year: String(year),
       });
+      if (!focusAllMonths) {
+        p.set("date_from", range.from);
+        p.set("date_to", range.to);
+      }
       const data = await apiGet(`/orders/?${p}`, { forceRefresh: force, cache: false });
-      setRows(data.results || []);
+      const loadedRows = data.results || [];
+      setRows(loadedRows);
+      if (focusAllMonths) {
+        const firstDate = String(loadedRows[0]?.date || "");
+        const match = firstDate.match(/^(\\d{4})-(\\d{2})-/);
+        if (match) {
+          setYear(Number(match[1]));
+          setMonth(Number(match[2]) - 1);
+        }
+        setFocusAllMonths(false);
+      }
       setKpi(data.kpi || {});
       setMonthlyActiveCounts(
         Array.isArray(data.monthly_active_counts) ? data.monthly_active_counts : null
@@ -117,7 +133,7 @@ export default function MobileOrders() {
   useEffect(() => {
     setSelected(new Set());
     load();
-  }, [tab, status, job, urgency, range.from, range.to]);
+  }, [tab, status, job, urgency, range.from, range.to, focusAllMonths]);
 
   const shown = useMemo(
     () => rows.filter((order) =>
