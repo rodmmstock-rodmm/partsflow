@@ -871,7 +871,7 @@ export default function Dashboard() {
                           {inactive ? (
                             <span className="status muted">Inactive</span>
                           ) : (
-                            {part.stock_status === "ordering_now" && auth.can("can_view_orders") ? (
+                            part.stock_status === "ordering_now" && auth.can("can_view_orders") ? (
                               <button
                                 type="button"
                                 className={`stock-state ${part.stock_status}`}
