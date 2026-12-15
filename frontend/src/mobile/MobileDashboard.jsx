@@ -282,14 +282,14 @@ export default function MobileDashboard() {
                       <button
                         type="button"
                         className="m-stock-status-link"
-                        style={{ border: 0, background: "transparent", padding: 0, cursor: "pointer" }}
+                        style={{ border: "1px solid #cfe3f8", background: "#eef6ff", color: "#4779a8", borderRadius: 999, padding: "4px 9px", fontSize: 11, fontWeight: 700, lineHeight: 1.2, boxShadow: "0 1px 2px rgba(65,110,160,.08)", cursor: "pointer" }}
                         onClick={(event) => {
                           event.stopPropagation();
                           navigate(`/orders?part=${encodeURIComponent(p.sku)}`);
                         }}
                         aria-label={`ดู Order ของอะไหล่ ${p.sku}`}
                       >
-                        <StockBadge row={p} />
+                        {p.stock_status_label || "กำลังออเดอร์"}
                       </button>
                     ) : (
                       <StockBadge row={p} />
