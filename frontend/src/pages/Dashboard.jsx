@@ -874,8 +874,8 @@ export default function Dashboard() {
                             part.stock_status === "ordering_now" && auth.can("can_view_orders") ? (
                               <button
                                 type="button"
-                                className={`stock-state ${part.stock_status} stock-state-link`}
-                                style={{ cursor: "pointer", border: "1px solid #cfe3f8", borderRadius: 999, background: "#eef6ff", color: "#4779a8", padding: "4px 9px", fontSize: 11, fontWeight: 700, lineHeight: 1.2, boxShadow: "0 1px 2px rgba(65,110,160,.08)" }}
+                                className={`stock-state ${part.stock_status}`}
+                                style={{ appearance: "none", border: 0, background: "transparent", padding: 0, margin: 0, color: "inherit", font: "inherit", cursor: "pointer" }}
                                 onClick={(event) => {
                                   event.stopPropagation();
                                   navigate(`/orders?part=${encodeURIComponent(part.sku)}`);
