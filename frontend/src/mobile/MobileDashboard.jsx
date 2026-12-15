@@ -281,15 +281,15 @@ export default function MobileDashboard() {
                     p.stock_status === "ordering_now" && auth.can("can_view_orders") ? (
                       <button
                         type="button"
-                        className="m-stock-badge ordering_now"
-                        style={{ appearance: "none", border: 0, background: "transparent", padding: 0, margin: 0, color: "inherit", font: "inherit", cursor: "pointer" }}
+                        className="m-stock-status-link"
+                        style={{ border: 0, background: "transparent", padding: 0, cursor: "pointer" }}
                         onClick={(event) => {
                           event.stopPropagation();
                           navigate(`/orders?part=${encodeURIComponent(p.sku)}`);
                         }}
                         aria-label={`ดู Order ของอะไหล่ ${p.sku}`}
                       >
-                        {p.stock_status_label || "กำลังออเดอร์"}
+                        <StockBadge row={p} />
                       </button>
                     ) : (
                       <StockBadge row={p} />
