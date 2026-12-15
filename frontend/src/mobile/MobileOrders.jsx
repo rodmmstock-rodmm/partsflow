@@ -83,7 +83,7 @@ export default function MobileOrders() {
     try {
       const p = new URLSearchParams({
         view: tab,
-        q: focusAllMonths ? deepLinkPart : "",
+        q: focusAllMonths ? deepLinkPart : q,
         urgency,
         job,
         status,
