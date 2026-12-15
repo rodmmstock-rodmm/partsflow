@@ -1,4 +1,6 @@
+import hashlib
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.test import TestCase
 from django.urls import reverse
@@ -69,6 +71,37 @@ class MachineSpareSetBulkIssueTests(TestCase):
             part=part, location=self.location, quantity=Decimal(stock)
         )
         return part
+
+    def test_spare_set_list_returns_resolved_part_image_urls(self):
+        self.part_a.image_path = "DATA1_Images/Stock/SPARE-A-01.jpg"
+        self.part_a.image_storage = "r2"
+        self.part_a.save(update_fields=["image_path", "image_storage"])
+
+        signed_url = "https://images.example.test/signed/spare-a.jpg?sig=test"
+        with patch("core.spare_set_api.storage_enabled", return_value=True), patch(
+            "core.spare_set_api.public_image_url", return_value=signed_url
+        ) as public_image_url:
+            response = self.client.get(reverse("web-spare-sets"))
+
+        self.assertEqual(response.status_code, 200)
+        item = next(
+            row
+            for spare_set in response.data["results"]
+            for row in spare_set["items"]
+            if row["sku"] == "SPARE-A-01"
+        )
+        version = hashlib.sha256(
+            self.part_a.image_path.strip().encode("utf-8")
+        ).hexdigest()[:16]
+        self.assertEqual(item["image_url"], signed_url)
+        self.assertEqual(
+            item["image_fallback_url"],
+            f"/api/parts/{self.part_a.id}/image/?v={version}",
+        )
+        self.assertEqual(item["image_source"], "r2")
+        public_image_url.assert_called_once_with(
+            self.part_a.image_path, provider="r2"
+        )
 
     def test_bulk_issue_records_each_item_and_deducts_inventory(self):
         response = self.client.post(
