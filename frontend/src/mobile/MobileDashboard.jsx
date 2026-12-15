@@ -293,7 +293,7 @@ export default function MobileDashboard() {
                       </button>
                     ) : (
                       <StockBadge row={p} />
-                    )}
+                    )
                   )}
                   {auth.can("can_edit_parts") && (
                     <button
