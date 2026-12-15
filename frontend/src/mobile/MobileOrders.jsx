@@ -99,7 +99,7 @@ export default function MobileOrders() {
       if (focusAllMonths) {
         const firstOrder = loadedRows[0];
         const firstDate = String(firstOrder?.date || "");
-        const match = firstDate.match(/^(\\d{4})-(\\d{2})-/);
+        const match = firstDate.match(/^(\d{4})-(\d{2})-/);
         if (match) {
           setYear(Number(match[1]));
           setMonth(Number(match[2]) - 1);
