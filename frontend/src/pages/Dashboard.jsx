@@ -875,7 +875,7 @@ export default function Dashboard() {
                               <button
                                 type="button"
                                 className={`stock-state ${part.stock_status}`}
-                                style={{ appearance: "none", border: 0, background: "transparent", padding: 0, margin: 0, color: "inherit", font: "inherit", cursor: "pointer" }}
+                                style={{ border: 0, background: "transparent", padding: 0, cursor: "pointer", font: "inherit" }}
                                 onClick={(event) => {
                                   event.stopPropagation();
                                   navigate(`/orders?part=${encodeURIComponent(part.sku)}`);
