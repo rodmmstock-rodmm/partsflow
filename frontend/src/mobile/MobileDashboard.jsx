@@ -278,9 +278,9 @@ export default function MobileDashboard() {
                   {view === "inactive" ? (
                     <span className="status muted">Inactive</span>
                   ) : (
-                    {p.stock_status === "ordering_now" ? (
+                    p.stock_status === "ordering_now" ? (
                       <button type="button" className="m-stock-status-link" style={{border:0,padding:0,background:"transparent",cursor:"pointer"}} onClick={(e) => { e.stopPropagation(); navigate(`/orders?part_id=${encodeURIComponent(p.id)}&part_sku=${encodeURIComponent(p.sku)}`); }} aria-label={`ดู Order ที่กำลังดำเนินการของ ${p.sku}`}><StockBadge row={p} /></button>
-                    ) : <StockBadge row={p} />}
+                    ) : <StockBadge row={p} />
                   )}
                   {auth.can("can_edit_parts") && (
                     <button
