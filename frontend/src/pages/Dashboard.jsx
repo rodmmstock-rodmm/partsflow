@@ -871,11 +871,11 @@ export default function Dashboard() {
                           {inactive ? (
                             <span className="status muted">Inactive</span>
                           ) : (
-                            {part.stock_status === "ordering_now" ? (
+                            part.stock_status === "ordering_now" ? (
                               <button type="button" className="stock-state ordering_now stock-state-link" style={{cursor:"pointer",border:0,font:"inherit"}} onClick={(event) => { event.stopPropagation(); navigate(`/orders?part_id=${encodeURIComponent(part.id)}&part_sku=${encodeURIComponent(part.sku)}`); }} title={`ดู Order ของ ${part.sku}`} aria-label={`ดู Order ที่กำลังดำเนินการของ ${part.sku}`}>{part.stock_status_label || "กำลังออเดอร์"}</button>
                             ) : (
                               <span className={`stock-state ${part.stock_status || "normal"}`}>{part.stock_status_label || "normal"}</span>
-                            )}
+                            )
                           )}
                         </td>
                         <td onClick={(event) => event.stopPropagation()}>
