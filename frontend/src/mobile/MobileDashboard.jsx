@@ -278,7 +278,7 @@ export default function MobileDashboard() {
                   {view === "inactive" ? (
                     <span className="status muted">Inactive</span>
                   ) : (
-                    {p.stock_status === "ordering_now" ? (
+                    {p.stock_status === "ordering_now" && auth.can("can_view_orders") ? (
                       <button
                         type="button"
                         className="m-stock-badge ordering_now"
