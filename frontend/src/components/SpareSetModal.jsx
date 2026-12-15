@@ -147,6 +147,7 @@ export default function SpareSetModal({ spareSet, options, onClose, onSaved }) {
                 <span>อะไหล่ *</span>
                 <SearchableSelect
                   value={row.part_id}
+                  portalMenu
                   initialLabel={row.partText}
                   onSearch={searchParts}
                   onChange={(_, part) => choosePart(index, part)}

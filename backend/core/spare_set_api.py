@@ -84,6 +84,7 @@ def spare_set_json(spare_set):
                 "part_id": str(item.part_id),
                 "sku": item.part.sku,
                 "name": item.part.name,
+                "image_path": item.part.image_path or "",
                 "description": item.part.description or "",
                 "maker_name": item.part.maker.name if item.part.maker else "",
                 "unit_code": item.part.unit.code if item.part.unit else "",
