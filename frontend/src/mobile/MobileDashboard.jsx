@@ -278,7 +278,22 @@ export default function MobileDashboard() {
                   {view === "inactive" ? (
                     <span className="status muted">Inactive</span>
                   ) : (
-                    <StockBadge row={p} />
+                    p.stock_status === "ordering_now" && auth.can("can_view_orders") ? (
+                      <button
+                        type="button"
+                        className="m-stock-status-link"
+                        style={{ border: 0, background: "transparent", padding: 0, cursor: "pointer" }}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          navigate(`/orders?part=${encodeURIComponent(p.sku)}`);
+                        }}
+                        aria-label={`ดู Order ของอะไหล่ ${p.sku}`}
+                      >
+                        <StockBadge row={p} />
+                      </button>
+                    ) : (
+                      <StockBadge row={p} />
+                    )
                   )}
                   {auth.can("can_edit_parts") && (
                     <button
