@@ -886,7 +886,7 @@ export default function Dashboard() {
                               </button>
                             ) : (
                               <span className={`stock-state ${part.stock_status || "normal"}`}>{part.stock_status_label || "normal"}</span>
-                            )}
+                            )
                           )}
                         </td>
                         <td onClick={(event) => event.stopPropagation()}>
