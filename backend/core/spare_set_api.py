@@ -1,3 +1,4 @@
+import hashlib
 from decimal import Decimal, InvalidOperation
 
 from django.db import IntegrityError, transaction
@@ -11,7 +12,9 @@ from rest_framework.response import Response
 
 from .audit_utils import audit
 from .auth_api import require_permission
+from .drive_images import is_drive_relative_path
 from .models import Employee, Machine, MachineSpareSet, MachineSpareSetItem, Part, StockTransaction
+from .supabase_storage import public_image_url, storage_enabled
 from .auth_api import permissions_for
 from .stock_api import add_stock_to_first_row, get_employee, is_no_count_part, locked_inventory, stock_total, tx_no, tx_reference_id
 
@@ -44,6 +47,27 @@ def stock_map_for(part_ids):
         .values("id", "stock_qty")
     )
     return {row["id"]: Decimal(row["stock_qty"] or ZERO) for row in rows}
+
+
+def part_image_payload(part):
+    """Match the image URL contract used by the Stock PartListSerializer."""
+    raw = part.image_path or ""
+    if not is_drive_relative_path(raw):
+        return {
+            "image_url": raw,
+            "image_fallback_url": "",
+            "image_source": "url" if raw else "",
+        }
+
+    version = hashlib.sha256(raw.strip().encode("utf-8")).hexdigest()[:16]
+    drive_fallback = f"/api/parts/{part.id}/image/?v={version}"
+    provider = getattr(part, "image_storage", "supabase") or "supabase"
+    storage_url = public_image_url(raw, provider=provider) if storage_enabled(provider) else ""
+    return {
+        "image_url": storage_url or drive_fallback,
+        "image_fallback_url": drive_fallback if storage_url else "",
+        "image_source": provider if storage_url else "drive",
+    }
 
 
 def spare_set_json(spare_set):
@@ -85,6 +109,7 @@ def spare_set_json(spare_set):
                 "sku": item.part.sku,
                 "name": item.part.name,
                 "image_path": item.part.image_path or "",
+                **part_image_payload(item.part),
                 "description": item.part.description or "",
                 "maker_name": item.part.maker.name if item.part.maker else "",
                 "unit_code": item.part.unit.code if item.part.unit else "",
