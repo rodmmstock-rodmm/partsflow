@@ -83,7 +83,7 @@ export default function MobileOrders() {
     try {
       const p = new URLSearchParams({
         view: tab,
-        q: focusAllMonths ? deepLinkPart : "",
+        q: focusAllMonths ? deepLinkPart : q,
         urgency,
         job,
         status,
@@ -104,7 +104,6 @@ export default function MobileOrders() {
           setYear(Number(match[1]));
           setMonth(Number(match[2]) - 1);
         }
-        if (firstOrder?.order_number) openOrderDetailByNumber(firstOrder.order_number, admin);
         setFocusAllMonths(false);
       }
       setKpi(data.kpi || {});
