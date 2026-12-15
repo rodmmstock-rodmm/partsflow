@@ -778,47 +778,48 @@ def orders(request):
             return Response({"detail": str(exc)}, status=400)
 
     view = str(request.GET.get("view", "normal")).strip().lower()
+    part_id = str(request.GET.get("part_id", "")).strip()
     q = str(request.GET.get("q", "")).strip()
     urgency = str(request.GET.get("urgency", "all")).strip().lower()
     job = str(request.GET.get("job", "")).strip().upper()
     status = str(request.GET.get("status", "")).strip()
 
-    if view == "deleted":
+    if part_id:
+        qs = order_queryset().filter(
+            is_deleted=False,
+            procurement_phase=OrderRecord.PROCUREMENT_PURCHASE,
+            part_id=part_id,
+            lifecycle_status__in=[OrderRecord.LIFECYCLE_ACTIVE, OrderRecord.LIFECYCLE_WAIT_CONFIRM],
+        ).exclude(status=OrderRecord.STATUS_COMPLETE)
+    elif view == "deleted":
         qs = order_queryset().filter(is_deleted=True)
     else:
         qs = order_queryset().filter(
             is_deleted=False,
             procurement_phase=OrderRecord.PROCUREMENT_PURCHASE,
         )
-    if view == "completed":
-        qs = qs.filter(
-            lifecycle_status=OrderRecord.LIFECYCLE_COMPLETED
-        )
-    elif view == "confirm":
-        qs = qs.filter(
-            lifecycle_status=OrderRecord.LIFECYCLE_WAIT_CONFIRM,
-        )
-    elif view == "cancelled":
-        qs = qs.filter(
-            lifecycle_status=OrderRecord.LIFECYCLE_CANCELLED
-        )
-    elif view == "updates":
-        qs = qs.filter(
-            lifecycle_status=OrderRecord.LIFECYCLE_ACTIVE,
-            pending_data_date__isnull=False,
-            edit_workflow_enabled=True,
-        )
-        qs = qs.filter(
-            Q(edit_data_status=OrderRecord.EDIT_WAIT_QUOTE, status=OrderRecord.STATUS_QUOTE)
-            | Q(edit_data_status=OrderRecord.EDIT_WAIT_ITEM, status=OrderRecord.STATUS_ITEM)
-            | Q(edit_data_status=OrderRecord.EDIT_WAIT_COMPLETE, status=OrderRecord.STATUS_COMPLETE)
-        )
-    elif view == "deleted":
-        pass  # already scoped to is_deleted=True above; show any lifecycle_status
-    else:
-        qs = qs.filter(
-            lifecycle_status=OrderRecord.LIFECYCLE_ACTIVE,
-        ).exclude(status=OrderRecord.STATUS_COMPLETE)
+    if not part_id:
+        if view == "completed":
+            qs = qs.filter(lifecycle_status=OrderRecord.LIFECYCLE_COMPLETED)
+        elif view == "confirm":
+            qs = qs.filter(lifecycle_status=OrderRecord.LIFECYCLE_WAIT_CONFIRM)
+        elif view == "cancelled":
+            qs = qs.filter(lifecycle_status=OrderRecord.LIFECYCLE_CANCELLED)
+        elif view == "updates":
+            qs = qs.filter(
+                lifecycle_status=OrderRecord.LIFECYCLE_ACTIVE,
+                pending_data_date__isnull=False,
+                edit_workflow_enabled=True,
+            )
+            qs = qs.filter(
+                Q(edit_data_status=OrderRecord.EDIT_WAIT_QUOTE, status=OrderRecord.STATUS_QUOTE)
+                | Q(edit_data_status=OrderRecord.EDIT_WAIT_ITEM, status=OrderRecord.STATUS_ITEM)
+                | Q(edit_data_status=OrderRecord.EDIT_WAIT_COMPLETE, status=OrderRecord.STATUS_COMPLETE)
+            )
+        elif view == "deleted":
+            pass  # already scoped to is_deleted=True above; show any lifecycle_status
+        else:
+            qs = qs.filter(lifecycle_status=OrderRecord.LIFECYCLE_ACTIVE).exclude(status=OrderRecord.STATUS_COMPLETE)
 
     if q:
         qs = qs.filter(
@@ -863,9 +864,9 @@ def orders(request):
     if summary_year is None:
         summary_year = date_from.year if date_from else timezone.localdate().year
 
-    if date_from:
+    if not part_id and date_from:
         qs = qs.filter(order_date__gte=date_from)
-    if date_to:
+    if not part_id and date_to:
         qs = qs.filter(order_date__lte=date_to)
 
     order_fields = ("-deleted_at", "-updated_at") if view == "deleted" else ("-order_date", "-created_at")
