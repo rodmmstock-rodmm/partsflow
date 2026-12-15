@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import * as XLSX from "xlsx-js-style";
 import { apiDelete, apiGet, apiPost } from "../api";
 import { useAuth } from "../auth";
@@ -204,6 +205,8 @@ function BulkBar({ rows, auth, busy, onRun, onClear, onOrderQuotation, onVendorO
 
 export default function OrdersV2(){
   const auth=useAuth();
+  const location=useLocation();
+  const deepLinkPart=new URLSearchParams(location.search).get("part") || "";
   const {confirm,promptText}=useFeedback();
   const {options}=useOptions();
   const now=new Date();
@@ -215,8 +218,9 @@ export default function OrdersV2(){
   const [monthlyActiveCounts,setMonthlyActiveCounts]=useState(null);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
-  const [qInput,setQInput]=useState("");
-  const [q,setQ]=useState("");
+  const [qInput,setQInput]=useState(deepLinkPart);
+  const [q,setQ]=useState(deepLinkPart);
+  const [focusAllMonths,setFocusAllMonths]=useState(Boolean(deepLinkPart));
   const [urgency,setUrgency]=useState("all");
   const [job,setJob]=useState("");
   const [status,setStatus]=useState("");
@@ -242,9 +246,17 @@ export default function OrdersV2(){
   async function load(force=false){
     setLoading(true); setError("");
     try{
-      const p=new URLSearchParams({view:tab,q,urgency,job,status,date_from:range.from,date_to:range.to,summary_year:String(year)});
+      const p=new URLSearchParams({view:tab,q:focusAllMonths?deepLinkPart:q,urgency,job,status,summary_year:String(year)});
+      if(!focusAllMonths){p.set("date_from",range.from);p.set("date_to",range.to);}
       const data=await apiGet(`/orders/?${p}`,{forceRefresh:force,cache:false});
-      setRows(data.results||[]);
+      const loadedRows=data.results||[];
+      setRows(loadedRows);
+      if(focusAllMonths){
+        const firstDate=String(loadedRows[0]?.date||"");
+        const match=firstDate.match(/^(\\d{4})-(\\d{2})-/);
+        if(match){setYear(Number(match[1]));setMonth(Number(match[2])-1);}
+        setFocusAllMonths(false);
+      }
       setKpi(data.kpi||{});
       setMonthlyActiveCounts(Array.isArray(data.monthly_active_counts)?data.monthly_active_counts:null);
       setLastLoadedAt(new Date());
@@ -252,7 +264,7 @@ export default function OrdersV2(){
     finally{setLoading(false);}
   }
   useEffect(()=>{setMonthlyActiveCounts(null);},[year]);
-  useEffect(()=>{setSelected(new Set());load();},[tab,q,urgency,job,status,range.from,range.to]);
+  useEffect(()=>{setSelected(new Set());load();},[tab,q,urgency,job,status,range.from,range.to,focusAllMonths]);
 
   function toggle(id,checked){setSelected(cur=>{const next=new Set(cur);checked?next.add(id):next.delete(id);return next;});}
   function toggleAll(tableRows,checked){setSelected(cur=>{const next=new Set(cur);tableRows.forEach(r=>checked?next.add(r.id):next.delete(r.id));return next;});}
