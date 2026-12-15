@@ -281,7 +281,8 @@ export default function MobileDashboard() {
                     p.stock_status === "ordering_now" && auth.can("can_view_orders") ? (
                       <button
                         type="button"
-                        className="m-stock-badge ordering_now"
+                        className="m-stock-status-link"
+                        style={{ border: 0, background: "transparent", padding: 0, cursor: "pointer" }}
                         onClick={(event) => {
                           event.stopPropagation();
                           navigate(`/orders?part=${encodeURIComponent(p.sku)}`);
