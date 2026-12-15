@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import * as XLSX from "xlsx-js-style";
 import { apiDelete, apiGet, apiPost } from "../api";
 import { useAuth } from "../auth";
@@ -204,6 +205,10 @@ function BulkBar({ rows, auth, busy, onRun, onClear, onOrderQuotation, onVendorO
 
 export default function OrdersV2(){
   const auth=useAuth();
+  const [searchParams]=useSearchParams();
+  const focusPartId=searchParams.get("part_id") || "";
+  const focusPartSku=searchParams.get("part_sku") || "";
+  const openedFocusPartRef=useRef("");
   const {confirm,promptText}=useFeedback();
   const {options}=useOptions();
   const now=new Date();
@@ -243,8 +248,14 @@ export default function OrdersV2(){
     setLoading(true); setError("");
     try{
       const p=new URLSearchParams({view:tab,q,urgency,job,status,date_from:range.from,date_to:range.to,summary_year:String(year)});
+      if(focusPartId) p.set("part_id",focusPartId);
       const data=await apiGet(`/orders/?${p}`,{forceRefresh:force,cache:false});
-      setRows(data.results||[]);
+      const nextRows=data.results||[];
+      setRows(nextRows);
+      if(focusPartId && nextRows.length===1 && openedFocusPartRef.current!==focusPartId){
+        openedFocusPartRef.current=focusPartId;
+        openOrderDetailByNumber(nextRows[0].order_number,admin);
+      }
       setKpi(data.kpi||{});
       setMonthlyActiveCounts(Array.isArray(data.monthly_active_counts)?data.monthly_active_counts:null);
       setLastLoadedAt(new Date());
@@ -252,7 +263,7 @@ export default function OrdersV2(){
     finally{setLoading(false);}
   }
   useEffect(()=>{setMonthlyActiveCounts(null);},[year]);
-  useEffect(()=>{setSelected(new Set());load();},[tab,q,urgency,job,status,range.from,range.to]);
+  useEffect(()=>{setSelected(new Set());load();},[tab,q,urgency,job,status,range.from,range.to,focusPartId]);
 
   function toggle(id,checked){setSelected(cur=>{const next=new Set(cur);checked?next.add(id):next.delete(id);return next;});}
   function toggleAll(tableRows,checked){setSelected(cur=>{const next=new Set(cur);tableRows.forEach(r=>checked?next.add(r.id):next.delete(r.id));return next;});}
@@ -438,6 +449,7 @@ export default function OrdersV2(){
       </>:null}
     />
     <Alert>{error}</Alert>
+    {focusPartId&&<div className="panel" role="status" style={{marginBottom:12,borderColor:"var(--accent,#9bc7e8)"}}><b>Order ของอะไหล่ {focusPartSku||focusPartId}</b><div className="muted-text-v9">แสดงเฉพาะ Order ที่ยังดำเนินการอยู่หรือรอ Confirm ของ Part ID นี้ · {rows.length} รายการ</div></div>}
 
     {tab!=="deleted"&&<div className="kpi-grid five order-kpi-v9">
       <div className="kpi-card"><span>Order ที่กำลังสั่ง</span><strong>{fmt(kpi.total)}</strong></div>
