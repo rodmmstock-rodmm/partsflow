@@ -160,7 +160,7 @@ export default function MobileDashboard() {
         </div>
       )}
 
-      <button
+      {auth.can("can_view_spare_sets") && <button
         className="m-dashboard-spare-set"
         onClick={() => navigate("/spare-sets")}
       >
@@ -170,7 +170,7 @@ export default function MobileDashboard() {
           <small>Machine Spare Sets</small>
         </div>
         <strong>›</strong>
-      </button>
+      </button>}
       <div className="m-search-scan-row">
         <MobileSearch
           value={q}
