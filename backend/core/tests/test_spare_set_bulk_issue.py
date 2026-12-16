@@ -28,6 +28,7 @@ class MachineSpareSetBulkIssueTests(TestCase):
             role_name="SPARE_SET_ISSUER",
             can_issue_stock=True,
             can_view_dashboard=True,
+            can_view_spare_sets=True,
         )
         self.actor = Employee.objects.create(
             employee_code="SPARE-ISSUER-01",

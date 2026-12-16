@@ -197,7 +197,7 @@ def replace_items(spare_set, parsed_items):
 @api_view(["GET", "POST"])
 @permission_classes([AllowAny])
 def spare_sets(request):
-    permission = "can_view_dashboard" if request.method == "GET" else "can_edit_parts"
+    permission = "can_view_spare_sets" if request.method == "GET" else "can_edit_parts"
     actor, err = require_permission(request, permission)
     if err:
         return err
@@ -236,7 +236,7 @@ def spare_sets(request):
 @api_view(["GET", "PATCH", "DELETE"])
 @permission_classes([AllowAny])
 def spare_set_detail(request, pk):
-    permission = "can_view_dashboard" if request.method == "GET" else "can_edit_parts"
+    permission = "can_view_spare_sets" if request.method == "GET" else "can_edit_parts"
     actor, err = require_permission(request, permission)
     if err:
         return err
