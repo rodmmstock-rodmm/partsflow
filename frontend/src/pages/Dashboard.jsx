@@ -712,7 +712,7 @@ export default function Dashboard() {
           <>
             <BackupDownloadButton type="stock" />
             {auth.can("can_view_parts") && auth.can("can_view_tooling") && auth.can("can_view_tools") && <BackupDownloadButton type="images" />}
-            <button className="btn ghost" onClick={() => navigate("/spare-sets")}>⚙ ชุดอะไหล่เครื่องจักร</button>
+            {auth.can("can_view_spare_sets") && <button className="btn ghost" onClick={() => navigate("/spare-sets")}>⚙ ชุดอะไหล่เครื่องจักร</button>}
             {auth.can("can_edit_parts") && (
               <button className="btn primary" onClick={openAddPart} disabled={optionsLoading}>
                 {optionsLoading ? "กำลังโหลด..." : "+ เพิ่มรายการอะไหล่"}
