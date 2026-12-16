@@ -11,6 +11,7 @@ class RoleAccess(UUIDMixin):
     can_view_suppliers = models.BooleanField(default=False)
     can_view_machines = models.BooleanField(default=False)
     can_manage_roles = models.BooleanField(default=False)
+    can_view_fast_orders = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["role_name"]

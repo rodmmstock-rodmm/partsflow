@@ -39,6 +39,7 @@ class StockFastOrderPermissionTests(TestCase):
             "can_add_fast_order_from_stock": True,
             "can_add_order": False,
             "can_view_orders": False,
+            "can_view_fast_orders": False,
         }
 
     def call_api(self, view, request):
@@ -63,6 +64,31 @@ class StockFastOrderPermissionTests(TestCase):
             [row["id"] for row in response.data["results"]],
             [str(self.general.id)],
         )
+
+    def test_fast_order_page_permission_is_read_only_and_independent(self):
+        self.permissions["can_add_fast_order_from_stock"] = False
+        self.permissions["can_view_fast_orders"] = True
+        request = self.factory.get("/api/fast-orders/?active=true")
+        response = self.call_api(fast_orders, request)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [row["id"] for row in response.data["results"]],
+            [str(self.machine_preset.id)],
+        )
+
+        request = self.factory.post(
+            "/api/fast-orders/",
+            {
+                "part_id": str(self.part.id),
+                "factory": "MM-4",
+                "machine_id": "",
+                "amount": 4,
+            },
+            format="json",
+        )
+        response = self.call_api(fast_orders, request)
+        self.assertEqual(response.status_code, 403)
 
     def test_stock_permission_can_create_only_general_preset(self):
         new_part = Part.objects.create(sku="FAST-PART-003", name="New General Part")

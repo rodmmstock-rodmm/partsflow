@@ -358,6 +358,7 @@ class RoleAccess(UUIDMixin):
     can_view_safety_stock = models.BooleanField(default=True)
 
     can_view_orders = models.BooleanField(default=False)
+    can_view_fast_orders = models.BooleanField(default=False)
     can_view_po_balance = models.BooleanField(default=False)
     can_view_order_status = models.BooleanField(default=False)
     can_view_order_updates = models.BooleanField(default=False)

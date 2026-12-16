@@ -32,7 +32,7 @@ const NAV = [
   ["/order-steps", "Steps", "steps", "can_view_order_step"],
   ["/order-status", "Dashboard", "chart", "can_view_order_status"],
   ["/po-balance", "PO", "mail", "can_view_po_balance"],
-  ["/fast-orders", "Fast", "zap", "can_view_orders"],
+  ["/fast-orders", "Fast", "zap", "can_view_fast_orders"],
   ["/vendors", "Vendor", "vendor", "can_view_suppliers"],
   ["/machines", "Machine", "gear", "can_view_machines"],
   ["/tooling", "Tooling รถเครื่องมือ", "wrench", "can_view_tooling"],
@@ -78,6 +78,7 @@ const MOBILE_ACCESS_FALLBACKS = [
   ["/tools", "can_view_tools"],
   ["/tooling-keys", "can_view_tooling_keys"],
   ["/orders", "can_view_orders"],
+  ["/fast-orders", "can_view_fast_orders"],
   ["/order-steps", "can_view_order_step"],
   ["/order-status", "can_view_order_status"],
   ["/po-balance", "can_view_po_balance"],
@@ -167,7 +168,7 @@ export default function MobileShell() {
           <Route path="/po-balance" element={<Protected permission="can_view_po_balance"><POBalance /></Protected>} />
           <Route path="/order-steps" element={<Protected permission="can_view_order_step"><MobileOrderSteps /></Protected>} />
           <Route path="/order-status" element={<Protected permission="can_view_order_status"><OrderStatusDashboard /></Protected>} />
-          <Route path="/fast-orders" element={<Protected permission="can_view_orders"><MobileFastOrders /></Protected>} />
+          <Route path="/fast-orders" element={<Protected permission="can_view_fast_orders"><MobileFastOrders /></Protected>} />
           <Route path="/vendors" element={<Protected permission="can_view_suppliers"><MobileVendors /></Protected>} />
           <Route path="/machines" element={<Protected permission="can_view_machines"><MobileMachines /></Protected>} />
           <Route path="/tooling" element={<Protected permission="can_view_tooling"><Tooling /></Protected>} />
