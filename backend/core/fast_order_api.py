@@ -65,7 +65,7 @@ def fast_orders(request):
     permissions = permissions_for(actor)
     can_stock_fast_order = bool(permissions.get("can_add_fast_order_from_stock"))
     if request.method == "GET":
-        if not (permissions.get("can_view_orders") or can_stock_fast_order):
+        if not (permissions.get("can_view_fast_orders") or permissions.get("can_add_order") or can_stock_fast_order):
             return Response({"detail": "คุณไม่มีสิทธิ์ใช้งานส่วนนี้"}, status=403)
     elif not (permissions.get("can_add_order") or can_stock_fast_order):
         return Response({"detail": "คุณไม่มีสิทธิ์ใช้งานส่วนนี้"}, status=403)
