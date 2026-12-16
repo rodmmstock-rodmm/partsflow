@@ -33,6 +33,15 @@ These are observed counts, not a completed backup. A durable restore-tested back
 - Review limitation: the new table column constraints have not yet been compared with the original database DDL and actual source values. Do not assume all source rows will import until that comparison is completed. In particular, confirm column types, nullability, maximum lengths, numeric precision, timestamps, and identity behavior.
 - Review limitation: code inspection is not a browser/runtime test. Camera scanning, photo scanning, QR route rewrites, anonymous withdrawal, admin CRUD, and mobile behavior remain untested.
 
+## Source schema and value comparison (2026-12-16)
+- Read-only inspection was approved with a maximum Egress budget of 0.55 MB. The returned table data payload was 39,933 bytes (about 0.039 MB), excluding `private.settings.admin_key`; schema/definition metadata was also read within the approved scope.
+- Source nullability and types match the proposed tables: required text/timestamp/numeric columns are NOT NULL; `withdrawals.id` is bigint GENERATED ALWAYS AS IDENTITY; `qty` is numeric.
+- Source constraints and indexes match the proposed migration: item code/name/spec length checks; withdrawal qty/requester/process checks; primary keys; and the two withdrawal indexes.
+- Value checks across all 169 items and 95 withdrawals found no NULL or blank required values. Maximum observed lengths: item code 29, item name 29, item spec 14; withdrawal spec 7, requester 18, process 17. Withdrawal quantity range is 1–40. All are within the migration constraints.
+- The migration enables RLS on `private.settings`, whereas the source currently has RLS disabled. This is an intentional security hardening; keep direct table access revoked and verify that Admin RPCs continue to work after cutover.
+- The identity sequence must be advanced after importing explicit withdrawal IDs (maximum observed ID 104). The current migration file only creates the identity column; the data-import procedure must explicitly reset the sequence after importing.
+- Limitation: the row payload returned by the inspection tool was truncated in the assistant's display, so it is not a durable backup and has not been restore-tested. No source rows have been imported.
+
 ## No-Staging migration plan
 1. Complete offline review of the SQL, RPC signatures, browser client, and backend integration. No Supabase data access is required for this step.
 2. Before any database access, present the expected Egress estimate and obtain explicit approval. Create a durable backup of all 169 item rows, all 95 current withdrawal rows, and the single settings row. Keep the Admin Key out of Git and chat; have the user enter it directly into the secure Supabase SQL/secret interface.
