@@ -46,7 +46,7 @@ export default function DashboardOverview() {
           <button type="button" className="btn" onClick={() => navigate("/history")}>ประวัติรับเข้า–เบิกจ่าย</button>
           <button type="button" className="btn" onClick={() => navigate("/safety-stock")}>ตรวจสอบ Safety Stock</button>
           {auth.can("can_view_orders") && <button type="button" className="btn" onClick={() => navigate("/orders")}>ดูรายการ Order</button>}
-          {auth.can("can_view_dashboard") && <button type="button" className="btn" onClick={() => navigate("/spare-sets")}>ชุดอะไหล่เครื่องจักร</button>}
+          {auth.can("can_view_spare_sets") && <button type="button" className="btn" onClick={() => navigate("/spare-sets")}>ชุดอะไหล่เครื่องจักร</button>}
         </div>
       </section>
     </>
