@@ -14,6 +14,7 @@ import EmployeePhoto from "../components/EmployeePhoto";
 // their own groups at the end since they are still real permission areas.
 export const PERMISSIONS = [
   ["can_view_dashboard", "View Dashboard", "Dashboard"],
+  ["can_view_spare_sets", "View Machine Spare Sets", "Machine Spare Sets"],
   ["can_view_parts", "View Stock / Part List", "Stock"],
   ["can_edit_parts", "Add / Edit Part", "Stock"],
   ["can_delete_parts", "ลบ Part (เฉพาะที่ Inactive แล้ว)", "Stock"],
