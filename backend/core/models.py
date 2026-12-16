@@ -344,6 +344,7 @@ class RoleAccess(UUIDMixin):
     active = models.BooleanField(default=True)
 
     can_view_dashboard = models.BooleanField(default=True)
+    can_view_spare_sets = models.BooleanField(default=False)
     can_view_parts = models.BooleanField(default=True)
     can_edit_parts = models.BooleanField(default=False)
     can_delete_parts = models.BooleanField(default=False)
