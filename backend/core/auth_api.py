@@ -21,6 +21,7 @@ PERMISSION_FIELDS = [
     "can_delete_history",
     "can_view_safety_stock",
     "can_view_orders",
+    "can_view_fast_orders",
     "can_view_po_balance",
     "can_view_order_status",
     "can_view_order_updates",
