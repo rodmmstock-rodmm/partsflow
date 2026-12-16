@@ -31,6 +31,8 @@ create table if not exists public.withdrawals (
 
 create index if not exists withdrawals_created_at_idx
   on public.withdrawals (created_at desc);
+create index if not exists withdrawals_code_idx
+  on public.withdrawals (code);
 
 create table if not exists private.settings (
   id integer primary key default 1,
@@ -182,9 +184,9 @@ revoke all on function public.admin_logs(text, integer) from public;
 revoke all on function public.admin_upsert_item(text, text, text, text) from public;
 revoke all on function public.admin_delete_item(text, text) from public;
 
-grant execute on function public.get_item(text) to anon, authenticated;
-grant execute on function public.withdraw(text, numeric, text, text) to anon, authenticated;
-grant execute on function public.admin_items(text) to anon, authenticated;
-grant execute on function public.admin_logs(text, integer) to anon, authenticated;
-grant execute on function public.admin_upsert_item(text, text, text, text) to anon, authenticated;
-grant execute on function public.admin_delete_item(text, text) to anon, authenticated;
+grant execute on function public.get_item(text) to anon, authenticated, service_role;
+grant execute on function public.withdraw(text, numeric, text, text) to anon, authenticated, service_role;
+grant execute on function public.admin_items(text) to anon, authenticated, service_role;
+grant execute on function public.admin_logs(text, integer) to anon, authenticated, service_role;
+grant execute on function public.admin_upsert_item(text, text, text, text) to anon, authenticated, service_role;
+grant execute on function public.admin_delete_item(text, text) to anon, authenticated, service_role;
