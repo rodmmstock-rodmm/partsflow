@@ -25,10 +25,18 @@ This SQL prepares the PartsFlow Supabase project to host the existing QR Withdra
 
 These are observed counts, not a completed backup. A durable restore-tested backup artifact has not yet been produced.
 
+## Offline code review (2026-12-16)
+- The standalone browser client calls the same six public RPC names defined by the migration: `get_item`, `withdraw`, `admin_items`, `admin_logs`, `admin_upsert_item`, and `admin_delete_item`.
+- The PartsFlow backend client calls the four admin RPCs with the expected `p_key` parameter and uses the existing `QR_WITHDRAW_SUPABASE_URL`, `QR_WITHDRAW_ANON_KEY`, and `QR_WITHDRAW_ADMIN_KEY` environment variable names.
+- The QR site still builds direct item URLs from its current origin and item code; the intended `https://qr-withdraw.vercel.app/<item-code>` route can therefore be retained.
+- The static site config contains a placeholder publishable/anon key, not a deployable credential.
+- Review limitation: the new table column constraints have not yet been compared with the original database DDL and actual source values. Do not assume all source rows will import until that comparison is completed. In particular, confirm column types, nullability, maximum lengths, numeric precision, timestamps, and identity behavior.
+- Review limitation: code inspection is not a browser/runtime test. Camera scanning, photo scanning, QR route rewrites, anonymous withdrawal, admin CRUD, and mobile behavior remain untested.
+
 ## No-Staging migration plan
 1. Complete offline review of the SQL, RPC signatures, browser client, and backend integration. No Supabase data access is required for this step.
 2. Before any database access, present the expected Egress estimate and obtain explicit approval. Create a durable backup of all 169 item rows, all 95 current withdrawal rows, and the single settings row. Keep the Admin Key out of Git and chat; have the user enter it directly into the secure Supabase SQL/secret interface.
-3. Compare the backup against the source counts and verify that it can be restored locally or from a generated SQL/CSV artifact before touching PartsFlow.
+3. Compare the backup against the source counts and verify that it can be restored locally or from a generated SQL/CSV artifact before touching PartsFlow. Compare source DDL and actual values with the proposed target schema, including maximum text lengths and numeric ranges.
 4. Only after separate explicit approval, apply the reviewed schema and import to PartsFlow Production in a controlled maintenance window. Use a transaction where supported; preserve all item codes, withdrawal IDs and timestamps, and `settings.id=1`. Because the identity is `GENERATED ALWAYS`, import with `OVERRIDING SYSTEM VALUE`, then advance the identity sequence to the imported maximum ID.
 5. Verify row counts and representative records against the backup. Verify the Admin Key without printing or logging it.
 6. Perform tightly scoped smoke tests with explicit approval. Avoid leaving test withdrawal records in the real history; use a transaction and roll it back if the SQL execution environment supports it. If safe rollback testing cannot be guaranteed, stop and request a decision rather than creating test records.
