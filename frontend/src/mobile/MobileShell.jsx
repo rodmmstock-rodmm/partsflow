@@ -25,6 +25,7 @@ import EmployeeProfileAvatar from "../components/EmployeeProfileAvatar";
 
 const NAV = [
   ["/overview", "Overview", "overview-chart", "can_view_dashboard"],
+  ["/spare-sets", "ชุดอะไหล่เครื่องจักร", "gear", "can_view_spare_sets"],
   ["/stock", "Stock", "box", "can_view_parts"],
   ["/history", "History", "clock", "can_view_history"],
   ["/safety-stock", "Safety", "alert", "can_view_safety_stock"],
@@ -70,6 +71,7 @@ const ICON_SPRITE = (
 const MOBILE_ACCESS_FALLBACKS = [
   ["/stock", "can_view_parts"],
   ["/overview", "can_view_dashboard"],
+  ["/spare-sets", "can_view_spare_sets"],
   ["/history", "can_view_history"],
   ["/safety-stock", "can_view_safety_stock"],
   ["/cloth-rolls", "can_view_cloth_rolls"],
@@ -161,7 +163,7 @@ export default function MobileShell() {
           <Route path="/" element={<Navigate to="/stock" replace />} />
           <Route path="/stock" element={<Protected permission="can_view_parts"><MobileDashboard /></Protected>} />
           <Route path="/overview" element={<Protected permission="can_view_dashboard"><MobileOverviewDashboard /></Protected>} />
-          <Route path="/spare-sets" element={<Protected permission="can_view_dashboard"><MobileSpareSets /></Protected>} />
+          <Route path="/spare-sets" element={<Protected permission="can_view_spare_sets"><MobileSpareSets /></Protected>} />
           <Route path="/history" element={<Protected permission="can_view_history"><MobileHistory /></Protected>} />
           <Route path="/safety-stock" element={<Protected permission="can_view_safety_stock"><MobileSafetyStock /></Protected>} />
           <Route path="/orders" element={<Protected permission="can_view_orders"><MobileOrders /></Protected>} />
