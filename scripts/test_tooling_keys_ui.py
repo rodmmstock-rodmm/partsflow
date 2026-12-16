@@ -8,7 +8,7 @@ KEY_LABEL = "E2E Test Vehicle Key"
 
 def login(page):
     page.goto(f"{BASE_URL}/login", wait_until="networkidle")
-    page.get_by_label("Employee Code").fill(EMPLOYEE_CODE)
+    page.get_by_label("รหัสเข้าสู่ระบบ").fill(EMPLOYEE_CODE)
     page.get_by_role("button", name="Login").click()
     page.wait_for_function(
         "() => !!sessionStorage.getItem('partsflow_auth_token') || "

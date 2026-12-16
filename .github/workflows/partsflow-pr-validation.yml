@@ -60,6 +60,7 @@ jobs:
           python manage.py test core.tests.test_supplier_rfq_message --verbosity 2
           python manage.py test core.tests.test_supplier_rfq_subject --verbosity 2
           python manage.py test core.tests.test_employee_rfq_message --verbosity 2
+          python manage.py test core.tests.test_employee_login_credential --verbosity 2
           python manage.py test core.tests.test_order_rfq_draft --verbosity 2
           python manage.py test core.tests.test_tooling_inventory --verbosity 2
           python manage.py test core.tests.test_per_order_purchase_unit --verbosity 2
@@ -160,3 +161,4 @@ jobs:
           python ../scripts/test_order_rfq_ui.py
           python ../scripts/test_tooling_keys_ui.py
           python ../scripts/test_cloth_roll_ui.py
+          python ../scripts/test_employee_login_ui.py
