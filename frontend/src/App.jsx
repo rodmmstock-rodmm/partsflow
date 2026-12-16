@@ -175,11 +175,7 @@ function DesktopShell() {
         </div>
         <div className="modernize-profile">
           <AppRefreshButton />
-          <EmployeeProfileAvatar />
-          <div className="modernize-profile-copy">
-            <strong>{auth.employee?.name || "ผู้ใช้งาน"}</strong>
-            <span>{auth.employee?.role || "PartsFlow"}</span>
-          </div>
+          <EmployeeProfileAvatar showName />
           <button className="modernize-logout" onClick={logout} aria-label="ออกจากระบบ" title="ออกจากระบบ">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>
           </button>

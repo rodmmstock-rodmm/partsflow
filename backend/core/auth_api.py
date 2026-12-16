@@ -1,4 +1,12 @@
+import hashlib
+import hmac
+import re
+import secrets
+
+from django.conf import settings
 from django.core import signing
+from django.contrib.auth.hashers import check_password, make_password
+from django.db import IntegrityError
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
@@ -81,6 +89,11 @@ PERMISSION_FIELDS = [
 
 TOKEN_SALT = "partsflow.employee.auth"
 TOKEN_MAX_AGE = 60 * 60 * 8
+
+
+def _credential_lookup_key(value):
+    normalized = str(value or "").strip().lower().encode("utf-8")
+    return hmac.new(settings.SECRET_KEY.encode("utf-8"), normalized, hashlib.sha256).hexdigest()
 
 
 def _is_truthy(value):
@@ -201,18 +214,25 @@ def payload(employee):
 def login_view(request):
     code = str(request.data.get("employee_code", "")).strip()
     if not code:
-        return Response({"detail": "กรุณากรอกรหัสพนักงาน"}, status=400)
+        return Response({"detail": "กรุณากรอกรหัสเข้าสู่ระบบ"}, status=400)
 
-    employee = Employee.objects.filter(
-        employee_code__iexact=code,
-        active=True,
-    ).first()
-
-    if not employee:
-        return Response(
-            {"detail": "ไม่พบรหัสพนักงาน หรือบัญชีไม่ได้เปิดใช้งาน"},
-            status=401,
-        )
+    lookup_key = _credential_lookup_key(code)
+    employee = Employee.objects.filter(login_credential_key=lookup_key, active=True).first()
+    if employee:
+        if not employee.login_credential_hash or not check_password(code, employee.login_credential_hash):
+            return Response({"detail": "รหัสเข้าสู่ระบบไม่ถูกต้อง"}, status=401)
+    else:
+        # Existing employees continue using employee_code until they set a new credential.
+        employee = Employee.objects.filter(
+            employee_code__iexact=code,
+            login_credential_key__isnull=True,
+            active=True,
+        ).first()
+        if not employee:
+            return Response(
+                {"detail": "รหัสเข้าสู่ระบบไม่ถูกต้อง หรือบัญชีไม่ได้เปิดใช้งาน"},
+                status=401,
+            )
 
     request.session.cycle_key()
     request.session["partsflow_employee_id"] = str(employee.id)
@@ -230,6 +250,46 @@ def login_view(request):
             "employee": payload(employee),
         }
     )
+
+@csrf_exempt
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def change_credential_view(request):
+    employee = current_employee(request)
+    if not employee:
+        return Response({"detail": "กรุณาเข้าสู่ระบบ"}, status=401)
+
+    current = str(request.data.get("current_credential", "")).strip()
+    new = str(request.data.get("new_credential", "")).strip()
+    if not current:
+        return Response({"detail": "กรุณากรอกรหัสปัจจุบัน"}, status=400)
+
+    if employee.login_credential_key:
+        valid_current = check_password(current, employee.login_credential_hash)
+    else:
+        valid_current = secrets.compare_digest(current.lower(), employee.employee_code.lower())
+    if not valid_current:
+        return Response({"detail": "รหัสปัจจุบันไม่ถูกต้อง"}, status=400)
+
+    if len(new) < 6 or len(new) > 80 or not re.fullmatch(r"[A-Za-z0-9]+", new):
+        return Response({"detail": "รหัสใหม่ต้องมี 6-80 ตัว และใช้ได้เฉพาะตัวอักษรภาษาอังกฤษกับตัวเลข"}, status=400)
+
+    lookup_key = _credential_lookup_key(new)
+    # A credential must not collide with any employee code, including the owner's old code.
+    if Employee.objects.filter(employee_code__iexact=new).exists():
+        return Response({"detail": "รหัสใหม่นี้ซ้ำกับรหัสพนักงานที่มีอยู่ กรุณาใช้รหัสอื่น"}, status=400)
+    if Employee.objects.filter(login_credential_key=lookup_key).exclude(pk=employee.pk).exists():
+        return Response({"detail": "รหัสใหม่นี้มีผู้ใช้งานแล้ว กรุณาใช้รหัสอื่น"}, status=400)
+
+    employee.login_credential_key = lookup_key
+    employee.login_credential_hash = make_password(new)
+    try:
+        employee.save(update_fields=["login_credential_key", "login_credential_hash", "updated_at"])
+    except IntegrityError:
+        return Response({"detail": "รหัสใหม่นี้มีผู้ใช้งานแล้ว กรุณาใช้รหัสอื่น"}, status=400)
+
+    return Response({"success": True, "detail": "เปลี่ยนรหัสเข้าสู่ระบบเรียบร้อยแล้ว"})
+
 
 @api_view(["GET"])
 @permission_classes([AllowAny])

@@ -55,6 +55,9 @@ class Location(LegacyMixin):
 
 class Employee(LegacyMixin):
     employee_code = models.CharField(max_length=80, unique=True)
+    # HMAC lookup digest is unique; the credential itself is only stored as a Django password hash.
+    login_credential_key = models.CharField(max_length=80, blank=True, null=True, unique=True)
+    login_credential_hash = models.CharField(max_length=128, blank=True, default="")
     name = models.CharField(max_length=200)
     email = models.EmailField(blank=True, db_index=True)
     rfq_message = models.TextField(blank=True)

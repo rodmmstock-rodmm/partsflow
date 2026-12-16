@@ -23,7 +23,7 @@ def login(page):
         f"Browser request failed: {request.url} :: {request.failure}"
     ) if "/api/" in request.url else None)
     page.goto(f"{BASE_URL}/login", wait_until="networkidle")
-    page.get_by_label("Employee Code").fill(EMPLOYEE_CODE)
+    page.get_by_label("รหัสเข้าสู่ระบบ").fill(EMPLOYEE_CODE)
     page.get_by_role("button", name="Login").click()
     try:
         page.wait_for_function(

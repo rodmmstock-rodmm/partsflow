@@ -150,7 +150,7 @@ export default function MobileShell() {
           </div>
         </div>
         <div className="m-topbar-actions">
-          <EmployeeProfileAvatar />
+          <EmployeeProfileAvatar showName />
           <AppRefreshButton />
           <button onClick={logout} aria-label="ออกจากระบบ">
             <svg className="nav-icon"><use href="#ic-power" /></svg>

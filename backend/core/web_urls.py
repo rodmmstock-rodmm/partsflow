@@ -4,6 +4,7 @@ from . import backup_api, image_backup_api, image_download_api, r2_batch_migrati
 
 urlpatterns = [
     path("auth/login/", auth_api.login_view),
+    path("auth/change-credential/", auth_api.change_credential_view),
     path("auth/me/", auth_api.me_view),
     path("auth/rfq-message/", auth_api.rfq_message_view),
     path("auth/logout/", auth_api.logout_view),

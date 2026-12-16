@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { apiUpload } from "../api";
+import { apiPost, apiUpload } from "../api";
 import { optimizeImageForUpload } from "../utils/imageUpload";
 import { useAuth } from "../auth";
 import { Alert, Modal } from "./Common";
@@ -8,11 +8,23 @@ import EmployeePhoto from "./EmployeePhoto";
 const CROP_SIZE = 280;
 const OUTPUT_SIZE = 512;
 
-export default function EmployeeProfileAvatar() {
+export default function EmployeeProfileAvatar({ showName = false }) {
   const auth = useAuth();
   const inputRef = useRef(null);
+  const menuRef = useRef(null);
   const dragRef = useRef(null);
   const [open, setOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [credentialOpen, setCredentialOpen] = useState(false);
+  const [currentCredential, setCurrentCredential] = useState("");
+  const [newCredential, setNewCredential] = useState("");
+  const [confirmCredential, setConfirmCredential] = useState("");
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [credentialBusy, setCredentialBusy] = useState(false);
+  const [credentialMessage, setCredentialMessage] = useState("");
+  const [credentialError, setCredentialError] = useState("");
   const [sourceFile, setSourceFile] = useState(null);
   const [sourceUrl, setSourceUrl] = useState("");
   const [sourceSize, setSourceSize] = useState(null);
@@ -32,6 +44,15 @@ export default function EmployeeProfileAvatar() {
 
   // Employee photos are stored centrally. Refresh the signed-in employee
   // metadata periodically and when this device/tab becomes active again.
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    function closeMenu(event) {
+      if (menuRef.current && !menuRef.current.contains(event.target)) setMenuOpen(false);
+    }
+    document.addEventListener("pointerdown", closeMenu);
+    return () => document.removeEventListener("pointerdown", closeMenu);
+  }, [menuOpen]);
+
   useEffect(() => {
     if (!employee?.id) return undefined;
     const refreshProfile = () => {
@@ -191,9 +212,18 @@ export default function EmployeeProfileAvatar() {
 
   return (
     <>
-      <button type="button" className="modernize-profile-avatar-button" onClick={() => setOpen(true)} aria-label="ดูรูปโปรไฟล์">
-        {employee?.image_url ? <EmployeePhoto className="modernize-profile-avatar-image" src={employee.image_url} alt={employee.name || "รูปพนักงาน"} /> : <span className="modernize-profile-avatar">{(employee?.name || "PF").trim().slice(0, 1).toUpperCase()}</span>}
-      </button>
+      <div className="profile-menu-wrap" ref={menuRef}>
+        <button type="button" className="modernize-profile-avatar-button" onClick={() => setMenuOpen((value) => !value)} aria-expanded={menuOpen} aria-label="เปิดเมนูโปรไฟล์">
+          {employee?.image_url ? <EmployeePhoto className="modernize-profile-avatar-image" src={employee.image_url} alt={employee.name || "รูปพนักงาน"} /> : <span className="modernize-profile-avatar">{(employee?.name || "PF").trim().slice(0, 1).toUpperCase()}</span>}
+          {showName && <span className="profile-menu-user-copy"><strong>{employee?.name || "ผู้ใช้งาน"}</strong><small>{employee?.role || "PartsFlow"}</small></span>}
+          <span className="profile-menu-chevron" aria-hidden="true">⌄</span>
+        </button>
+        {menuOpen && <div className="profile-menu-dropdown" role="menu">
+          <div className="profile-menu-heading">บัญชีของฉัน</div>
+          <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setOpen(true); }}>เปลี่ยนรูปภาพโปรไฟล์</button>
+          <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setCredentialError(""); setCredentialMessage(""); setCredentialOpen(true); }}>เปลี่ยนรหัสเข้าสู่ระบบ</button>
+        </div>}
+      </div>
       {open && (
         <Modal title="รูปโปรไฟล์พนักงาน" onClose={close} className="employee-photo-modal" portal>
           <div className="employee-photo-modal-content" style={{ display: "grid", justifyItems: "center", gap: 14 }}>
@@ -252,6 +282,33 @@ export default function EmployeeProfileAvatar() {
             <small style={{ color: "#718096" }}>JPG / PNG / WEBP / HEIC ไม่เกิน 10 MB · GIF ไม่เกิน 5 MB และไม่ Crop</small>
             <Alert>{error}</Alert>
           </div>
+        </Modal>
+      )}
+      {credentialOpen && (
+        <Modal title="เปลี่ยนรหัสเข้าสู่ระบบ" onClose={() => { if (!credentialBusy) setCredentialOpen(false); }} className="profile-credential-modal" portal>
+          <form className="profile-credential-form" onSubmit={async (event) => {
+            event.preventDefault();
+            setCredentialError(""); setCredentialMessage("");
+            if (newCredential.length < 6 || !/^[A-Za-z0-9]+$/.test(newCredential)) {
+              setCredentialError("รหัสใหม่ต้องมีอย่างน้อย 6 ตัว และใช้เฉพาะตัวอักษรภาษาอังกฤษกับตัวเลข"); return;
+            }
+            if (newCredential !== confirmCredential) { setCredentialError("รหัสใหม่และการยืนยันรหัสไม่ตรงกัน"); return; }
+            setCredentialBusy(true);
+            try {
+              const result = await apiPost("/auth/change-credential/", { current_credential: currentCredential, new_credential: newCredential });
+              setCredentialMessage(result?.detail || "เปลี่ยนรหัสเข้าสู่ระบบเรียบร้อยแล้ว");
+              setCurrentCredential(""); setNewCredential(""); setConfirmCredential("");
+            } catch (err) { setCredentialError(err.message || "เปลี่ยนรหัสไม่สำเร็จ"); }
+            finally { setCredentialBusy(false); }
+          }}>
+            <p className="profile-credential-help">ใช้รหัสปัจจุบันเพื่อยืนยันตัวตน จากนั้นกำหนดรหัสใหม่อย่างน้อย 6 ตัวอักษรหรือตัวเลข</p>
+            <label className="field"><span>รหัสปัจจุบัน</span><div className="credential-input-wrap"><input aria-label="รหัสปัจจุบัน" required type={showCurrent ? "text" : "password"} autoComplete="current-password" value={currentCredential} onChange={(e) => setCurrentCredential(e.target.value)} /><button type="button" className="credential-visibility" onClick={() => setShowCurrent(v => !v)}>{showCurrent ? "ซ่อน" : "แสดง"}</button></div></label>
+            <label className="field"><span>รหัสใหม่</span><div className="credential-input-wrap"><input aria-label="รหัสใหม่" required minLength={6} maxLength={80} type={showNew ? "text" : "password"} autoComplete="new-password" value={newCredential} onChange={(e) => setNewCredential(e.target.value)} /><button type="button" className="credential-visibility" onClick={() => setShowNew(v => !v)}>{showNew ? "ซ่อน" : "แสดง"}</button></div></label>
+            <label className="field"><span>ยืนยันรหัสใหม่</span><div className="credential-input-wrap"><input aria-label="ยืนยันรหัสใหม่" required minLength={6} maxLength={80} type={showConfirm ? "text" : "password"} autoComplete="new-password" value={confirmCredential} onChange={(e) => setConfirmCredential(e.target.value)} /><button type="button" className="credential-visibility" onClick={() => setShowConfirm(v => !v)}>{showConfirm ? "ซ่อน" : "แสดง"}</button></div></label>
+            {credentialError && <Alert>{credentialError}</Alert>}
+            {credentialMessage && <div className="alert success">{credentialMessage}</div>}
+            <div className="profile-credential-actions"><button type="button" className="btn ghost" disabled={credentialBusy} onClick={() => setCredentialOpen(false)}>ปิด</button><button type="submit" className="btn primary" disabled={credentialBusy}>{credentialBusy ? "กำลังบันทึก..." : "บันทึกรหัสใหม่"}</button></div>
+          </form>
         </Modal>
       )}
     </>

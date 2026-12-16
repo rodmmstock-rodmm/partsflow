@@ -7,6 +7,7 @@ export default function Login() {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showCode, setShowCode] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -33,13 +34,16 @@ export default function Login() {
           <div className="login-name">PartsFlow</div>
           <div className="login-subtitle">Spare Parts & Purchasing Management</div>
         </div>
-        <label className="field">
-          <span>Employee Code</span>
-          <input autoFocus value={code} onChange={(e) => setCode(e.target.value)} placeholder="กรอกรหัสพนักงาน" />
+        <label className="field login-credential-field">
+          <span>รหัสเข้าสู่ระบบ</span>
+          <div className="login-credential-input">
+            <input autoFocus type={showCode ? "text" : "password"} autoComplete="current-password" value={code} onChange={(e) => setCode(e.target.value)} placeholder="กรอกรหัสเข้าสู่ระบบ" />
+            <button type="button" className="credential-visibility" onClick={() => setShowCode((value) => !value)} aria-label={showCode ? "ซ่อนรหัส" : "แสดงรหัส"} title={showCode ? "ซ่อนรหัส" : "แสดงรหัส"}>{showCode ? "ซ่อน" : "แสดง"}</button>
+          </div>
         </label>
         {error && <div className="alert error">{error}</div>}
         <button className="btn primary full" disabled={busy}>{busy ? "กำลังเข้าสู่ระบบ..." : "Login"}</button>
-        <p className="login-note">ระบบใช้ Employee Code สำหรับเข้าสู่ระบบ</p>
+        <p className="login-note">กรอกรหัสเข้าสู่ระบบของคุณ</p>
       </form>
     </div>
   );
