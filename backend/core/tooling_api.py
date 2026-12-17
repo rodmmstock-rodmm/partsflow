@@ -72,6 +72,8 @@ def tx_json(tx):
         "requester_name": tx.requester_name, "created_by_name": tx.created_by.name if tx.created_by else "", "reason": tx.reason,
         "reason_label": tx.get_reason_display(), "vehicle_number": tx.vehicle_number, "remark": tx.remark,
         "created_at": tx.created_at.isoformat(),
+        "source": "WITHDRAWAL", "transaction_type": "OUT", "transaction_label": "เบิก",
+        "order_number": "",
     }
 
 
@@ -339,4 +341,43 @@ def history(request):
     reason = str(request.query_params.get("reason") or "").upper()
     if reason in {ToolingTransaction.REASON_LOST, ToolingTransaction.REASON_DAMAGED}:
         qs = qs.filter(reason=reason)
-    return Response({"count": qs.count(), "results": [tx_json(x) for x in qs[:1000]]})
+
+    results = [tx_json(x) for x in qs[:1000]]
+    # Existing Tooling receipts live on OrderRecord, not ToolingTransaction.
+    # Read them into the timeline; do not create duplicate transactions or
+    # change inventory quantities.
+    received_orders = (
+        OrderRecord.objects.filter(
+            legacy_source="TOOLING_SAFETY_STOCK",
+            stock_received=True,
+        )
+        .select_related("ordered_by", "completed_by_employee")
+        .order_by("-received_at", "-completed_at", "-updated_at")
+    )
+    for order in received_orders:
+        received_at = order.received_at or order.completed_at or order.updated_at
+        results.append({
+            "id": f"order-{order.id}",
+            "item_id": order.legacy_id,
+            "item_name": order.part_name,
+            "quantity": order.amount,
+            "requester_id": str(order.ordered_by_id) if order.ordered_by_id else "",
+            "requester_name": order.ordered_by.name if order.ordered_by else "",
+            "created_by_name": order.completed_by_employee.name if order.completed_by_employee else "",
+            "reason": "RECEIVED",
+            "reason_label": "รับเข้าจาก Order",
+            "vehicle_number": None,
+            "remark": order.remark or order.completion_note,
+            "created_at": timezone.localtime(received_at).isoformat(),
+            "source": "ORDER",
+            "transaction_type": "IN",
+            "transaction_label": "รับเข้า",
+            "order_number": order.order_number,
+        })
+
+    if reason == "RECEIVED":
+        results = [row for row in results if row["transaction_type"] == "IN"]
+    elif reason in {ToolingTransaction.REASON_LOST, ToolingTransaction.REASON_DAMAGED}:
+        results = [row for row in results if row["reason"] == reason]
+    results.sort(key=lambda row: row.get("created_at") or "", reverse=True)
+    return Response({"count": len(results), "results": results})
