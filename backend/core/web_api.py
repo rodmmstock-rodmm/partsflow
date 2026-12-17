@@ -644,7 +644,12 @@ def part_detail(request, pk):
         part.save()
         if old_minimum != part.min_stock:
             from .safety_stock_state import sync_part_safety_stock_transition
-            sync_part_safety_stock_transition(part, current_stock if current_stock >= old_minimum else old_minimum, current_stock)
+            was_low = old_minimum > 0 and current_stock < old_minimum
+            is_low = part.min_stock > 0 and current_stock < part.min_stock
+            sync_part_safety_stock_transition(
+                part, current_stock, current_stock,
+                force_entry=(not was_low and is_low),
+            )
         # Keep the first inventory location aligned only when there is exactly one inventory row.
         inv = list(Inventory.objects.filter(part=part).order_by("pk"))
         if len(inv) == 1 and inv[0].location_id != part.location_id:
