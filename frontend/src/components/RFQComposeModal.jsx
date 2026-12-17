@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { apiPost } from "../api";
 import { Alert, Modal, SearchableSelect, fmt } from "./Common";
+import DateTimePicker from "./DateTimePicker";
 
 function splitEmails(value) {
   return String(value || "")
@@ -190,12 +191,7 @@ export default function RFQComposeModal({ orders, options, onClose, onRecorded }
               </label>
               <label className="field">
                 <span>วันที่และเวลาที่ส่ง *</span>
-                <input
-                  type="datetime-local"
-                  value={sentAt}
-                  onChange={(event) => setSentAt(event.target.value)}
-                  required
-                />
+                <DateTimePicker value={sentAt} onChange={setSentAt} required />
               </label>
               <label className="field span2">
                 <span>ลิงก์อีเมลที่ส่ง *</span>
