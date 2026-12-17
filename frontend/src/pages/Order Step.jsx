@@ -306,11 +306,10 @@ export function OrderInfoModal({
         <div className="form-grid three">
           <label className="field">
             <span>DATE *</span>
-            <input
-              type="date"
-              readOnly={!canEditOrderDate}
+            <DatePicker
               value={form.date}
-              onChange={(e) => set("date", e.target.value)}
+              disabled={!canEditOrderDate}
+              onChange={(value) => set("date", value)}
             />
           </label>
 
@@ -349,10 +348,9 @@ export function OrderInfoModal({
               </label>
               <label className="field">
                 <span>วันที่งานค้างของ Project</span>
-                <input
-                  type="date"
-                  readOnly
+                <DatePicker
                   value={project?.pending_data_date || ""}
+                  disabled
                 />
               </label>
             </>
@@ -390,10 +388,9 @@ export function OrderInfoModal({
 
               <label className="field">
                 <span>วันที่งานค้าง</span>
-                <input
-                  type="date"
+                <DatePicker
                   value={form.pending_data_date}
-                  onChange={(e) => set("pending_data_date", e.target.value)}
+                  onChange={(value) => set("pending_data_date", value)}
                 />
               </label>
             </>
@@ -2489,10 +2486,9 @@ export function ProjectModal({
 
         <label className="field">
           <span>วันที่งานค้าง</span>
-          <input
-            type="date"
+          <DatePicker
             value={pendingDataDate}
-            onChange={(e) => setPendingDataDate(e.target.value)}
+            onChange={setPendingDataDate}
           />
           <small className="field-help">
             วันที่นี้จะใช้กับ Order ทุก Step ใน Project
