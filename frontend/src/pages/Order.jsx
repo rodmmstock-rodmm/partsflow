@@ -277,22 +277,15 @@ export default function OrdersV2(){
     if(!term){setPoSearchResults([]);setPoSearchError("");return;}
     setPoSearchBusy(true);setPoSearchError("");setPoSearchResults([]);
     try{
-      // No date range is sent: the existing server-side Order search spans all months.
-      const params=new URLSearchParams({view:tab,q:term,summary_year:String(year)});
+      // The backend returns compact PO/month groups without the Order list's 500-row cap.
+      const params=new URLSearchParams({view:tab,q:term,po_search:"1"});
       const data=await apiGet(`/orders/?${params}`,{cache:false});
-      const needle=term.toLocaleLowerCase();
-      const matches=(data.results||[]).filter(row=>String(row.po_number||"").toLocaleLowerCase().includes(needle));
-      const grouped=new Map();
-      matches.forEach(row=>{
-        const date=String(row.date||"");
-        const match=date.match(/^(\d{4})-(\d{2})-/);
-        if(!match)return;
-        const key=`${row.po_number}|${match[1]}-${match[2]}`;
-        if(!grouped.has(key))grouped.set(key,{poNumber:row.po_number,year:Number(match[1]),month:Number(match[2])-1,count:0,orderNumbers:[]});
-        const group=grouped.get(key);group.count+=1;
-        if(row.order_number&&!group.orderNumbers.includes(row.order_number))group.orderNumbers.push(row.order_number);
-      });
-      const results=Array.from(grouped.values()).sort((a,b)=>b.year-a.year||b.month-a.month||String(a.poNumber).localeCompare(String(b.poNumber)));
+      const results=(data.results||[]).map(row=>({
+        poNumber:row.po_number,
+        year:Number(row.year),
+        month:Number(row.month)-1,
+        count:Number(row.count||0),
+      }));
       setPoSearchResults(results);
       if(results.length){
         const latest=results[0];
