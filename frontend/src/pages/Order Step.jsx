@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import { apiDelete, apiGet, apiPatch, apiPost } from "../api";
 import { useAuth } from "../auth";
-import { Alert, Breadcrumb, Modal, PageHeader, SearchableSelect, fmt, formatDMY, money } from "../components/Common";
+import { Alert, Breadcrumb, Modal, PageHeader, SearchableSelect, fmt, formatDMY, formatTime, money } from "../components/Common";
 import { useFeedback } from "../feedback";
 import RFQComposeModal from "../components/RFQComposeModal";
 import { useOptions } from "../optionsContext";
@@ -1017,6 +1017,10 @@ function EditableCell({
         />
       </div>
     );
+  }
+
+  if (type === "date") {
+    return <DatePicker value={draft} disabled={saving} onChange={(nextValue) => { setDraft(nextValue); commit(nextValue); }} />;
   }
 
   if (type === "select") {
@@ -3639,7 +3643,7 @@ export default function Orders({ mode = "orders" }) {
             </button>
             {lastLoadedAt && (
               <span style={{ fontSize: 12, color: "#8B96A3", alignSelf: "center" }}>
-                อัปเดตล่าสุด {lastLoadedAt.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })}
+                อัปเดตล่าสุด {formatTime(lastLoadedAt)}
               </span>
             )}
 
