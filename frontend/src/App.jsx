@@ -79,7 +79,7 @@ const ICON_SPRITE = (
     <symbol id="ic-gauge" viewBox="0 0 24 24"><path d="M4.2 18.2a9 9 0 1 1 15.6 0"/><path d="M12 13l4.2-4.2"/><circle cx="12" cy="13" r="1.5"/><path d="M3.5 18.5h17"/></symbol>
     <symbol id="ic-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.6 2.6-2-2z"/></symbol>
     <symbol id="ic-qrcode" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM19 14h2v2h-2zM14 19h2v2h-2zM19 19h2v2h-2z"/></symbol>
-    <symbol id="ic-screw" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.1 2.8a3.2 3.2 0 014.5 0l1.6 1.6-4.5 4.5-1.6-1.6a3.2 3.2 0 010-4.5z"/><path d="M7.4 7.4l9.5 9.5"/><path d="M14.4 14.4l-2 2M16.4 16.4l-2 2M12.4 12.4l-2 2"/><path d="M16.9 16.9l4.3 4.3-3.2-.8-.8 3.2-4.3-4.3"/><path d="M5.7 4.1l2.2 2.2"/></g></symbol>
+    <symbol id="ic-screw" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 3.2 8.8 7.8 6.1 10.5 1.5 5.9 4.2 3.2Z"/><path d="m3.2 4.2 2.8 2.8"/><path d="m7.8 7.8 10.4 10.4"/><path d="m10.4 10.4-2.2 2.2M12.8 12.8l-2.2 2.2M15.2 15.2 13 17.4M17.6 17.6l-2.2 2.2"/><path d="m18.2 18.2 4.3 4.3-4.3-1.1 1.1-4.3-1.1 1.1Z"/></g></symbol>
     <symbol id="ic-fabric" viewBox="0 0 24 24"><ellipse cx="7" cy="12" rx="3.5" ry="7.5"/><path d="M7 4.5h9a3 3 0 013 3v9a3 3 0 01-3 3H7"/><ellipse cx="16" cy="12" rx="3" ry="7.5"/><ellipse cx="16" cy="12" rx="1" ry="3.5"/></symbol>
   </svg>
 );
@@ -162,9 +162,8 @@ function DesktopShell() {
         <div><strong>PartsFlow</strong><span>Spare Parts & Purchasing</span></div>
         <button className="icon-btn sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="ปิดเมนู">✕</button>
       </div>
-      <nav className="nav-list">{visibleGroups.map(([group,items])=><div className="nav-group" key={group}><div className="nav-group-label">{group}</div>{items.map(([to,label,icon])=><NavLink key={to} to={to} end={to==="/"} onClick={()=>setSidebarOpen(false)} className={({isActive})=>isActive?"nav-link active":"nav-link"}>{icon === "screw" ? <span className="nav-icon screw-nav-icon" aria-hidden="true" /> : <svg className="nav-icon"><use href={`#ic-${icon}`}/></svg>}<span>{label}</span></NavLink>)}</div>)}</nav>
-      <a href="https://www.flaticon.com/free-icon/screws_13884327" target="_blank" rel="noreferrer" style={{ display: "block", padding: "8px 16px", fontSize: "10px", color: "var(--text-muted, #8a929e)" }}>Screws icon by Nur syifa fauziah / Flaticon</a>
-      {/* Employee profile and logout are shown only in the top-right bar. */}
+      <nav className="nav-list">{visibleGroups.map(([group,items])=><div className="nav-group" key={group}><div className="nav-group-label">{group}</div>{items.map(([to,label,icon])=><NavLink key={to} to={to} end={to==="/"} onClick={()=>setSidebarOpen(false)} className={({isActive})=>isActive?"nav-link active":"nav-link"}><svg className="nav-icon"><use href={`#ic-${icon}`}/></svg><span>{label}</span></NavLink>)}</div>)}</nav>
+            {/* Employee profile and logout are shown only in the top-right bar. */}
     </aside>
     <main className="main-content">
       <header className="modernize-topbar">
