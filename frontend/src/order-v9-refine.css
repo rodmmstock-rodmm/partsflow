@@ -364,8 +364,15 @@
   }
 }
 
-/* Keep the PO search button label visually secondary to the input. */
+/* Center the PO search label within the compact button. */
 .order-po-search-v9 .btn{
-  font-size:9px !important;
+  min-width:76px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  font-size:12px;
   font-weight:500;
+  line-height:1.2;
+  white-space:nowrap;
 }
