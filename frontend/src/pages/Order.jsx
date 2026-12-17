@@ -221,6 +221,10 @@ export default function OrdersV2(){
   const [qInput,setQInput]=useState(deepLinkPart);
   const [q,setQ]=useState(deepLinkPart);
   const [focusAllMonths,setFocusAllMonths]=useState(Boolean(deepLinkPart));
+  const [poSearchInput,setPoSearchInput]=useState("");
+  const [poSearchResults,setPoSearchResults]=useState([]);
+  const [poSearchBusy,setPoSearchBusy]=useState(false);
+  const [poSearchError,setPoSearchError]=useState("");
   const [urgency,setUrgency]=useState("all");
   const [job,setJob]=useState("");
   const [status,setStatus]=useState("");
@@ -266,6 +270,39 @@ export default function OrdersV2(){
   }
   useEffect(()=>{setMonthlyActiveCounts(null);},[year]);
   useEffect(()=>{setSelected(new Set());load();},[tab,q,urgency,job,status,range.from,range.to,focusAllMonths]);
+
+  async function searchPoAcrossMonths(event){
+    event?.preventDefault?.();
+    const term=poSearchInput.trim();
+    if(!term){setPoSearchResults([]);setPoSearchError("");return;}
+    setPoSearchBusy(true);setPoSearchError("");setPoSearchResults([]);
+    try{
+      // The backend returns compact PO/month groups without the Order list's 500-row cap.
+      const params=new URLSearchParams({view:tab,q:term,summary_year:String(year),po_search:"1"});
+      const data=await apiGet(`/orders/?${params}`,{cache:false});
+      const results=(data.results||[]).map(row=>({
+        poNumber:row.po_number,
+        year:Number(row.year),
+        month:Number(row.month)-1,
+        count:Number(row.count||0),
+      }));
+      setPoSearchResults(results);
+      if(results.length){
+        const latest=results[0];
+        setYear(latest.year);setMonth(latest.month);
+        setQInput(latest.poNumber);setQ(latest.poNumber);
+      }else{
+        setPoSearchError(`ไม่พบ PO “${term}” ในปี ${year}`);
+      }
+    }catch(error){setPoSearchError(error.message||"ค้นหา PO ไม่สำเร็จ");}
+    finally{setPoSearchBusy(false);}
+  }
+  function selectPoSearchResult(result){
+    setYear(result.year);setMonth(result.month);
+    setQInput(result.poNumber);setQ(result.poNumber);
+    setPoSearchInput(result.poNumber);setPoSearchResults([]);
+    setPoSearchError("");
+  }
 
   function toggle(id,checked){setSelected(cur=>{const next=new Set(cur);checked?next.add(id):next.delete(id);return next;});}
   function toggleAll(tableRows,checked){setSelected(cur=>{const next=new Set(cur);tableRows.forEach(r=>checked?next.add(r.id):next.delete(r.id));return next;});}
@@ -462,7 +499,20 @@ export default function OrdersV2(){
 
     <div className="order-nav-v9">
       <div className="order-status-tabs-v9">{ORDER_TABS.filter(([key])=>(key!=="updates"||auth.can("can_view_order_updates"))&&(key!=="deleted"||auth.can("can_view_deleted_orders"))).map(([key,label])=><button key={key} className={tab===key?"active":""} onClick={()=>{setTab(key);setQInput("");setQ("");setSelected(new Set());}}>{label}</button>)}</div>
-      <div className="order-month-head-v9"><button onClick={()=>setYear(y=>y-1)}>‹</button><b>{year}</b><button onClick={()=>setYear(y=>y+1)}>›</button><span>เลือกเดือนเพื่อโหลดข้อมูล</span></div>
+      <div className="order-month-head-v9">
+        <div className="order-month-year-v9"><button onClick={()=>setYear(y=>y-1)}>‹</button><b>{year}</b><button onClick={()=>setYear(y=>y+1)}>›</button><span>เลือกเดือนเพื่อโหลดข้อมูล</span></div>
+        <form className="order-po-search-v9" onSubmit={searchPoAcrossMonths}>
+          <input aria-label="ค้นหา PO ทุกเดือน" value={poSearchInput} onChange={e=>{setPoSearchInput(e.target.value);setPoSearchError("");}} placeholder="ค้นหาเลข PO ทุกเดือน..." />
+          <button className="btn primary" type="submit" disabled={poSearchBusy}>{poSearchBusy?"ค้นหา...":"ค้นหา PO"}</button>
+          {poSearchResults.length>0&&<div className="order-po-results-v9">
+            <div className="order-po-results-title">พบ PO {poSearchResults.length} ช่วงเดือน · เลือกเพื่อไปยังเดือน/ปี</div>
+            {poSearchResults.map((result,index)=><button type="button" key={`${result.poNumber}-${result.year}-${result.month}`} className={index===0?"active":""} onClick={()=>selectPoSearchResult(result)}>
+              <b>{result.poNumber}</b><span>{MONTHS_TH[result.month]} {result.year}</span><small>{result.count} รายการ Order</small>
+            </button>)}
+          </div>}
+          {poSearchError&&<div className="order-po-search-error-v9">{poSearchError}</div>}
+        </form>
+      </div>
       <div className="order-month-tabs-v9">{MONTHS_TH.map((label,i)=><button key={label} className={month===i?"active":""} onClick={()=>setMonth(i)}><span>{label}{Array.isArray(monthlyActiveCounts) && monthlyActiveCounts[i] ? ` ${fmt(monthlyActiveCounts[i])}` : ""}</span>{year===now.getFullYear()&&i===now.getMonth()&&<small>ปัจจุบัน</small>}</button>)}</div>
     </div>
 

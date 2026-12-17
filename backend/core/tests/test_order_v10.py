@@ -145,3 +145,63 @@ class OrderV10Tests(TestCase):
         self.assertEqual(order.wait_confirm_remark, remark)
         self.assertEqual(order.remark, "หมายเหตุเดิมของ Order")
         self.assertEqual(response.data["wait_confirm_remark"], remark)
+
+    def test_po_search_groups_matches_across_months_and_years(self):
+        self.make_order(
+            order_date=date(2025, 12, 5),
+            po_number="PO-GLOBAL-2025",
+        )
+        self.make_order(
+            order_date=date(2026, 1, 8),
+            po_number="PO-GLOBAL-2025",
+        )
+        self.make_order(
+            order_date=date(2026, 2, 18),
+            po_number="PO-GLOBAL-2025",
+        )
+
+        response = self.client.get(
+            "/api/orders/",
+            {
+                "view": "normal",
+                "q": "PO-GLOBAL-2025",
+                "summary_year": "2026",
+                "po_search": "1",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.data["results"],
+            [
+                {
+                    "po_number": "PO-GLOBAL-2025",
+                    "year": 2026,
+                    "month": 2,
+                    "count": 1,
+                },
+                {
+                    "po_number": "PO-GLOBAL-2025",
+                    "year": 2026,
+                    "month": 1,
+                    "count": 1,
+                },
+            ],
+        )
+
+    def test_po_search_is_not_limited_by_order_list_500_row_cap(self):
+        for index in range(501):
+            self.make_order(
+                order_date=date(2026, 2, 1),
+                po_number="PO-GLOBAL-MANY",
+                remark=f"row-{index}",
+            )
+
+        response = self.client.get(
+            "/api/orders/",
+            {"view": "normal", "q": "PO-GLOBAL-MANY", "summary_year": "2026", "po_search": "1"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data["results"]), 1)
+        self.assertEqual(response.data["results"][0]["count"], 501)
