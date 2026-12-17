@@ -37,8 +37,8 @@ const ORDER_FIELDS = [
     wide: true,
   },
   { key: "maker", label: "MAKER", value: (d) => d.maker },
-  { key: "amount", label: "AMOUNT คงเหลือ", value: (d) => d.remaining_purchase_quantity ?? d.amount },
-  { key: "amount", label: "จำนวนสั่งเดิม", value: (d) => d.amount },
+  { key: null, label: "AMOUNT คงเหลือ", value: (d) => d.remaining_purchase_quantity ?? d.amount },
+  { key: null, label: "จำนวนสั่งเดิม", value: (d) => d.amount },
   { key: "received_purchase_quantity", label: "รับแล้วสะสม", value: (d) => d.received_purchase_quantity ?? 0 },
   { key: "unit", label: "UNIT", value: (d) => d.unit },
   {
