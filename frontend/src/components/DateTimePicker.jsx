@@ -27,6 +27,7 @@ export default function DateTimePicker({ value = "", onChange, disabled = false,
       <DatePicker
         value={date}
         disabled={disabled}
+        required={required}
         onChange={(nextDate) => update(nextDate, time)}
         placeholder="วว/ดด/ปปปป"
       />
