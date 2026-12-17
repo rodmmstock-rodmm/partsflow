@@ -15,7 +15,7 @@ from rest_framework.response import Response
 
 from .audit_utils import audit
 from .auth_api import permissions_for, require_permission
-from .safety_stock_state import sync_part_safety_stock_transition, sync_tooling_safety_stock_transition
+from .safety_stock_state import clear_safety_stock_timestamp_for_order, sync_part_safety_stock_transition, sync_tooling_safety_stock_transition
 from .models import (
     AuditLog,
     Employee,
@@ -726,10 +726,7 @@ def create_orders_batch(request):
                     order.stock_unit_text = stock_unit
                     order.stock_unit_conversion = conversion
                 order.save()
-                if is_tooling:
-                    ToolingItem.objects.filter(pk=tooling.pk).update(safety_stock_since=None)
-                else:
-                    Part.objects.filter(pk=part_for_order.pk).update(safety_stock_since=None)
+                clear_safety_stock_timestamp_for_order(order)
                 created_ids.append(order.id)
                 audit(
                     actor,
@@ -777,6 +774,7 @@ def orders(request):
                     allow_order_date=bool(permissions_for(actor).get("can_edit_order_date")),
                 )
                 order.save()
+                clear_safety_stock_timestamp_for_order(order)
                 audit(actor, "CREATE", "OrderRecord", order.id, order_json(order_queryset().get(pk=order.pk)))
             return Response(order_json(order_queryset().get(pk=order.pk)), status=201)
         except (ValueError, IntegrityError) as exc:
@@ -2311,6 +2309,7 @@ def create_project_order(request, pk, step_pk=None):
                 allow_order_date=bool(permissions_for(actor).get("can_edit_order_date")),
             )
             order.save()
+            clear_safety_stock_timestamp_for_order(order)
 
             audit(
                 actor,
@@ -2610,6 +2609,7 @@ def import_project_step(request, pk, step_pk=None):
                                 apply_purchase_info(order, purchase)
 
                         order.save()
+                        clear_safety_stock_timestamp_for_order(order)
                         created.append(order)
 
                 except Exception as exc:
@@ -2821,6 +2821,7 @@ def import_orders_excel(request):
                             apply_purchase_info(order, purchase)
 
                         order.save()
+                        clear_safety_stock_timestamp_for_order(order)
 
                         if existing:
                             replaced += 1
@@ -3129,6 +3130,7 @@ def convert_quotation_to_orders(request, pk):
                 # The quotation Step group is the traceable purchasing group.
                 order.group_order = source.group_order
                 order.save()
+                clear_safety_stock_timestamp_for_order(order)
                 OrderRFQItem.objects.create(
                     rfq=rfq,
                     order=order,
