@@ -1,4 +1,5 @@
 import re
+import uuid
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 
@@ -206,8 +207,8 @@ def sync_system_fields(order, validate=True):
         order.edit_data_status = ""
 
 
-def order_json(order):
-    return {
+def order_json(order, include_receipts=False):
+    data = {
         "id": str(order.id),
         "order_number": order.order_number,
         "date": order.order_date.isoformat(),
@@ -336,6 +337,31 @@ def order_json(order):
         "created_at": timezone.localtime(order.created_at).isoformat(),
         "updated_at": timezone.localtime(order.updated_at).isoformat(),
     }
+    if include_receipts:
+        receipts = list(
+            order.receipts.select_related("recorded_by_employee").order_by("created_at")
+        )
+        data["receipt_history"] = [
+            {
+                "receipt_key": receipt.receipt_key,
+                "purchase_quantity": int(receipt.purchase_quantity or 0),
+                "stock_quantity": float(receipt.stock_quantity or 0),
+                "received_at": (
+                    timezone.localtime(receipt.created_at).isoformat()
+                    if receipt.created_at else ""
+                ),
+                "recorded_by": (
+                    receipt.recorded_by_employee.name
+                    if receipt.recorded_by_employee else ""
+                ),
+            }
+            for receipt in receipts
+        ]
+        data["first_received_at"] = (
+            data["receipt_history"][0]["received_at"]
+            if data["receipt_history"] else ""
+        )
+    return data
 
 
 def apply_order_info(order, data, *, creating=False, allow_order_date=False):
@@ -1221,6 +1247,8 @@ def receive_order(request, pk):
             receipt_key = str(request.data.get("receipt_key") or "").strip()
             if receipt_key and OrderReceipt.objects.filter(order=order, receipt_key=receipt_key).exists():
                 return Response(order_json(order_queryset().get(pk=pk)))
+            if not receipt_key:
+                receipt_key = uuid.uuid4().hex
             if order.received_at or order.lifecycle_status == OrderRecord.LIFECYCLE_COMPLETED:
                 raise ValueError("รายการนี้รับของครบแล้ว")
 
@@ -1228,6 +1256,7 @@ def receive_order(request, pk):
             tooling_stock_before = tooling_stock_after = None
             tx = None
             purchase_received = 0
+            receipt_stock_quantity = Decimal("0")
 
             if order.part_id:
                 part = Part.objects.select_for_update().get(pk=order.part_id)
@@ -1254,6 +1283,7 @@ def receive_order(request, pk):
                 if not conversion.is_finite() or conversion <= 0 or conversion > Decimal("9999999999.99"):
                     raise ValueError("อัตราแปลงหน่วยไม่ถูกต้อง")
                 stock_quantity = Decimal(purchase_received) * conversion
+                receipt_stock_quantity = stock_quantity
                 target.quantity = Decimal(str(target.quantity or 0)) + stock_quantity
                 target.save(update_fields=["quantity", "updated_at"])
                 stock_after = stock_before + stock_quantity
@@ -1279,12 +1309,6 @@ def receive_order(request, pk):
                 order.received_purchase_quantity = int(order.received_purchase_quantity or 0) + purchase_received
                 order.stock_received = True
                 order.stock_transaction = tx
-                if receipt_key:
-                    OrderReceipt.objects.create(
-                        order=order, receipt_key=receipt_key,
-                        purchase_quantity=purchase_received,
-                        stock_quantity=stock_quantity, recorded_by_employee=actor,
-                    )
                 if order.received_purchase_quantity >= order.amount:
                     now = timezone.now()
                     order.received_at = now
@@ -1313,17 +1337,29 @@ def receive_order(request, pk):
                 tooling.save(update_fields=["quantity", "updated_at"])
                 tooling_stock_after = tooling.quantity
                 order.stock_received = True
+                order.received_purchase_quantity = int(order.amount or 0)
+                purchase_received = int(order.amount or 0)
                 now = timezone.now()
                 order.received_at = now
                 order.completed_at = now
                 order.completed_by_employee = actor
                 order.lifecycle_status = OrderRecord.LIFECYCLE_COMPLETED
             else:
+                purchase_received = int(order.amount or 0)
+                order.received_purchase_quantity = purchase_received
                 now = timezone.now()
                 order.received_at = now
                 order.completed_at = now
                 order.completed_by_employee = actor
                 order.lifecycle_status = OrderRecord.LIFECYCLE_COMPLETED
+
+            OrderReceipt.objects.create(
+                order=order,
+                receipt_key=receipt_key,
+                purchase_quantity=purchase_received or int(order.amount or 0),
+                stock_quantity=receipt_stock_quantity,
+                recorded_by_employee=actor,
+            )
 
             if order.lifecycle_status == OrderRecord.LIFECYCLE_COMPLETED:
                 order.completion_note = str(request.data.get("completion_note") or "").strip()
