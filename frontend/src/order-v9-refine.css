@@ -363,3 +363,9 @@
     padding:6px 10px;
   }
 }
+
+/* Use a smaller label on the compact PO search button. */
+.order-po-search-v9 .btn{
+  font-size:10px !important;
+  font-weight:600;
+}
