@@ -487,7 +487,6 @@ export function OrderInfoModal({
               value={form.unit}
               disabled={!!form.part_id || !!form.tooling_item_id}
               onChange={(e) => set("unit", e.target.value)}
-              required
             >
               <option value="">-</option>
               {(options.units || []).map((x) => (
