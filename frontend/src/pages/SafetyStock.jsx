@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
 import { apiGet } from "../api";
 import { useAuth } from "../auth";
-import { Alert, PageHeader, fmt, stockDisplay } from "../components/Common";
+import { Alert, PageHeader, fmt, formatDMY, stockDisplay } from "../components/Common";
 import SafetyOrderModal from "../components/SafetyOrderModal";
 
 export default function SafetyStock(){
@@ -14,7 +14,7 @@ export default function SafetyStock(){
   const selectedRows=useMemo(()=>rows.filter(x=>selected.has(`PART:${x.id}`)).map(x=>({...x,item_type:"PART"})).concat(toolingRows.filter(x=>selected.has(`TOOLING:${x.id}`)).map(x=>({...x,item_type:"TOOLING",order_qty:x.order_quantity ?? 0}))),[rows,toolingRows,selected]);
   const shownTooling=useMemo(()=>toolingRows.filter(x=>!q||`${x.name} ${x.detail} ${x.location || ""} ${x.maker}`.toLowerCase().includes(q.toLowerCase())),[toolingRows,q]);
   const allVisibleSelected=[...shown.map(x=>`PART:${x.id}`),...shownTooling.map(x=>`TOOLING:${x.id}`)].length>0&&[...shown.map(x=>`PART:${x.id}`),...shownTooling.map(x=>`TOOLING:${x.id}`)].every(key=>selected.has(key));
-  const startedAt=value=>value?new Date(value).toLocaleString("th-TH",{dateStyle:"short",timeStyle:"short"}):"ไม่พบประวัติวันที่เริ่มต้น";
+  const startedAt=value=>value?formatDMY(value,true):"ไม่พบประวัติวันที่เริ่มต้น";
   function toggle(key){setSelected(s=>{const n=new Set(s);n.has(key)?n.delete(key):n.add(key);return n})}
   function toggleAll(){setSelected(s=>{const visible=[...shown.map(x=>`PART:${x.id}`),...toolingRows.filter(x=>!q||`${x.name} ${x.detail} ${x.location || ""} ${x.maker}`.toLowerCase().includes(q.toLowerCase())).map(x=>`TOOLING:${x.id}`)];const allSelected=visible.length>0&&visible.every(id=>s.has(id));const n=new Set(s);visible.forEach(id=>allSelected?n.delete(id):n.add(id));return n})}
   function exportExcel(){const data=selectedRows.filter(x=>x.item_type==="PART");if(!data.length){setError("กรุณาเลือกรายการที่ต้องการ Export อย่างน้อย 1 รายการ");return}const out=data.map(x=>({"เครื่องจักรล่าสุดที่เบิก":x.last_machine||"","Part ID":x.sku,"Part Name":x.name,"Part Detail":x.description||"","Maker":x.maker_name||"","จำนวนที่ต้องสั่ง":x.order_qty,"Unit":x.unit_code||""}));const ws=XLSX.utils.json_to_sheet(out);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Safety Stock");const d=new Date();const p=n=>String(n).padStart(2,"0");XLSX.writeFile(wb,`safety_stock_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}.xlsx`)}
