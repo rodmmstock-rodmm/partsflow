@@ -364,8 +364,8 @@
   }
 }
 
-/* Use a smaller label on the compact PO search button. */
+/* Keep the PO search button label visually secondary to the input. */
 .order-po-search-v9 .btn{
-  font-size:10px !important;
-  font-weight:600;
+  font-size:9px !important;
+  font-weight:500;
 }
