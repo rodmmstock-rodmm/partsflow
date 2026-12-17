@@ -880,6 +880,8 @@ def orders(request):
         # Return compact PO/month groups directly from the database. Unlike the
         # regular Order list, this search must not be capped at the first 500 rows.
         date_field = "deleted_at" if view == "deleted" else "order_date"
+        # PO search spans every month within the year currently selected in the UI.
+        qs = qs.filter(**{f"{date_field}__year": summary_year})
         grouped = (
             qs.exclude(po_number__isnull=True)
             .exclude(po_number="")
