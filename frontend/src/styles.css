@@ -1030,8 +1030,6 @@ html body input[type="radio"]:focus-visible{outline:2px solid var(--brand, #3978
 .kpi-grid.safety-stock-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}
 @media (max-width: 767px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse){.kpi-grid.safety-stock-kpis{grid-template-columns:minmax(0,1fr);}}
 
-/* Keep the Flaticon screw glyph in sync with the navigation icon color. */
-.screw-nav-icon{display:block;flex-shrink:0;background-color:currentColor;-webkit-mask-image:url("https://cdn-icons-png.flaticon.com/512/13884/13884327.png");mask-image:url("https://cdn-icons-png.flaticon.com/512/13884/13884327.png");-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;-webkit-mask-size:contain;mask-size:contain}
 
 /* Machine Spare Sets: independent collapse controls and part thumbnails. */
 .spare-set-expand{align-self:center;min-height:30px}
