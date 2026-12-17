@@ -15,6 +15,7 @@ from rest_framework.response import Response
 
 from .audit_utils import audit
 from .auth_api import permissions_for, require_permission
+from .safety_stock_state import sync_part_safety_stock_transition, sync_tooling_safety_stock_transition
 from .models import (
     AuditLog,
     Employee,
@@ -725,6 +726,10 @@ def create_orders_batch(request):
                     order.stock_unit_text = stock_unit
                     order.stock_unit_conversion = conversion
                 order.save()
+                if is_tooling:
+                    ToolingItem.objects.filter(pk=tooling.pk).update(safety_stock_since=None)
+                else:
+                    Part.objects.filter(pk=part_for_order.pk).update(safety_stock_since=None)
                 created_ids.append(order.id)
                 audit(
                     actor,
@@ -1328,6 +1333,15 @@ def receive_order(request, pk):
                 order.wait_confirm = False
             sync_system_fields(order, validate=False)
             order.save()
+            if order.lifecycle_status == OrderRecord.LIFECYCLE_COMPLETED:
+                if order.legacy_source == "TOOLING_SAFETY_STOCK" and order.legacy_id:
+                    tooling = ToolingItem.objects.filter(pk=order.legacy_id).first()
+                    if tooling:
+                        sync_tooling_safety_stock_transition(tooling, tooling.quantity, tooling.quantity, tooling.min_quantity, tooling.min_quantity, force_entry=True)
+                elif order.part_id and stock_after is not None:
+                    part = Part.objects.filter(pk=order.part_id).first()
+                    if part:
+                        sync_part_safety_stock_transition(part, stock_after, stock_after, force_entry=True)
             audit(actor, "RECEIVE_ORDER", "OrderRecord", order.id, {
                 "order_number": order.order_number,
                 "received_at": order.received_at.isoformat() if order.received_at else None,
@@ -1505,6 +1519,22 @@ def cancel_order(request, pk):
                 sync_system_fields(order, validate=False)
 
             order.save()
+            if order.legacy_source == "TOOLING_SAFETY_STOCK" and order.legacy_id:
+                tooling = ToolingItem.objects.filter(pk=order.legacy_id).first()
+                if tooling:
+                    if target:
+                        sync_tooling_safety_stock_transition(tooling, tooling.quantity, tooling.quantity, tooling.min_quantity, tooling.min_quantity, force_entry=True)
+                    else:
+                        ToolingItem.objects.filter(pk=tooling.pk).update(safety_stock_since=None)
+            elif order.part_id:
+                part = Part.objects.filter(pk=order.part_id).first()
+                if part:
+                    if target:
+                        from django.db.models import Sum
+                        current_stock = part.inventory.aggregate(total=Sum("quantity"))["total"] or 0
+                        sync_part_safety_stock_transition(part, current_stock, current_stock, force_entry=True)
+                    else:
+                        Part.objects.filter(pk=part.pk).update(safety_stock_since=None)
 
             audit(
                 actor,
