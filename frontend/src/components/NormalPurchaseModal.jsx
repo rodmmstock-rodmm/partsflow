@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { apiDelete, apiGet, apiPatch, apiPost } from "../api";
-import { Alert, Modal, SearchableSelect, money } from "./Common";
+import { Alert, Modal, SearchableSelect, formatDMY, money } from "./Common";
 import { useFeedback } from "../feedback";
 import DatePicker from "./DatePicker";
 
@@ -19,17 +19,7 @@ function vendorLabel(item) {
 }
 
 function formatAddedAt(value) {
-  if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString("th-TH", {
-    timeZone: "Asia/Bangkok",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatDMY(value, true);
 }
 
 export default function NormalPurchaseModal({ order, options, onClose, onChanged }) {
