@@ -221,6 +221,10 @@ export default function OrdersV2(){
   const [qInput,setQInput]=useState(deepLinkPart);
   const [q,setQ]=useState(deepLinkPart);
   const [focusAllMonths,setFocusAllMonths]=useState(Boolean(deepLinkPart));
+  const [poSearchInput,setPoSearchInput]=useState("");
+  const [poSearchResults,setPoSearchResults]=useState([]);
+  const [poSearchBusy,setPoSearchBusy]=useState(false);
+  const [poSearchError,setPoSearchError]=useState("");
   const [urgency,setUrgency]=useState("all");
   const [job,setJob]=useState("");
   const [status,setStatus]=useState("");
@@ -266,6 +270,46 @@ export default function OrdersV2(){
   }
   useEffect(()=>{setMonthlyActiveCounts(null);},[year]);
   useEffect(()=>{setSelected(new Set());load();},[tab,q,urgency,job,status,range.from,range.to,focusAllMonths]);
+
+  async function searchPoAcrossMonths(event){
+    event?.preventDefault?.();
+    const term=poSearchInput.trim();
+    if(!term){setPoSearchResults([]);setPoSearchError("");return;}
+    setPoSearchBusy(true);setPoSearchError("");setPoSearchResults([]);
+    try{
+      // No date range is sent: the existing server-side Order search spans all months.
+      const params=new URLSearchParams({view:tab,q:term,summary_year:String(year)});
+      const data=await apiGet(`/orders/?${params}`,{cache:false});
+      const needle=term.toLocaleLowerCase();
+      const matches=(data.results||[]).filter(row=>String(row.po_number||"").toLocaleLowerCase().includes(needle));
+      const grouped=new Map();
+      matches.forEach(row=>{
+        const date=String(row.date||"");
+        const match=date.match(/^(\\d{4})-(\\d{2})-/);
+        if(!match)return;
+        const key=`${row.po_number}|${match[1]}-${match[2]}`;
+        if(!grouped.has(key))grouped.set(key,{poNumber:row.po_number,year:Number(match[1]),month:Number(match[2])-1,count:0,orderNumbers:[]});
+        const group=grouped.get(key);group.count+=1;
+        if(row.order_number&&!group.orderNumbers.includes(row.order_number))group.orderNumbers.push(row.order_number);
+      });
+      const results=Array.from(grouped.values()).sort((a,b)=>b.year-a.year||b.month-a.month||String(a.poNumber).localeCompare(String(b.poNumber)));
+      setPoSearchResults(results);
+      if(results.length){
+        const latest=results[0];
+        setYear(latest.year);setMonth(latest.month);
+        setQInput(latest.poNumber);setQ(latest.poNumber);
+      }else{
+        setPoSearchError(`ไม่พบ PO “${term}” ในทุกเดือนของแท็บนี้`);
+      }
+    }catch(error){setPoSearchError(error.message||"ค้นหา PO ไม่สำเร็จ");}
+    finally{setPoSearchBusy(false);}
+  }
+  function selectPoSearchResult(result){
+    setYear(result.year);setMonth(result.month);
+    setQInput(result.poNumber);setQ(result.poNumber);
+    setPoSearchInput(result.poNumber);setPoSearchResults([]);
+    setPoSearchError("");
+  }
 
   function toggle(id,checked){setSelected(cur=>{const next=new Set(cur);checked?next.add(id):next.delete(id);return next;});}
   function toggleAll(tableRows,checked){setSelected(cur=>{const next=new Set(cur);tableRows.forEach(r=>checked?next.add(r.id):next.delete(r.id));return next;});}
@@ -462,7 +506,20 @@ export default function OrdersV2(){
 
     <div className="order-nav-v9">
       <div className="order-status-tabs-v9">{ORDER_TABS.filter(([key])=>(key!=="updates"||auth.can("can_view_order_updates"))&&(key!=="deleted"||auth.can("can_view_deleted_orders"))).map(([key,label])=><button key={key} className={tab===key?"active":""} onClick={()=>{setTab(key);setQInput("");setQ("");setSelected(new Set());}}>{label}</button>)}</div>
-      <div className="order-month-head-v9"><button onClick={()=>setYear(y=>y-1)}>‹</button><b>{year}</b><button onClick={()=>setYear(y=>y+1)}>›</button><span>เลือกเดือนเพื่อโหลดข้อมูล</span></div>
+      <div className="order-month-head-v9">
+        <div className="order-month-year-v9"><button onClick={()=>setYear(y=>y-1)}>‹</button><b>{year}</b><button onClick={()=>setYear(y=>y+1)}>›</button><span>เลือกเดือนเพื่อโหลดข้อมูล</span></div>
+        <form className="order-po-search-v9" onSubmit={searchPoAcrossMonths}>
+          <input aria-label="ค้นหา PO ทุกเดือน" value={poSearchInput} onChange={e=>{setPoSearchInput(e.target.value);setPoSearchError("");}} placeholder="ค้นหาเลข PO ทุกเดือน..." />
+          <button className="btn primary" type="submit" disabled={poSearchBusy}>{poSearchBusy?"ค้นหา...":"ค้นหา PO"}</button>
+          {poSearchResults.length>0&&<div className="order-po-results-v9">
+            <div className="order-po-results-title">พบ PO {poSearchResults.length} ช่วงเดือน · เลือกเพื่อไปยังเดือน/ปี</div>
+            {poSearchResults.map((result,index)=><button type="button" key={`${result.poNumber}-${result.year}-${result.month}`} className={index===0?"active":""} onClick={()=>selectPoSearchResult(result)}>
+              <b>{result.poNumber}</b><span>{MONTHS_TH[result.month]} {result.year}</span><small>{result.count} รายการ Order</small>
+            </button>)}
+          </div>}
+          {poSearchError&&<div className="order-po-search-error-v9">{poSearchError}</div>}
+        </form>
+      </div>
       <div className="order-month-tabs-v9">{MONTHS_TH.map((label,i)=><button key={label} className={month===i?"active":""} onClick={()=>setMonth(i)}><span>{label}{Array.isArray(monthlyActiveCounts) && monthlyActiveCounts[i] ? ` ${fmt(monthlyActiveCounts[i])}` : ""}</span>{year===now.getFullYear()&&i===now.getMonth()&&<small>ปัจจุบัน</small>}</button>)}</div>
     </div>
 
