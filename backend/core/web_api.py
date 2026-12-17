@@ -563,6 +563,9 @@ def create_part(actor, data):
         part = Part(legacy_source="WEB")
         apply_part_fields(part, data)
         part.legacy_id = part.sku
+        if part.min_stock > 0 and not str(part.sku or "").upper().startswith(("M", "N")):
+            from django.utils import timezone
+            part.safety_stock_since = timezone.now()
         part.save()
         Inventory.objects.create(
             part=part,
@@ -635,8 +638,13 @@ def part_detail(request, pk):
         return Response({"ok": True})
     before = part_json(base_parts().get(pk=pk))
     try:
+        old_minimum = part.min_stock
+        current_stock = part.inventory.aggregate(total=Sum("quantity"))["total"] or 0
         apply_part_fields(part, request.data)
         part.save()
+        if old_minimum != part.min_stock:
+            from .safety_stock_state import sync_part_safety_stock_transition
+            sync_part_safety_stock_transition(part, current_stock if current_stock >= old_minimum else old_minimum, current_stock)
         # Keep the first inventory location aligned only when there is exactly one inventory row.
         inv = list(Inventory.objects.filter(part=part).order_by("pk"))
         if len(inv) == 1 and inv[0].location_id != part.location_id:
