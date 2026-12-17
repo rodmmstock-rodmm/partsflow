@@ -1271,8 +1271,6 @@ def receive_order(request, pk):
                         or purchase_received_decimal != purchase_received_decimal.to_integral_value()):
                     raise ValueError("จำนวนรับต้องเป็นจำนวนเต็ม")
                 purchase_received = int(purchase_received_decimal)
-                if purchase_received < remaining and not receipt_key:
-                    raise ValueError("การรับของบางส่วนต้องมี Receipt Key เพื่อป้องกันการบันทึกซ้ำ")
                 if purchase_received <= 0:
                     raise ValueError("จำนวนรับต้องมากกว่า 0")
                 if purchase_received > remaining:
