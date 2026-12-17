@@ -292,7 +292,7 @@ export default function OrdersV2(){
         setYear(latest.year);setMonth(latest.month);
         setQInput(latest.poNumber);setQ(latest.poNumber);
       }else{
-        setPoSearchError(`ไม่พบ PO “${term}” ในทุกเดือนของแท็บนี้`);
+        setPoSearchError(`ไม่พบ PO “${term}” ในปี ${year}`);
       }
     }catch(error){setPoSearchError(error.message||"ค้นหา PO ไม่สำเร็จ");}
     finally{setPoSearchBusy(false);}
