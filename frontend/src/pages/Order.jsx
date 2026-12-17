@@ -285,7 +285,7 @@ export default function OrdersV2(){
       const grouped=new Map();
       matches.forEach(row=>{
         const date=String(row.date||"");
-        const match=date.match(/^(\\d{4})-(\\d{2})-/);
+        const match=date.match(/^(\d{4})-(\d{2})-/);
         if(!match)return;
         const key=`${row.po_number}|${match[1]}-${match[2]}`;
         if(!grouped.has(key))grouped.set(key,{poNumber:row.po_number,year:Number(match[1]),month:Number(match[2])-1,count:0,orderNumbers:[]});
