@@ -1,7 +1,6 @@
 """Seed disposable Order RFQ fixtures for isolated browser E2E tests only."""
 import os
 import sys
-from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -12,6 +11,7 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
 import django  # noqa: E402
 django.setup()
 
+from django.utils import timezone  # noqa: E402
 from core.models import Employee, Machine, OrderRecord, RoleAccess, Supplier, SupplierContact, SupplierRFQMessage  # noqa: E402
 
 role, _ = RoleAccess.objects.update_or_create(
@@ -82,7 +82,7 @@ for number, part_name, sku in [
     OrderRecord.objects.update_or_create(
         order_number=number,
         defaults={
-            "order_date": date.today(),
+            "order_date": timezone.localdate(),
             "factory": "MM-4",
             "procurement_phase": OrderRecord.PROCUREMENT_PURCHASE,
             "machine": machine,
