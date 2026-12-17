@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { apiDelete, apiGet, apiPatch, apiPost } from "../api";
 import { useAuth } from "../auth";
 import { Alert, Modal, PageHeader, formatDMY } from "../components/Common";
+import DateTimePicker from "../components/DateTimePicker";
 
 const blankKey = { vehicle_number: "", label: "", phase: "", remark: "", manager_employee_ids: [] };
 
@@ -298,8 +299,8 @@ export default function ToolingKeys() {
       {editLoan && <Modal title={`แก้ไขประวัติ · รถหมายเลข ${editLoan.vehicle_number}`} onClose={() => setEditLoan(null)}>
         <form onSubmit={saveHistory}>
           <label className="field"><span>ผู้ยืม *</span><select required value={editLoan.borrower_employee_id} onChange={(e) => setEditLoan({ ...editLoan, borrower_employee_id: e.target.value })}><option value="">เลือกพนักงาน</option>{employees.map((employee) => <option key={employee.id} value={employee.id}>{employee.name}</option>)}</select></label>
-          <label className="field"><span>วันเวลาที่ยืม</span><input type="datetime-local" required value={editLoan.borrowed_at} onChange={(e) => setEditLoan({ ...editLoan, borrowed_at: e.target.value })} /></label>
-          <label className="field"><span>วันเวลาที่คืน (เว้นว่างหากยังไม่คืน)</span><input type="datetime-local" value={editLoan.returned_at} onChange={(e) => setEditLoan({ ...editLoan, returned_at: e.target.value })} /></label>
+          <label className="field"><span>วันเวลาที่ยืม</span><DateTimePicker required value={editLoan.borrowed_at} onChange={(value) => setEditLoan({ ...editLoan, borrowed_at: value })} /></label>
+          <label className="field"><span>วันเวลาที่คืน (เว้นว่างหากยังไม่คืน)</span><DateTimePicker value={editLoan.returned_at} onChange={(value) => setEditLoan({ ...editLoan, returned_at: value })} /></label>
           <label className="field"><span>ผู้คืน</span><select value={editLoan.returned_by_employee_id || ""} disabled={!editLoan.returned_at} onChange={(e) => setEditLoan({ ...editLoan, returned_by_employee_id: e.target.value })}><option value="">เลือกพนักงานผู้คืน</option>{employees.map((employee) => <option key={employee.id} value={employee.id}>{employee.name}</option>)}</select><small className="field-help">เลือกจากรายชื่อพนักงานที่ลงทะเบียนไว้</small></label>
           <label className="field"><span>หมายเหตุการยืม</span><textarea value={editLoan.borrow_remark} onChange={(e) => setEditLoan({ ...editLoan, borrow_remark: e.target.value })} /></label>
           <label className="field"><span>หมายเหตุการคืน</span><textarea value={editLoan.return_remark} onChange={(e) => setEditLoan({ ...editLoan, return_remark: e.target.value })} /></label>
