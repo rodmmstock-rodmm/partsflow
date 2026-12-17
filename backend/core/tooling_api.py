@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import CharField, Exists, F, OuterRef, Value
 from django.db.models.functions import Cast, Replace
+from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
@@ -14,6 +15,7 @@ from .auth_api import require_permission
 from .audit_utils import audit
 from .drive_image_backup import backup_web_upload
 from .models import Employee, OrderRecord, ToolingItem, ToolingTransaction
+from .safety_stock_state import sync_tooling_safety_stock_transition
 from .image_optimizer import optimize_part_image
 from .supabase_storage import (
     SupabaseStorageConfigError,
@@ -57,7 +59,7 @@ def item_json(item):
         "id": str(item.id), "name": item.name,
         "equipment_number": item.equipment_number, "detail": item.detail,
         "location": item.location, "maker": item.maker, "quantity": item.quantity,
-        "min_quantity": item.min_quantity, "order_quantity": item.order_quantity, "unit": item.unit,
+        "min_quantity": item.min_quantity, "safety_stock_since": item.safety_stock_since.isoformat() if item.safety_stock_since else None, "order_quantity": item.order_quantity, "unit": item.unit,
         "active": item.active, "low_stock": item.quantity < item.min_quantity,
         "image_url": public_image_url(item.image_path, provider=(getattr(item, "image_storage", "supabase") or "supabase")) if item.image_path else "",
     }
@@ -139,6 +141,7 @@ def items(request):
                 maker=str(request.data.get("maker") or "").strip(), quantity=quantity,
                 min_quantity=minimum, order_quantity=order_quantity,
                 unit=str(request.data.get("unit") or "").strip(),
+                safety_stock_since=timezone.now() if minimum > 0 and quantity < minimum else None,
             )
     except IntegrityError:
         return Response({"detail": "หมายเลขอุปกรณ์นี้มีอยู่แล้ว กรุณาใช้หมายเลขอื่น"}, status=409)
@@ -162,6 +165,8 @@ def item_detail(request, pk):
         item.save(update_fields=["active", "updated_at"])
         audit(actor, "DEACTIVATE", "ToolingItem", item.id, {"name": item.name})
         return Response({"deleted": True})
+    old_quantity = item.quantity
+    old_minimum = item.min_quantity
     if "equipment_number" in request.data:
         equipment_number = str(request.data.get("equipment_number") or "").strip().upper()
         if equipment_number and not re.fullmatch(r"GTOOL[0-9]{5}", equipment_number):
@@ -182,6 +187,8 @@ def item_detail(request, pk):
             setattr(item, field, value)
     try:
         item.save()
+        sync_tooling_safety_stock_transition(item, old_quantity, item.quantity, old_minimum, item.min_quantity)
+        item.refresh_from_db()
     except IntegrityError:
         return Response({"detail": "หมายเลขอุปกรณ์นี้มีอยู่แล้ว กรุณาใช้หมายเลขอื่น"}, status=409)
     audit(actor, "UPDATE", "ToolingItem", item.id, item_json(item))
@@ -287,8 +294,11 @@ def withdraw(request, pk):
             return Response({"detail": "ไม่พบรายการ Tooling"}, status=404)
         if item.quantity < qty:
             return Response({"detail": "จำนวนคงเหลือไม่เพียงพอ"}, status=400)
+        before_quantity = item.quantity
         item.quantity = F("quantity") - qty
         item.save(update_fields=["quantity", "updated_at"])
+        item.refresh_from_db()
+        sync_tooling_safety_stock_transition(item, before_quantity, item.quantity, item.min_quantity, item.min_quantity)
         item.refresh_from_db()
         tx = ToolingTransaction.objects.create(item=item, quantity=qty, requester=requester,
             requester_name=requester.name, reason=reason, vehicle_number=vehicle_number, remark=str(request.data.get("remark") or "").strip(), created_by=actor)
@@ -308,8 +318,11 @@ def delete_history(request, pk):
             return Response({"detail": "ไม่พบประวัติ Tooling รายการนี้"}, status=404)
         item = ToolingItem.objects.select_for_update().filter(pk=tx.item_id).first()
         if item:
+            before_quantity = item.quantity
             item.quantity = F("quantity") + tx.quantity
             item.save(update_fields=["quantity", "updated_at"])
+            item.refresh_from_db()
+            sync_tooling_safety_stock_transition(item, before_quantity, item.quantity, item.min_quantity, item.min_quantity)
             item.refresh_from_db()
         audit(actor, "DELETE_WITHDRAWAL", "ToolingItem", tx.item_id, {"transaction_id": str(tx.id), "quantity_restored": tx.quantity, "reason": tx.reason})
         tx.delete()
