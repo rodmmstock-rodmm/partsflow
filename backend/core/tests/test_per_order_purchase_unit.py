@@ -205,4 +205,4 @@ class PerOrderPurchaseUnitTests(TestCase):
         self.assertEqual(len(response.data["receipt_history"]), 1)
         self.assertEqual(response.data["receipt_history"][0]["purchase_quantity"], 1)
         self.assertTrue(response.data["first_received_at"])
-\n
+
