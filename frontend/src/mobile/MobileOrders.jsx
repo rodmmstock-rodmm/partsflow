@@ -195,7 +195,9 @@ export default function MobileOrders() {
     setBusy(row.id + action);
     setError("");
     try {
-      if (action === "receive") await apiPost(`/orders/${row.id}/receive/`, {});
+      if (action === "receive") await apiPost(`/orders/${row.id}/receive/`, {
+        receipt_key: globalThis.crypto?.randomUUID?.() || (`mobile-rcv-${row.id}-${Date.now()}`),
+      });
       if (action === "wait") {
         await apiPost(`/orders/${row.id}/wait-confirm/`, {
           wait_confirm: true,
@@ -450,7 +452,7 @@ export default function MobileOrders() {
                 <h3>{order.part_name || "-"}</h3>
               </div>
               <div className="m-order-main-v9">
-                <span>จำนวน <b>{fmt(order.amount)} {order.unit || ""}</b></span>
+                <span>คงเหลือ <b>{fmt(order.remaining_purchase_quantity ?? order.amount)} {order.unit || ""}</b></span>
                 <button onClick={() => openOrderDetailByNumber(order.order_number, admin)}>รายละเอียด</button>
               </div>
               <div className="m-order-actions">
