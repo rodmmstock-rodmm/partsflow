@@ -4,7 +4,7 @@ from django.test import TestCase
 from django.urls import reverse
 from rest_framework.test import APIClient, APIRequestFactory
 
-from core.models import Employee, Inventory, Machine, Maker, Part, RoleAccess, Unit, OrderRecord
+from core.models import Employee, Inventory, Machine, Maker, Part, RoleAccess, Unit, OrderRecord, OrderReceipt
 from core.web_api import part_detail
 
 
@@ -59,6 +59,10 @@ class PerOrderPurchaseUnitTests(TestCase):
         self.assertEqual(self.inventory.quantity, 50)
         self.assertEqual(order.received_purchase_quantity, 2)
         self.assertEqual(order.lifecycle_status, OrderRecord.LIFECYCLE_COMPLETED)
+        receipts = list(OrderReceipt.objects.filter(order=order).order_by("created_at"))
+        self.assertEqual(len(receipts), 2)
+        self.assertEqual([receipt.purchase_quantity for receipt in receipts], [1, 1])
+        self.assertTrue(all(receipt.created_at for receipt in receipts))
 
     def test_over_receipt_is_rejected_without_changing_stock(self):
         order = self.create_order()
