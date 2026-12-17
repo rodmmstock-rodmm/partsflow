@@ -77,8 +77,8 @@ def install():
             order._pending_machine_ids = [str(row.id) for row in machines]
         return result
 
-    def multi_order_json(order):
-        payload = original_json(order)
+    def multi_order_json(order, *args, **kwargs):
+        payload = original_json(order, *args, **kwargs)
         selections = list(order.machine_selections.all())
         machine_rows = [item.machine for item in selections if item.machine_id]
         if not machine_rows and order.machine:
