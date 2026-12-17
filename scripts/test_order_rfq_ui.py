@@ -144,7 +144,16 @@ def select_orders_and_vendor(page, mobile=False):
             card.locator('input[type="checkbox"]').check()
         else:
             row = page.locator("tbody tr").filter(has_text=part_name)
-            row.wait_for(timeout=10000)
+            try:
+                row.wait_for(timeout=10000)
+            except Exception as exc:
+                raise AssertionError(
+                    f"Order row not rendered for {part_name}. "
+                    f"URL={page.url}; table_rows={page.locator('tbody tr').count()}; "
+                    f"table_text={page.locator('table').all_text_contents()}; "
+                    f"body_text={page.locator('body').inner_text()[:5000]}; "
+                    f"API_parts={sorted(visible_part_names)}"
+                ) from exc
             row.locator("input[type=checkbox]").first.check()
 
     page.get_by_label("ส่ง Email").select_option("RFQ")
