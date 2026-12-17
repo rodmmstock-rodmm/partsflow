@@ -488,6 +488,15 @@ export function formatDMY(value, withTime = false) {
   return withTime ? `${datePart} ${values.hour}:${values.minute}` : datePart;
 }
 
+export function formatTime(value) {
+  if (!value) return "-";
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return String(value);
+  return new Intl.DateTimeFormat("en-GB-u-ca-gregory-nu-latn", {
+    timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).format(d);
+}
+
 // Items whose Part ID starts with "M" or "N" require a physical stock check;
 // displaying a precise quantity would be misleading for these items.
 export const isNoCountSku = (sku) => /^[MN]/i.test(String(sku || "").trim());
