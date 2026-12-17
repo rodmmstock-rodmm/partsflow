@@ -470,20 +470,22 @@ export function Empty({ text = "ไม่พบข้อมูล" }) {
 
 export const fmt = (v) => Number(v || 0).toLocaleString("th-TH");
 
-// วัน/เดือน/ปี (ค.ศ.) - used everywhere instead of toLocaleDateString("th-TH"),
-// which silently renders the Buddhist Era year (e.g. 2569) instead of AD.
+// Central Gregorian (AD) date formatter for every PartsFlow screen.
+// Bangkok time is used consistently regardless of the device's locale/calendar.
 export function formatDMY(value, withTime = false) {
   if (!value) return "-";
   const d = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(d.getTime())) return String(value);
-  const dd = String(d.getDate()).padStart(2, "0");
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const yyyy = d.getFullYear();
-  const datePart = `${dd}/${mm}/${yyyy}`;
-  if (!withTime) return datePart;
-  const hh = String(d.getHours()).padStart(2, "0");
-  const min = String(d.getMinutes()).padStart(2, "0");
-  return `${datePart} ${hh}:${min}`;
+  const parts = new Intl.DateTimeFormat("en-GB-u-ca-gregory-nu-latn", {
+    timeZone: "Asia/Bangkok",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    ...(withTime ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" } : {}),
+  }).formatToParts(d);
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  const datePart = `${values.day}/${values.month}/${values.year}`;
+  return withTime ? `${datePart} ${values.hour}:${values.minute}` : datePart;
 }
 
 // Items whose Part ID starts with "M" or "N" require a physical stock check;
