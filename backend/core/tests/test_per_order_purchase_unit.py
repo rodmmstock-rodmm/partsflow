@@ -6,6 +6,7 @@ from rest_framework.test import APIClient, APIRequestFactory
 
 from core.models import Employee, Inventory, Machine, Maker, Part, RoleAccess, Unit, OrderRecord, OrderReceipt
 from core.web_api import part_detail
+from core.order_audit_api import order_detail_by_number
 
 
 class PerOrderPurchaseUnitTests(TestCase):
@@ -166,3 +167,42 @@ class PerOrderPurchaseUnitTests(TestCase):
         self.assertEqual(response.status_code, 400, response.data)
         self.part.refresh_from_db()
         self.assertEqual(str(self.part.default_purchase_unit_conversion), "1.0000")
+
+    def test_order_detail_endpoint_returns_receipt_history(self):
+        order = self.create_order()
+        request_factory = APIRequestFactory()
+
+        with patch("core.order_audit_api.require_permission", return_value=(self.actor, None)), patch(
+            "core.order_audit_api.permissions_for",
+            return_value={"can_view_audit_log": False},
+        ):
+            response = order_detail_by_number(
+                request_factory.get("/api/orders/detail-by-number/"),
+                order.order_number,
+            )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["receipt_history"], [])
+        self.assertEqual(response.data["first_received_at"], "")
+
+        received = self.client.post(
+            reverse("web-order-receive", kwargs={"pk": order.pk}),
+            {"receive_quantity": 1, "receipt_key": "detail-regression"},
+            format="json",
+        )
+        self.assertEqual(received.status_code, 200, received.data)
+
+        with patch("core.order_audit_api.require_permission", return_value=(self.actor, None)), patch(
+            "core.order_audit_api.permissions_for",
+            return_value={"can_view_audit_log": False},
+        ):
+            response = order_detail_by_number(
+                request_factory.get("/api/orders/detail-by-number/"),
+                order.order_number,
+            )
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(len(response.data["receipt_history"]), 1)
+        self.assertEqual(response.data["receipt_history"][0]["purchase_quantity"], 1)
+        self.assertTrue(response.data["first_received_at"])
+\n
