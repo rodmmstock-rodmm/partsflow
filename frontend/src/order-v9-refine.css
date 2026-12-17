@@ -364,8 +364,13 @@
   }
 }
 
-/* Keep the PO search button label visually secondary to the input. */
+/* Keep the PO search label readable, fitted, and left-aligned inside its button. */
 .order-po-search-v9 .btn{
-  font-size:9px !important;
+  min-width:76px;
+  font-size:12px;
   font-weight:500;
+  line-height:1.2;
+  white-space:nowrap;
+  text-align:left;
+  justify-content:flex-start;
 }
