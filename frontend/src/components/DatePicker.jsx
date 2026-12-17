@@ -76,6 +76,7 @@ export default function DatePicker({
   value = "",
   onChange,
   disabled = false,
+  required = false,
   placeholder = "วว/ดด/ปปปป",
   className = "",
 }) {
@@ -304,6 +305,7 @@ export default function DatePicker({
         placeholder={placeholder}
         value={text}
         disabled={disabled}
+        required={required}
         onChange={handleTyping}
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
