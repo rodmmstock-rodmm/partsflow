@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { apiGet } from "../api";
 import { useAuth } from "../auth";
-import { Alert, fmt, stockDisplay } from "../components/Common";
+import { Alert, fmt, formatDMY, stockDisplay } from "../components/Common";
 import SafetyOrderModal from "../components/SafetyOrderModal";
 import { MobileEmpty, MobileLoading, MobilePage, MobileSearch } from "./MobileCommon";
 
@@ -18,7 +18,7 @@ export default function MobileSafetyStock(){
   }
 
   useEffect(()=>{load()},[]);
-  const startedAt=value=>value?new Date(value).toLocaleString("th-TH",{dateStyle:"short",timeStyle:"short"}):"ไม่พบประวัติวันที่เริ่มต้น";
+  const startedAt=value=>value?formatDMY(value,true):"ไม่พบประวัติวันที่เริ่มต้น";
 
   const shown=useMemo(()=>rows.filter(x=>!q||`${x.sku} ${x.name} ${x.description} ${x.maker_name} ${x.last_machine}`.toLowerCase().includes(q.toLowerCase())),[rows,q]);
   const selectedRows=useMemo(()=>rows.filter(x=>selected.has(`PART:${x.id}`)).map(x=>({...x,item_type:"PART"})).concat(toolingRows.filter(x=>selected.has(`TOOLING:${x.id}`)).map(x=>({...x,item_type:"TOOLING",order_qty:x.order_quantity ?? 0}))),[rows,toolingRows,selected]);
