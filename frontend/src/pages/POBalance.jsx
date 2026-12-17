@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { apiDownload, apiGet, apiPatch, apiPost } from "../api";
 import { useAuth } from "../auth";
 import { Alert, Modal, PageHeader, SearchableSelect, fmt, formatDMY, money } from "../components/Common";
+import DatePicker from "../components/DatePicker";
+import DateTimePicker from "../components/DateTimePicker";
 
 const MESSAGE_LABELS = {
   RFQ_REQUEST: "ขอราคา",
@@ -100,7 +102,7 @@ function FollowUpModal({ rfq, type, employee, onClose, onRecorded }) {
           </label>
           <label className="field">
             <span>วันที่และเวลาที่ติดตาม *</span>
-            <input type="datetime-local" value={occurredAt} onChange={(event) => setOccurredAt(event.target.value)} required />
+            <DateTimePicker value={occurredAt} onChange={setOccurredAt} required />
           </label>
           <label className="field">
             <span>ลิงก์อีเมลติดตาม *</span>
@@ -234,12 +236,12 @@ function POBalanceDetail({ initial, options, auth, onClose, onChanged }) {
           </div>
           <form onSubmit={saveBalance}>
             <div className="form-grid three">
-              <label className="field"><span>วันที่ได้รับใบเสนอราคา</span><input type="datetime-local" value={form.quotation_received_at} onChange={(event) => set("quotation_received_at", event.target.value)} /></label>
+              <label className="field"><span>วันที่ได้รับใบเสนอราคา</span><DateTimePicker value={form.quotation_received_at} onChange={(value) => set("quotation_received_at", value)} /></label>
               <label className="field"><span>ราคา</span><input type="number" min="0" step="0.0001" value={form.price} onChange={(event) => set("price", event.target.value)} /></label>
               <label className="field"><span>สกุลเงิน</span><input value={form.currency} onChange={(event) => set("currency", event.target.value.toUpperCase())} /></label>
               <label className="field"><span>Lead time (วัน)</span><input type="number" min="0" value={form.lead_time_days} onChange={(event) => set("lead_time_days", event.target.value)} /></label>
-              <label className="field"><span>วันที่จัดส่งที่ Vendor แจ้ง</span><input type="date" value={form.vendor_delivery_date} onChange={(event) => set("vendor_delivery_date", event.target.value)} /></label>
-              <label className="field"><span>วันที่จัดส่งจริง</span><input type="date" value={form.actual_delivery_date} onChange={(event) => set("actual_delivery_date", event.target.value)} /></label>
+              <label className="field"><span>วันที่จัดส่งที่ Vendor แจ้ง</span><DatePicker value={form.vendor_delivery_date} onChange={(value) => set("vendor_delivery_date", value)} /></label>
+              <label className="field"><span>วันที่จัดส่งจริง</span><DatePicker value={form.actual_delivery_date} onChange={(value) => set("actual_delivery_date", value)} /></label>
               <label className="field span3"><span>หมายเหตุ</span><textarea rows="3" value={form.note} onChange={(event) => set("note", event.target.value)} /></label>
             </div>
             {auth.can("can_edit_purchase_info") && <div className="modal-actions compact"><button className="btn primary" disabled={busy === "save"}>{busy === "save" ? "กำลังบันทึก..." : "บันทึก PO Balance"}</button></div>}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import { apiDelete, apiGet, apiPatch, apiPost } from "../api";
 import { useAuth } from "../auth";
-import { Alert, Breadcrumb, Modal, PageHeader, SearchableSelect, fmt, formatDMY, money } from "../components/Common";
+import { Alert, Breadcrumb, Modal, PageHeader, SearchableSelect, fmt, formatDMY, formatTime, money } from "../components/Common";
 import { useFeedback } from "../feedback";
 import RFQComposeModal from "../components/RFQComposeModal";
 import { useOptions } from "../optionsContext";
@@ -306,11 +306,10 @@ export function OrderInfoModal({
         <div className="form-grid three">
           <label className="field">
             <span>DATE *</span>
-            <input
-              type="date"
-              readOnly={!canEditOrderDate}
+            <DatePicker
               value={form.date}
-              onChange={(e) => set("date", e.target.value)}
+              disabled={!canEditOrderDate}
+              onChange={(value) => set("date", value)}
             />
           </label>
 
@@ -349,10 +348,9 @@ export function OrderInfoModal({
               </label>
               <label className="field">
                 <span>วันที่งานค้างของ Project</span>
-                <input
-                  type="date"
-                  readOnly
+                <DatePicker
                   value={project?.pending_data_date || ""}
+                  disabled
                 />
               </label>
             </>
@@ -390,10 +388,9 @@ export function OrderInfoModal({
 
               <label className="field">
                 <span>วันที่งานค้าง</span>
-                <input
-                  type="date"
+                <DatePicker
                   value={form.pending_data_date}
-                  onChange={(e) => set("pending_data_date", e.target.value)}
+                  onChange={(value) => set("pending_data_date", value)}
                 />
               </label>
             </>
@@ -490,7 +487,6 @@ export function OrderInfoModal({
               value={form.unit}
               disabled={!!form.part_id || !!form.tooling_item_id}
               onChange={(e) => set("unit", e.target.value)}
-              required
             >
               <option value="">-</option>
               {(options.units || []).map((x) => (
@@ -1020,6 +1016,10 @@ function EditableCell({
         />
       </div>
     );
+  }
+
+  if (type === "date") {
+    return <DatePicker value={draft} disabled={saving} onChange={(nextValue) => { setDraft(nextValue); commit(nextValue); }} />;
   }
 
   if (type === "select") {
@@ -2489,10 +2489,9 @@ export function ProjectModal({
 
         <label className="field">
           <span>วันที่งานค้าง</span>
-          <input
-            type="date"
+          <DatePicker
             value={pendingDataDate}
-            onChange={(e) => setPendingDataDate(e.target.value)}
+            onChange={setPendingDataDate}
           />
           <small className="field-help">
             วันที่นี้จะใช้กับ Order ทุก Step ใน Project
@@ -3643,7 +3642,7 @@ export default function Orders({ mode = "orders" }) {
             </button>
             {lastLoadedAt && (
               <span style={{ fontSize: 12, color: "#8B96A3", alignSelf: "center" }}>
-                อัปเดตล่าสุด {lastLoadedAt.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })}
+                อัปเดตล่าสุด {formatTime(lastLoadedAt)}
               </span>
             )}
 

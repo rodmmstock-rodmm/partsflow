@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { apiGet, apiPatch, apiPost } from "../api";
 import { Alert, Modal, SearchableSelect } from "./Common";
+import DatePicker from "./DatePicker";
 
 const URGENT = [
   "งานด่วนเครื่องหยุด",
@@ -256,22 +257,11 @@ export default function MultiMachineOrderInfoModal({
                 onChange={(event) => changeDate(event.target.value)}
                 aria-label="DATE รูปแบบ dd/mm/yyyy"
               />
-              <span
-                className={`order-date-picker${!canEditOrderDate ? " is-disabled" : ""}`}
-                title="เลือกวันที่"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <rect x="3" y="5" width="18" height="16" rx="2" />
-                  <path d="M8 3v4M16 3v4M3 10h18" />
-                </svg>
-                <input
-                  type="date"
-                  disabled={!canEditOrderDate}
-                  value={form.date}
-                  onChange={(event) => changeDateFromPicker(event.target.value)}
-                  aria-label="เลือกวันที่จากปฏิทิน"
-                />
-              </span>
+              <DatePicker
+                value={form.date}
+                disabled={!canEditOrderDate}
+                onChange={changeDateFromPicker}
+              />
             </div>
           </div>
 
@@ -356,18 +346,10 @@ export default function MultiMachineOrderInfoModal({
                 onChange={(event) => changePendingDataDate(event.target.value)}
                 aria-label="วันที่งานค้าง รูปแบบ dd/mm/yyyy"
               />
-              <span className="order-date-picker" title="เลือกวันที่งานค้าง">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <rect x="3" y="5" width="18" height="16" rx="2" />
-                  <path d="M8 3v4M16 3v4M3 10h18" />
-                </svg>
-                <input
-                  type="date"
-                  value={form.pending_data_date}
-                  onChange={(event) => changePendingDataDateFromPicker(event.target.value)}
-                  aria-label="เลือกวันที่งานค้างจากปฏิทิน"
-                />
-              </span>
+              <DatePicker
+                value={form.pending_data_date}
+                onChange={changePendingDataDateFromPicker}
+              />
             </div>
           </div>
 

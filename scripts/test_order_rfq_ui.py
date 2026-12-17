@@ -116,7 +116,27 @@ def assert_gmail_compose(page, captured):
 
 
 def select_orders_and_vendor(page, mobile=False):
-    page.goto(f"{BASE_URL}/orders", wait_until="networkidle")
+    with page.expect_response(
+        lambda response: "/api/orders/?" in response.url and response.request.method == "GET",
+        timeout=15000,
+    ) as orders_response:
+        page.goto(f"{BASE_URL}/orders", wait_until="networkidle")
+    response = orders_response.value
+    assert response.status == 200, (
+        f"Orders API failed: {response.status} {response.url} {response.text()}"
+    )
+    order_payload = response.json()
+    visible_part_names = {
+        str(item.get("part_name") or "") for item in order_payload.get("results", [])
+    }
+    missing_part_names = sorted(set(ORDER_PART_NAMES) - visible_part_names)
+    assert not missing_part_names, (
+        "RFQ E2E seed orders are missing from the selected Orders date range. "
+        f"Missing={missing_part_names}; API URL={response.url}; "
+        f"date_from/date_to={parse_qs(urlparse(response.url).query)}; "
+        f"returned_count={order_payload.get('count')}; "
+        f"sample={[{k: item.get(k) for k in ('part_name', 'date', 'status', 'lifecycle_status')} for item in order_payload.get('results', [])[:10]]}"
+    )
     for part_name in ORDER_PART_NAMES:
         if mobile:
             card = page.locator(".m-order-card").filter(has_text=part_name)
@@ -124,7 +144,16 @@ def select_orders_and_vendor(page, mobile=False):
             card.locator('input[type="checkbox"]').check()
         else:
             row = page.locator("tbody tr").filter(has_text=part_name)
-            row.wait_for(timeout=10000)
+            try:
+                row.wait_for(timeout=10000)
+            except Exception as exc:
+                raise AssertionError(
+                    f"Order row not rendered for {part_name}. "
+                    f"URL={page.url}; table_rows={page.locator('tbody tr').count()}; "
+                    f"table_text={page.locator('table').all_text_contents()}; "
+                    f"body_text={page.locator('body').inner_text()[:5000]}; "
+                    f"API_parts={sorted(visible_part_names)}"
+                ) from exc
             row.locator("input[type=checkbox]").first.check()
 
     page.get_by_label("ส่ง Email").select_option("RFQ")

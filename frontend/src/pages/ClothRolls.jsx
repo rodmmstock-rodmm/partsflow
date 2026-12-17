@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import QRCode from "qrcode";
 import { apiDelete, apiGet, apiPatch, apiPost } from "../api";
-import { Alert, Modal, SearchableSelect } from "../components/Common";
+import { Alert, Modal, SearchableSelect, formatDMY } from "../components/Common";
 import { useFeedback } from "../feedback";
 import { useAuth } from "../auth";
 
@@ -498,7 +498,7 @@ export default function ClothRolls() {
             <table className="data-table" style={{ width: "100%", minWidth: 0 }}>
               <thead><tr><th>วันเวลา</th><th>Phase</th><th>รายการ</th><th>จำนวน / ยอดปรับ</th><th>Machine Code</th><th>ผู้เบิก</th><th>ผู้บันทึก</th>{auth.can("can_delete_cloth_roll_history") && <th>จัดการ</th>}</tr></thead>
               <tbody>{filteredTransactions.map((row) => <tr key={row.id}>
-                <td>{row.created_at ? new Date(row.created_at).toLocaleString("th-TH") : "—"}</td>
+                <td>{row.created_at ? formatDMY(row.created_at,true) : "—"}</td>
                 <td>{row.phase_label || phaseName(row.phase)}</td>
                 <td>{row.type_label}{row.note && <div title={row.note} style={{ marginTop: 3, color: "#64748b", fontSize: 10, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>หมายเหตุ: {row.note}</div>}</td>
                 <td style={{ fontVariantNumeric: "tabular-nums" }}>{row.quantity} ม้วน</td>
@@ -520,7 +520,7 @@ export default function ClothRolls() {
         </Modal>}
         {!isQr && !data.line_configured && <p style={{ marginTop: 12, color: "var(--muted,#64748b)", fontSize: 12 }}>หมายเหตุ: ต้องตั้งค่า LINE_CHANNEL_ACCESS_TOKEN และ LINE_USER_ID ใน Environment ของ Backend ก่อน ระบบจึงจะส่งแจ้งเตือน LINE ได้</p>}
       </>}
-      {deleteTarget && <div className="modal-backdrop" role="presentation"><section className="modal" role="dialog" aria-modal="true" aria-labelledby="cloth-history-delete-title"><h3 id="cloth-history-delete-title">ยืนยันลบประวัติ</h3><p>ต้องการลบรายการ {deleteTarget.type_label || deleteTarget.transaction_type} · {phaseName(deleteTarget.phase)} · {deleteTarget.quantity} ม้วน วันที่ {deleteTarget.created_at ? new Date(deleteTarget.created_at).toLocaleString("th-TH") : "—"} ใช่หรือไม่?</p><p style={{ color: "var(--muted,#64748b)" }}>การลบอาจมีผลต่อยอดคงเหลือ และไม่สามารถยกเลิกได้</p><div className="toolbar" style={{ justifyContent: "flex-end", marginTop: 18 }}><button type="button" className="btn ghost" disabled={deletingHistory} onClick={() => setDeleteTarget(null)}>ยกเลิก</button><button type="button" className="btn danger" disabled={deletingHistory} onClick={() => deleteHistory(deleteTarget)}>{deletingHistory ? "กำลังลบ..." : "ยืนยันลบ"}</button></div></section></div>}
+      {deleteTarget && <div className="modal-backdrop" role="presentation"><section className="modal" role="dialog" aria-modal="true" aria-labelledby="cloth-history-delete-title"><h3 id="cloth-history-delete-title">ยืนยันลบประวัติ</h3><p>ต้องการลบรายการ {deleteTarget.type_label || deleteTarget.transaction_type} · {phaseName(deleteTarget.phase)} · {deleteTarget.quantity} ม้วน วันที่ {deleteTarget.created_at ? formatDMY(deleteTarget.created_at,true) : "—"} ใช่หรือไม่?</p><p style={{ color: "var(--muted,#64748b)" }}>การลบอาจมีผลต่อยอดคงเหลือ และไม่สามารถยกเลิกได้</p><div className="toolbar" style={{ justifyContent: "flex-end", marginTop: 18 }}><button type="button" className="btn ghost" disabled={deletingHistory} onClick={() => setDeleteTarget(null)}>ยกเลิก</button><button type="button" className="btn danger" disabled={deletingHistory} onClick={() => deleteHistory(deleteTarget)}>{deletingHistory ? "กำลังลบ..." : "ยืนยันลบ"}</button></div></section></div>}
     </div>
   );
 }

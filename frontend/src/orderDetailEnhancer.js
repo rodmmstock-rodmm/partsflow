@@ -1,4 +1,5 @@
 import { apiGet } from "./api";
+import { formatDMY } from "./components/Common";
 
 const INSTALLED_KEY = "__partsflowOrderDetailEnhancerInstalled";
 const MODAL_ID = "partsflow-order-detail-modal";
@@ -25,7 +26,7 @@ const ORDER_FIELDS = [
   {
     key: "pending_data_date",
     label: "วันที่งานค้าง",
-    value: (d) => d.pending_data_date,
+    value: (d) => dateValue(d.pending_data_date),
   },
   { key: "item_id", label: "Part ID", value: (d) => d.item_id },
   { key: "part_name", label: "Part Name", value: (d) => d.part_name },
@@ -85,13 +86,13 @@ const PURCHASE_FIELDS = [
   {
     key: "issue_pr_date",
     label: "ISSUE PR DATE",
-    value: (d) => d.issue_pr_date,
+    value: (d) => dateValue(d.issue_pr_date),
   },
-  { key: "due_date", label: "DUE DATE", value: (d) => d.due_date },
+  { key: "due_date", label: "DUE DATE", value: (d) => dateValue(d.due_date) },
   {
     key: "vendor_confirm_date",
     label: "VENDOR CONFIRM DATE",
-    value: (d) => d.vendor_confirm_date,
+    value: (d) => dateValue(d.vendor_confirm_date),
   },
   {
     key: "person_in_charge",
@@ -198,24 +199,11 @@ function moneyValue(value) {
 }
 
 function dateTimeValue(value) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return String(value);
-  return date.toLocaleString("th-TH", {
-    dateStyle: "short",
-    timeStyle: "medium",
-  });
+  return value ? formatDMY(value, true) : "";
 }
 
 function dateValue(value) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return String(value);
-  return date.toLocaleDateString("th-TH", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
+  return value ? formatDMY(value) : "";
 }
 
 function isAdminRole(role) {

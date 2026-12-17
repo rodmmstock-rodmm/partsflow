@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 import * as XLSX from "xlsx-js-style";
 import { apiDelete, apiGet, apiPost } from "../api";
 import { useAuth } from "../auth";
-import { Alert, PageHeader, fmt, formatDMY } from "../components/Common";
+import { Alert, PageHeader, fmt, formatDMY, formatTime } from "../components/Common";
 import { useFeedback } from "../feedback";
 import MultiMachineOrderInfoModal from "../components/MultiMachineOrderInfoModal";
 import NormalPurchaseModal from "../components/NormalPurchaseModal";
@@ -477,7 +477,7 @@ export default function OrdersV2(){
         <button className="btn ghost" onClick={()=>load(true)}>↻ รีเฟรช</button>
         {tab==="normal"&&auth.can("can_add_order")&&auth.can("can_delete_order")&&<button className="btn ghost" onClick={downloadTemplate}>⬇ Template</button>}
         <button className="btn ghost" disabled={!selectedRows.length||exportBusy} onClick={exportSelectedOrders}>{exportBusy?"กำลัง Export...":`⬇ Export Order${selectedRows.length?` (${selectedRows.length})`:""}`}</button>
-        {lastLoadedAt&&<span>อัปเดต {lastLoadedAt.toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit"})}</span>}
+        {lastLoadedAt&&<span>อัปเดต {formatTime(lastLoadedAt)}</span>}
       </div>
 
       {tab!=="deleted"&&<BulkBar rows={selectedRows} auth={auth} busy={bulkBusy} onRun={runBulk} onOrderQuotation={()=>setBulkPurchaseMode("quotation")} onVendorOrder={()=>setBulkPurchaseMode("vendor")} onEmail={type=>{setEmailType(type);setRfqModal(true);}} onClear={()=>setSelected(new Set())}/>}      
