@@ -156,13 +156,18 @@ class OrderV10Tests(TestCase):
             po_number="PO-GLOBAL-2025",
         )
         self.make_order(
-            order_date=date(2026, 1, 18),
+            order_date=date(2026, 2, 18),
             po_number="PO-GLOBAL-2025",
         )
 
         response = self.client.get(
             "/api/orders/",
-            {"view": "normal", "q": "PO-GLOBAL-2025", "po_search": "1"},
+            {
+                "view": "normal",
+                "q": "PO-GLOBAL-2025",
+                "summary_year": "2026",
+                "po_search": "1",
+            },
         )
 
         self.assertEqual(response.status_code, 200)
@@ -172,13 +177,13 @@ class OrderV10Tests(TestCase):
                 {
                     "po_number": "PO-GLOBAL-2025",
                     "year": 2026,
-                    "month": 1,
-                    "count": 2,
+                    "month": 2,
+                    "count": 1,
                 },
                 {
                     "po_number": "PO-GLOBAL-2025",
-                    "year": 2025,
-                    "month": 12,
+                    "year": 2026,
+                    "month": 1,
                     "count": 1,
                 },
             ],
@@ -194,7 +199,7 @@ class OrderV10Tests(TestCase):
 
         response = self.client.get(
             "/api/orders/",
-            {"view": "normal", "q": "PO-GLOBAL-MANY", "po_search": "1"},
+            {"view": "normal", "q": "PO-GLOBAL-MANY", "summary_year": "2026", "po_search": "1"},
         )
 
         self.assertEqual(response.status_code, 200)
