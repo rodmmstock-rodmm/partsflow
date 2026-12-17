@@ -14,6 +14,7 @@ from .audit_utils import audit
 from .auth_api import permissions_for, require_permission
 from .models import Employee, Inventory, Machine, Part, StockTransaction
 from .pagination import StockTransactionPagination
+from .safety_stock_state import sync_part_safety_stock_transition
 from .serializers import (
     STOCK_TRANSACTION_LIST_ONLY_FIELDS,
     StockTransactionDetailSerializer,
@@ -109,6 +110,7 @@ def add_stock_to_first_row(rows, delta):
         row = rows[0]
         row.quantity = Decimal(str(row.quantity or 0)) + delta
         row.save(update_fields=["quantity", "updated_at"])
+        sync_part_safety_stock_transition(row.part, current_total, new_total)
         return current_total, new_total
 
     remain = -delta
@@ -120,6 +122,7 @@ def add_stock_to_first_row(rows, delta):
         row.quantity = current - deduct
         row.save(update_fields=["quantity", "updated_at"])
         remain -= deduct
+    sync_part_safety_stock_transition(rows[0].part, current_total, new_total)
     return current_total, new_total
 
 
