@@ -64,7 +64,7 @@ def _code_name(code, name):
 def _snapshot(order):
     if not order:
         return None
-    data = order_api.order_json(order)
+    data = order_api.order_json(order, include_receipts=True)
     return {
         "date": data.get("date") or "",
         "factory": data.get("factory") or "",
