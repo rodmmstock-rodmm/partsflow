@@ -446,6 +446,89 @@ class ToolingSafetyStockOrderTests(TestCase):
 
 
 
+class ToolingReceiveWithdrawHistoryTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.role = RoleAccess.objects.create(
+            role_name="TOOLING_HISTORY_VIEWER",
+            can_view_tooling=True,
+        )
+        self.actor = Employee.objects.create(
+            employee_code="TEST-TOOLING-HISTORY-ACTOR",
+            name="Receiver",
+            role=self.role.role_name,
+        )
+        self.requester = Employee.objects.create(
+            employee_code="TEST-TOOLING-HISTORY-REQUESTER",
+            name="Order Requester",
+        )
+        self.item = ToolingItem.objects.create(
+            name="History Tooling",
+            quantity=5,
+            unit="EA",
+        )
+        session = self.client.session
+        session["partsflow_employee_id"] = str(self.actor.id)
+        session.save()
+
+    def test_history_includes_previously_received_tooling_order_and_withdrawal(self):
+        ToolingTransaction.objects.create(
+            item=self.item,
+            quantity=1,
+            requester=self.requester,
+            requester_name=self.requester.name,
+            reason=ToolingTransaction.REASON_LOST,
+            vehicle_number=2,
+            created_by=self.actor,
+        )
+        OrderRecord.objects.create(
+            order_number="TEST-TOOLING-RECEIVED-001",
+            order_date=timezone.localdate(),
+            job="SPARE",
+            part_name=self.item.name,
+            unit_text=self.item.unit,
+            amount=3,
+            ordered_by=self.requester,
+            completed_by_employee=self.actor,
+            received_at=timezone.now(),
+            stock_received=True,
+            legacy_source="TOOLING_SAFETY_STOCK",
+            legacy_id=str(self.item.id),
+        )
+
+        response = self.client.get(reverse("web-tooling-history"))
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["count"], 2)
+        receipt = next(row for row in response.data["results"] if row["source"] == "ORDER")
+        withdrawal = next(row for row in response.data["results"] if row["source"] == "WITHDRAWAL")
+        self.assertEqual(receipt["transaction_type"], "IN")
+        self.assertEqual(receipt["transaction_label"], "รับเข้า")
+        self.assertEqual(receipt["order_number"], "TEST-TOOLING-RECEIVED-001")
+        self.assertEqual(receipt["quantity"], 3)
+        self.assertEqual(withdrawal["transaction_type"], "OUT")
+        self.assertEqual(withdrawal["transaction_label"], "เบิก")
+
+    def test_receive_filter_returns_only_order_receipts(self):
+        OrderRecord.objects.create(
+            order_number="TEST-TOOLING-RECEIVED-002",
+            order_date=timezone.localdate(),
+            job="SPARE",
+            part_name=self.item.name,
+            unit_text=self.item.unit,
+            amount=2,
+            received_at=timezone.now(),
+            stock_received=True,
+            legacy_source="TOOLING_SAFETY_STOCK",
+            legacy_id=str(self.item.id),
+        )
+
+        response = self.client.get(reverse("web-tooling-history"), {"reason": "RECEIVED"})
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(response.data["results"][0]["source"], "ORDER")
+
 class ToolingEquipmentNumberTests(TestCase):
     def setUp(self):
         self.client = APIClient()
