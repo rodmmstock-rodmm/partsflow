@@ -278,7 +278,7 @@ export default function OrdersV2(){
     setPoSearchBusy(true);setPoSearchError("");setPoSearchResults([]);
     try{
       // The backend returns compact PO/month groups without the Order list's 500-row cap.
-      const params=new URLSearchParams({view:tab,q:term,po_search:"1"});
+      const params=new URLSearchParams({view:tab,q:term,summary_year:String(year),po_search:"1"});
       const data=await apiGet(`/orders/?${params}`,{cache:false});
       const results=(data.results||[]).map(row=>({
         poNumber:row.po_number,
