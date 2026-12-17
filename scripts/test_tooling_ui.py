@@ -75,7 +75,7 @@ def test_desktop_tooling_qr_withdrawal_and_history(browser):
     page.get_by_text("บันทึกการเบิกแล้ว").wait_for()
     page.locator("tbody tr").first.locator("td").nth(6).get_by_text("3").wait_for()
 
-    page.get_by_role("button", name=re.compile("ประวัติการเบิก")).click()
+    page.get_by_role("button", name=re.compile("ประวัติการรับ-เบิก")).click()
     history_row = page.locator("tbody tr").filter(has_text=ITEM_NAME)
     history_row.get_by_text("Tooling UI Tester").first.wait_for()
     history_row.get_by_text("7", exact=True).wait_for()
