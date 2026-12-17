@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 import * as XLSX from "xlsx-js-style";
 import { apiDelete, apiGet, apiPost } from "../api";
 import { useAuth } from "../auth";
-import { Alert, PageHeader, fmt, formatDMY } from "../components/Common";
+import { Alert, PageHeader, fmt, formatDMY, formatTime } from "../components/Common";
 import { useFeedback } from "../feedback";
 import MultiMachineOrderInfoModal from "../components/MultiMachineOrderInfoModal";
 import NormalPurchaseModal from "../components/NormalPurchaseModal";
