@@ -4,7 +4,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.db import IntegrityError, transaction
 from django.db.models import CharField, Count, Exists, Max, OuterRef, Q, Subquery, Sum, Value
-from django.db.models.functions import ExtractMonth, Replace
+from django.db.models.functions import ExtractMonth, ExtractYear, Replace
 from django.utils import timezone
 from django.db.models.functions import Cast
 from django.utils.dateparse import parse_date
@@ -823,7 +823,12 @@ def orders(request):
             lifecycle_status=OrderRecord.LIFECYCLE_ACTIVE,
         ).exclude(status=OrderRecord.STATUS_COMPLETE)
 
-    if q:
+    po_search = str(request.GET.get("po_search", "")).strip().lower() in {"1", "true", "yes"}
+    if po_search:
+        if not q:
+            return Response({"results": []})
+        qs = qs.filter(po_number__icontains=q)
+    elif q:
         qs = qs.filter(
             Q(order_number__icontains=q)
             | Q(part__sku__icontains=q)
@@ -870,6 +875,34 @@ def orders(request):
         qs = qs.filter(order_date__gte=date_from)
     if date_to:
         qs = qs.filter(order_date__lte=date_to)
+
+    if po_search:
+        # Return compact PO/month groups directly from the database. Unlike the
+        # regular Order list, this search must not be capped at the first 500 rows.
+        date_field = "deleted_at" if view == "deleted" else "order_date"
+        grouped = (
+            qs.exclude(po_number__isnull=True)
+            .exclude(po_number="")
+            .annotate(
+                po_year=ExtractYear(date_field),
+                po_month=ExtractMonth(date_field),
+            )
+            .values("po_number", "po_year", "po_month")
+            .annotate(order_count=Count("pk"))
+            .order_by("-po_year", "-po_month", "po_number")
+        )
+        return Response({
+            "results": [
+                {
+                    "po_number": row["po_number"],
+                    "year": row["po_year"],
+                    "month": row["po_month"],
+                    "count": row["order_count"],
+                }
+                for row in grouped
+                if row["po_year"] and row["po_month"]
+            ]
+        })
 
     order_fields = ("-deleted_at", "-updated_at") if view == "deleted" else ("-order_date", "-created_at")
     if urgency == "normal":
