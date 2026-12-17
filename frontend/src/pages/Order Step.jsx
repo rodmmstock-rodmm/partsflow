@@ -2840,7 +2840,9 @@ export default function Orders({ mode = "orders" }) {
             wait_confirm: false,
           });
         } else if (action === "receive") {
-          await apiPost(`/orders/${order.id}/receive/`, {});
+          await apiPost(`/orders/${order.id}/receive/`, {
+            receipt_key: globalThis.crypto?.randomUUID?.() || (`step-rcv-${order.id}-${Date.now()}`),
+          });
         } else if (action === "cancel") {
           await apiPost(`/orders/${order.id}/cancel/`, {
             cancel: true,
