@@ -15,6 +15,7 @@ from rest_framework.response import Response
 
 from .audit_utils import audit
 from .auth_api import permissions_for, require_permission
+from .safety_stock_state import clear_safety_stock_timestamp_for_order, sync_part_safety_stock_transition, sync_tooling_safety_stock_transition
 from .models import (
     AuditLog,
     Employee,
@@ -725,6 +726,7 @@ def create_orders_batch(request):
                     order.stock_unit_text = stock_unit
                     order.stock_unit_conversion = conversion
                 order.save()
+                clear_safety_stock_timestamp_for_order(order)
                 created_ids.append(order.id)
                 audit(
                     actor,
@@ -772,6 +774,7 @@ def orders(request):
                     allow_order_date=bool(permissions_for(actor).get("can_edit_order_date")),
                 )
                 order.save()
+                clear_safety_stock_timestamp_for_order(order)
                 audit(actor, "CREATE", "OrderRecord", order.id, order_json(order_queryset().get(pk=order.pk)))
             return Response(order_json(order_queryset().get(pk=order.pk)), status=201)
         except (ValueError, IntegrityError) as exc:
@@ -1328,6 +1331,15 @@ def receive_order(request, pk):
                 order.wait_confirm = False
             sync_system_fields(order, validate=False)
             order.save()
+            if order.lifecycle_status == OrderRecord.LIFECYCLE_COMPLETED:
+                if order.legacy_source == "TOOLING_SAFETY_STOCK" and order.legacy_id:
+                    tooling = ToolingItem.objects.filter(pk=order.legacy_id).first()
+                    if tooling:
+                        sync_tooling_safety_stock_transition(tooling, tooling.quantity, tooling.quantity, tooling.min_quantity, tooling.min_quantity, force_entry=True)
+                elif order.part_id and stock_after is not None:
+                    part = Part.objects.filter(pk=order.part_id).first()
+                    if part:
+                        sync_part_safety_stock_transition(part, stock_after, stock_after, force_entry=True)
             audit(actor, "RECEIVE_ORDER", "OrderRecord", order.id, {
                 "order_number": order.order_number,
                 "received_at": order.received_at.isoformat() if order.received_at else None,
@@ -1505,6 +1517,22 @@ def cancel_order(request, pk):
                 sync_system_fields(order, validate=False)
 
             order.save()
+            if order.legacy_source == "TOOLING_SAFETY_STOCK" and order.legacy_id:
+                tooling = ToolingItem.objects.filter(pk=order.legacy_id).first()
+                if tooling:
+                    if target:
+                        sync_tooling_safety_stock_transition(tooling, tooling.quantity, tooling.quantity, tooling.min_quantity, tooling.min_quantity, force_entry=True)
+                    else:
+                        ToolingItem.objects.filter(pk=tooling.pk).update(safety_stock_since=None)
+            elif order.part_id:
+                part = Part.objects.filter(pk=order.part_id).first()
+                if part:
+                    if target:
+                        from django.db.models import Sum
+                        current_stock = part.inventory.aggregate(total=Sum("quantity"))["total"] or 0
+                        sync_part_safety_stock_transition(part, current_stock, current_stock, force_entry=True)
+                    else:
+                        Part.objects.filter(pk=part.pk).update(safety_stock_since=None)
 
             audit(
                 actor,
@@ -1559,6 +1587,16 @@ def delete_order(request, pk):
     order.deleted_at = timezone.now()
     order.deleted_by_employee = actor
     order.save(update_fields=["is_deleted", "deleted_at", "deleted_by_employee", "updated_at"])
+    if order.legacy_source == "TOOLING_SAFETY_STOCK" and order.legacy_id:
+        tooling = ToolingItem.objects.filter(pk=order.legacy_id).first()
+        if tooling:
+            sync_tooling_safety_stock_transition(tooling, tooling.quantity, tooling.quantity, tooling.min_quantity, tooling.min_quantity, force_entry=True)
+    elif order.part_id:
+        part = Part.objects.filter(pk=order.part_id).first()
+        if part:
+            from django.db.models import Sum
+            current_stock = part.inventory.aggregate(total=Sum("quantity"))["total"] or 0
+            sync_part_safety_stock_transition(part, current_stock, current_stock, force_entry=True)
     audit(actor, "SOFT_DELETE", "OrderRecord", order.id, before)
     return Response({"success": True})
 
@@ -1577,6 +1615,22 @@ def restore_order(request, pk):
     order.deleted_at = None
     order.deleted_by_employee = None
     order.save(update_fields=["is_deleted", "deleted_at", "deleted_by_employee", "updated_at"])
+    if order.lifecycle_status in (OrderRecord.LIFECYCLE_ACTIVE, OrderRecord.LIFECYCLE_WAIT_CONFIRM):
+        if order.legacy_source == "TOOLING_SAFETY_STOCK" and order.legacy_id:
+            ToolingItem.objects.filter(pk=order.legacy_id).update(safety_stock_since=None)
+        elif order.part_id:
+            Part.objects.filter(pk=order.part_id).update(safety_stock_since=None)
+    elif order.lifecycle_status == OrderRecord.LIFECYCLE_CANCELLED:
+        if order.legacy_source == "TOOLING_SAFETY_STOCK" and order.legacy_id:
+            tooling = ToolingItem.objects.filter(pk=order.legacy_id).first()
+            if tooling:
+                sync_tooling_safety_stock_transition(tooling, tooling.quantity, tooling.quantity, tooling.min_quantity, tooling.min_quantity, force_entry=True)
+        elif order.part_id:
+            part = Part.objects.filter(pk=order.part_id).first()
+            if part:
+                from django.db.models import Sum
+                current_stock = part.inventory.aggregate(total=Sum("quantity"))["total"] or 0
+                sync_part_safety_stock_transition(part, current_stock, current_stock, force_entry=True)
     audit(actor, "RESTORE", "OrderRecord", order.id, before)
     return Response(order_json(order_queryset().get(pk=order.pk)))
 
@@ -2255,6 +2309,7 @@ def create_project_order(request, pk, step_pk=None):
                 allow_order_date=bool(permissions_for(actor).get("can_edit_order_date")),
             )
             order.save()
+            clear_safety_stock_timestamp_for_order(order)
 
             audit(
                 actor,
@@ -2554,6 +2609,7 @@ def import_project_step(request, pk, step_pk=None):
                                 apply_purchase_info(order, purchase)
 
                         order.save()
+                        clear_safety_stock_timestamp_for_order(order)
                         created.append(order)
 
                 except Exception as exc:
@@ -2765,6 +2821,7 @@ def import_orders_excel(request):
                             apply_purchase_info(order, purchase)
 
                         order.save()
+                        clear_safety_stock_timestamp_for_order(order)
 
                         if existing:
                             replaced += 1
@@ -3073,6 +3130,7 @@ def convert_quotation_to_orders(request, pk):
                 # The quotation Step group is the traceable purchasing group.
                 order.group_order = source.group_order
                 order.save()
+                clear_safety_stock_timestamp_for_order(order)
                 OrderRFQItem.objects.create(
                     rfq=rfq,
                     order=order,

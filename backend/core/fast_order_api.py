@@ -8,6 +8,7 @@ from rest_framework.response import Response
 
 from .audit_utils import audit
 from .auth_api import require_permission
+from .safety_stock_state import clear_safety_stock_timestamp_for_order
 from .models import FastOrderPreset, Machine, OrderRecord, Part
 from .order_api import (
     apply_order_info,
@@ -261,6 +262,7 @@ def _create_order_from_preset(preset, amount, machine_id, actor):
         creating=True,
     )
     order.save()
+    clear_safety_stock_timestamp_for_order(order)
 
     audit(
         actor,
