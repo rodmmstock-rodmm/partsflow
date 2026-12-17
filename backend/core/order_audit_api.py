@@ -1,3 +1,5 @@
+import logging
+
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework.decorators import api_view, permission_classes
@@ -51,6 +53,7 @@ TRACKED_FIELDS = (
 )
 
 ORDER_LIST_PAGE_SIZE = 500
+logger = logging.getLogger(__name__)
 
 
 def _code_name(code, name):
@@ -229,75 +232,83 @@ def order_detail_by_number(request, order_number):
     if err:
         return err
 
-    order = (
-        order_api.order_queryset()
-        .filter(order_number=order_number, is_deleted=False)
-        .first()
-    )
-    if not order:
-        return Response({"detail": "ไม่พบ Order"}, status=404)
-
-    data = order_api.order_json(order, include_receipts=True)
-    quotation_data = {"count": 0, "results": []}
-    if order.source_type == "NORMAL":
-        quotation_data = order_vendor_api.order_quotation_data(order)
-    data["order_quotation_count"] = quotation_data["count"]
-    data["order_quotation_vendors"] = quotation_data["results"]
-
-    source = _import_source_map([order.id]).get(str(order.id))
-    _apply_import_source(data, source)
-    data["recorded_by_code"] = (
-        order.recorded_by.employee_code if order.recorded_by else ""
-    )
-    data["ordered_by_code"] = (
-        order.ordered_by.employee_code if order.ordered_by else ""
-    )
-    data["person_in_charge_code"] = (
-        order.person_in_charge.employee_code if order.person_in_charge else ""
-    )
-
-    can_view_stamps = bool(
-        permissions_for(actor).get("can_view_audit_log")
-    )
-    data["can_view_field_stamps"] = can_view_stamps
-    data["field_stamps"] = {}
-
-    if can_view_stamps:
-        logs = (
-            AuditLog.objects
-            .select_related("employee")
-            .filter(
-                entity="OrderRecord",
-                entity_id=str(order.id),
-                action="ORDER_FIELD_UPDATE",
-            )
-            .order_by("-created_at")
+    try:
+        order = (
+            order_api.order_queryset()
+            .filter(order_number=order_number, is_deleted=False)
+            .first()
         )
-        stamps = {}
-        for item in logs:
-            detail = item.detail or {}
-            source_action = str(detail.get("source_action") or "")
-            for field, change in (detail.get("fields") or {}).items():
-                if field not in TRACKED_FIELDS or not isinstance(change, dict):
-                    continue
-                stamps.setdefault(field, []).append(
-                    {
-                        "created_at": timezone.localtime(item.created_at).isoformat(),
-                        "employee_code": (
-                            item.employee.employee_code
-                            if item.employee else ""
-                        ),
-                        "employee_name": (
-                            item.employee.name if item.employee else ""
-                        ),
-                        "old": change.get("old"),
-                        "new": change.get("new"),
-                        "source_action": source_action,
-                    }
-                )
-        data["field_stamps"] = stamps
+        if not order:
+            return Response({"detail": "ไม่พบ Order"}, status=404)
 
-    return Response(data)
+        data = order_api.order_json(order, include_receipts=True)
+        quotation_data = {"count": 0, "results": []}
+        if order.source_type == "NORMAL":
+            quotation_data = order_vendor_api.order_quotation_data(order)
+        data["order_quotation_count"] = quotation_data["count"]
+        data["order_quotation_vendors"] = quotation_data["results"]
+
+        source = _import_source_map([order.id]).get(str(order.id))
+        _apply_import_source(data, source)
+        data["recorded_by_code"] = (
+            order.recorded_by.employee_code if order.recorded_by else ""
+        )
+        data["ordered_by_code"] = (
+            order.ordered_by.employee_code if order.ordered_by else ""
+        )
+        data["person_in_charge_code"] = (
+            order.person_in_charge.employee_code if order.person_in_charge else ""
+        )
+
+        can_view_stamps = bool(
+            permissions_for(actor).get("can_view_audit_log")
+        )
+        data["can_view_field_stamps"] = can_view_stamps
+        data["field_stamps"] = {}
+
+        if can_view_stamps:
+            logs = (
+                AuditLog.objects
+                .select_related("employee")
+                .filter(
+                    entity="OrderRecord",
+                    entity_id=str(order.id),
+                    action="ORDER_FIELD_UPDATE",
+                )
+                .order_by("-created_at")
+            )
+            stamps = {}
+            for item in logs:
+                detail = item.detail or {}
+                source_action = str(detail.get("source_action") or "")
+                for field, change in (detail.get("fields") or {}).items():
+                    if field not in TRACKED_FIELDS or not isinstance(change, dict):
+                        continue
+                    stamps.setdefault(field, []).append(
+                        {
+                            "created_at": timezone.localtime(item.created_at).isoformat(),
+                            "employee_code": (
+                                item.employee.employee_code
+                                if item.employee else ""
+                            ),
+                            "employee_name": (
+                                item.employee.name if item.employee else ""
+                            ),
+                            "old": change.get("old"),
+                            "new": change.get("new"),
+                            "source_action": source_action,
+                        }
+                    )
+            data["field_stamps"] = stamps
+
+        return Response(data)
+    except Exception:
+        # Keep the traceback in Render logs without exposing internal details to clients.
+        logger.exception("Order detail endpoint failed (order_number=%s)", order_number)
+        return Response(
+            {"detail": "เปิดรายละเอียด Order ไม่สำเร็จ"},
+            status=500,
+        )
 
 
 @csrf_exempt
