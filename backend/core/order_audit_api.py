@@ -237,7 +237,7 @@ def order_detail_by_number(request, order_number):
     if not order:
         return Response({"detail": "ไม่พบ Order"}, status=404)
 
-    data = order_api.order_json(order)
+    data = order_api.order_json(order, include_receipts=True)
     quotation_data = {"count": 0, "results": []}
     if order.source_type == "NORMAL":
         quotation_data = order_vendor_api.order_quotation_data(order)

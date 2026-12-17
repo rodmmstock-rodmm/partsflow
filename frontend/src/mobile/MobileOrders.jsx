@@ -159,7 +159,24 @@ export default function MobileOrders() {
     let ok = true;
     let reason = "";
     let waitConfirmRemark = "";
-    if (action === "receive") ok = await confirm(`ยืนยันรับ ${row.order_number}?`, { confirmLabel: "รับของ" });
+    let receiveQuantity = null;
+    if (action === "receive") {
+      ok = await confirm(`ยืนยันรับของ ${row.order_number}?`, { confirmLabel: "ดำเนินการต่อ" });
+      if (ok && row.item_type !== "TOOLING") {
+        const remaining = Number(row.remaining_purchase_quantity ?? row.amount ?? 0);
+        const entered = await promptText(`จำนวนที่รับครั้งนี้ (ค้างรับ ${remaining} ${row.unit || ""})`, {
+          title: "รับของบางส่วน",
+          placeholder: String(remaining),
+          confirmLabel: "ยืนยันจำนวนรับ",
+        });
+        if (entered === null) return;
+        receiveQuantity = Number(entered);
+        if (!Number.isInteger(receiveQuantity) || receiveQuantity <= 0 || receiveQuantity > remaining) {
+          setError(`กรุณาระบุจำนวนเต็มระหว่าง 1 ถึง ${remaining}`);
+          return;
+        }
+      }
+    }
     if (action === "wait") {
       ok = await confirm(`เปลี่ยน ${row.order_number} เป็น Wait Confirm?`, { confirmLabel: "ยืนยัน" });
       if (ok) {
@@ -195,7 +212,10 @@ export default function MobileOrders() {
     setBusy(row.id + action);
     setError("");
     try {
-      if (action === "receive") await apiPost(`/orders/${row.id}/receive/`, {});
+      if (action === "receive") await apiPost(`/orders/${row.id}/receive/`, {
+        ...(receiveQuantity !== null ? { receive_quantity: receiveQuantity } : {}),
+        receipt_key: globalThis.crypto?.randomUUID?.() || (`mobile-rcv-${row.id}-${Date.now()}`),
+      });
       if (action === "wait") {
         await apiPost(`/orders/${row.id}/wait-confirm/`, {
           wait_confirm: true,
@@ -450,7 +470,7 @@ export default function MobileOrders() {
                 <h3>{order.part_name || "-"}</h3>
               </div>
               <div className="m-order-main-v9">
-                <span>จำนวน <b>{fmt(order.amount)} {order.unit || ""}</b></span>
+                <span>คงเหลือ <b>{fmt(order.remaining_purchase_quantity ?? order.amount)} {order.unit || ""}</b></span>
                 <button onClick={() => openOrderDetailByNumber(order.order_number, admin)}>รายละเอียด</button>
               </div>
               <div className="m-order-actions">

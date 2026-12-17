@@ -37,7 +37,9 @@ const ORDER_FIELDS = [
     wide: true,
   },
   { key: "maker", label: "MAKER", value: (d) => d.maker },
-  { key: "amount", label: "AMOUNT", value: (d) => d.amount },
+  { key: null, label: "AMOUNT คงเหลือ", value: (d) => d.remaining_purchase_quantity ?? d.amount },
+  { key: null, label: "จำนวนสั่งเดิม", value: (d) => d.amount },
+  { key: "received_purchase_quantity", label: "รับแล้วสะสม", value: (d) => d.received_purchase_quantity ?? 0 },
   { key: "unit", label: "UNIT", value: (d) => d.unit },
   {
     key: "ordered_by",
@@ -128,8 +130,13 @@ const WORKFLOW_FIELDS = [
     value: (d) => d.edit_data_status === "รออัพเดต Wait for Item" ? "รออัพเดต Wait Part" : d.edit_data_status,
   },
   {
+    key: "first_received_at",
+    label: "วันที่รับของรอบแรก",
+    value: (d) => dateTimeValue(d.first_received_at),
+  },
+  {
     key: "received_at",
-    label: "RECEIVED AT",
+    label: "วันที่รับของครบ",
     value: (d) => dateTimeValue(d.received_at),
   },
   {
@@ -315,6 +322,27 @@ function section(title, definitions, data) {
   return sectionNode;
 }
 
+function receiptHistorySection(data) {
+  const receipts = Array.isArray(data.receipt_history) ? data.receipt_history : [];
+  const sectionNode = el("section", "pf-order-detail-section");
+  sectionNode.appendChild(el("h3", "", `4. ประวัติการรับของ (${receipts.length} รอบ)`));
+  const grid = el("div", "pf-order-detail-grid");
+  if (!receipts.length) {
+    grid.appendChild(el("div", "pf-order-detail-field wide", "ยังไม่มีประวัติการรับของ"));
+  } else {
+    receipts.forEach((receipt, index) => {
+      const card = el("div", "pf-order-detail-field");
+      card.appendChild(el("span", "pf-order-detail-label", `รอบที่ ${index + 1}`));
+      card.appendChild(el("div", "pf-order-detail-value", `${Number(receipt.purchase_quantity || 0).toLocaleString("th-TH")} ${data.unit || ""}`));
+      card.appendChild(el("div", "pf-order-detail-value", dateTimeValue(receipt.received_at) || "-"));
+      card.appendChild(el("div", "pf-order-detail-label", `ผู้รับบันทึก: ${cleanText(receipt.recorded_by) || "-"}`));
+      grid.appendChild(card);
+    });
+  }
+  sectionNode.appendChild(grid);
+  return sectionNode;
+}
+
 function closeModal() {
   document.getElementById(MODAL_ID)?.remove();
 }
@@ -350,6 +378,7 @@ function showOrderDetail(data, showWorkflow) {
   if (showWorkflow) {
     card.appendChild(section("3. Workflow / Lifecycle", WORKFLOW_FIELDS, data));
   }
+  card.appendChild(receiptHistorySection(data));
 
   const actions = el("div", "modal-actions");
   const done = el("button", "btn ghost", "ปิด");
