@@ -41,3 +41,13 @@ def sync_tooling_safety_stock_transition(item, before_qty, after_qty, before_min
         now = timezone.now()
         ToolingItem.objects.filter(pk=item.pk).update(safety_stock_since=now)
         item.safety_stock_since = now
+
+
+def clear_safety_stock_timestamp_for_order(order):
+    if (order.is_deleted or order.procurement_phase != OrderRecord.PROCUREMENT_PURCHASE
+            or order.lifecycle_status not in (OrderRecord.LIFECYCLE_ACTIVE, OrderRecord.LIFECYCLE_WAIT_CONFIRM)):
+        return
+    if order.legacy_source == "TOOLING_SAFETY_STOCK" and order.legacy_id:
+        ToolingItem.objects.filter(pk=order.legacy_id).update(safety_stock_since=None)
+    elif order.part_id:
+        Part.objects.filter(pk=order.part_id).update(safety_stock_since=None)
