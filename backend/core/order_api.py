@@ -1589,6 +1589,16 @@ def delete_order(request, pk):
     order.deleted_at = timezone.now()
     order.deleted_by_employee = actor
     order.save(update_fields=["is_deleted", "deleted_at", "deleted_by_employee", "updated_at"])
+    if order.legacy_source == "TOOLING_SAFETY_STOCK" and order.legacy_id:
+        tooling = ToolingItem.objects.filter(pk=order.legacy_id).first()
+        if tooling:
+            sync_tooling_safety_stock_transition(tooling, tooling.quantity, tooling.quantity, tooling.min_quantity, tooling.min_quantity, force_entry=True)
+    elif order.part_id:
+        part = Part.objects.filter(pk=order.part_id).first()
+        if part:
+            from django.db.models import Sum
+            current_stock = part.inventory.aggregate(total=Sum("quantity"))["total"] or 0
+            sync_part_safety_stock_transition(part, current_stock, current_stock, force_entry=True)
     audit(actor, "SOFT_DELETE", "OrderRecord", order.id, before)
     return Response({"success": True})
 
@@ -1607,6 +1617,22 @@ def restore_order(request, pk):
     order.deleted_at = None
     order.deleted_by_employee = None
     order.save(update_fields=["is_deleted", "deleted_at", "deleted_by_employee", "updated_at"])
+    if order.lifecycle_status in (OrderRecord.LIFECYCLE_ACTIVE, OrderRecord.LIFECYCLE_WAIT_CONFIRM):
+        if order.legacy_source == "TOOLING_SAFETY_STOCK" and order.legacy_id:
+            ToolingItem.objects.filter(pk=order.legacy_id).update(safety_stock_since=None)
+        elif order.part_id:
+            Part.objects.filter(pk=order.part_id).update(safety_stock_since=None)
+    elif order.lifecycle_status == OrderRecord.LIFECYCLE_CANCELLED:
+        if order.legacy_source == "TOOLING_SAFETY_STOCK" and order.legacy_id:
+            tooling = ToolingItem.objects.filter(pk=order.legacy_id).first()
+            if tooling:
+                sync_tooling_safety_stock_transition(tooling, tooling.quantity, tooling.quantity, tooling.min_quantity, tooling.min_quantity, force_entry=True)
+        elif order.part_id:
+            part = Part.objects.filter(pk=order.part_id).first()
+            if part:
+                from django.db.models import Sum
+                current_stock = part.inventory.aggregate(total=Sum("quantity"))["total"] or 0
+                sync_part_safety_stock_transition(part, current_stock, current_stock, force_entry=True)
     audit(actor, "RESTORE", "OrderRecord", order.id, before)
     return Response(order_json(order_queryset().get(pk=order.pk)))
 
