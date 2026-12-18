@@ -99,6 +99,22 @@ export default function MobileDashboard() {
       setLoading(false);
     }
   }
+  const [selectedBackupParts, setSelectedBackupParts] = useState({});
+  const selectedBackupIds = Object.keys(selectedBackupParts);
+  const toggleBackupPart = (part, checked) => setSelectedBackupParts((current) => {
+    const next = { ...current };
+    if (checked) next[part.id] = true;
+    else delete next[part.id];
+    return next;
+  });
+  const toggleVisibleBackupParts = (checked) => setSelectedBackupParts((current) => {
+    const next = { ...current };
+    parts.forEach((part) => {
+      if (checked) next[part.id] = true;
+      else delete next[part.id];
+    });
+    return next;
+  });
   const selectedFastOrderRows = Object.values(selectedFastOrderParts);
   const toggleFastOrderPart = (part, checked) => setSelectedFastOrderParts((current) => {
     const next = { ...current };
@@ -129,7 +145,7 @@ export default function MobileDashboard() {
       subtitle="ค้นหา · เบิก · รับเข้า · ปรับยอด แบบมือถือ"
       actions={
         <>
-          <BackupDownloadButton type="stock" mobile />
+          <BackupDownloadButton type="stock" mobile selectedIds={selectedBackupIds} />
           {auth.can("can_view_parts") && auth.can("can_view_tooling") && auth.can("can_view_tools") && <BackupDownloadButton type="images" mobile />}
           {auth.can("can_edit_parts") && (
             <button
@@ -186,6 +202,17 @@ export default function MobileDashboard() {
         >
           <QrCode01Icon size={22} aria-hidden="true" />
         </button>
+      </div>
+      <div className="m-backup-select-row" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "4px 2px", fontSize: 13 }}>
+        <label style={{ display: "flex", alignItems: "center", gap: 7 }}>
+          <input
+            type="checkbox"
+            checked={parts.length > 0 && parts.every((part) => !!selectedBackupParts[part.id])}
+            onChange={(event) => toggleVisibleBackupParts(event.target.checked)}
+          />
+          เลือกทั้งหมดในหน้านี้เพื่อ Backup
+        </label>
+        <span>{selectedBackupIds.length} รายการ</span>
       </div>
       <div className="m-filter-row">
         <select
@@ -254,7 +281,14 @@ export default function MobileDashboard() {
               title="แตะเพื่อดูรายละเอียด"
               style={{ cursor: "pointer" }}
             >
-              <div className={`m-part-card-top${auth.can("can_add_fast_order_from_stock") && view === "active" ? " has-fast-order-select" : ""}`}>
+              <div className={`m-part-card-top${(auth.can("can_add_fast_order_from_stock") && view === "active") || true ? " has-fast-order-select" : ""}`}>
+                <input
+                  type="checkbox"
+                  aria-label={`เลือก ${p.sku} เพื่อ Backup`}
+                  checked={!!selectedBackupParts[p.id]}
+                  onClick={(event) => event.stopPropagation()}
+                  onChange={(event) => toggleBackupPart(p, event.target.checked)}
+                />
                 {auth.can("can_add_fast_order_from_stock") && view === "active" && (
                   <StockFastOrderCheckbox
                     part={p}
