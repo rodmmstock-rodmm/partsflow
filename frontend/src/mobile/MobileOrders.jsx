@@ -181,6 +181,11 @@ export default function MobileOrders() {
     }
   }
 
+  function clearPoSearchResults() {
+    setPoSearchResults([]);
+    setPoSearchError("");
+  }
+
   function selectPoSearchResult(result) {
     setYear(result.year);
     setMonth(result.month);
@@ -373,6 +378,7 @@ export default function MobileOrders() {
             className={tab === key ? "active" : ""}
             onClick={() => {
               setTab(key);
+              clearPoSearchResults();
               setQ("");
               setStatus("");
               setUrgency("all");
@@ -386,9 +392,9 @@ export default function MobileOrders() {
 
       <div className="m-month-nav-v9">
         <div>
-          <button onClick={() => setYear((value) => value - 1)}>‹</button>
+          <button onClick={() => { clearPoSearchResults(); setYear((value) => value - 1); }}>‹</button>
           <b>{year}</b>
-          <button onClick={() => setYear((value) => value + 1)}>›</button>
+          <button onClick={() => { clearPoSearchResults(); setYear((value) => value + 1); }}>›</button>
         </div>
         <div className="m-month-tabs-v9">
           {MONTHS.map((label, index) => (
