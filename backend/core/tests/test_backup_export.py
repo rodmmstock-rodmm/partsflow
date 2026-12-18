@@ -28,7 +28,7 @@ class BackupExportTests(TestCase):
         Part.objects.create(sku="BK-INACTIVE", name="Not selected", active=False)
 
         response = stock_backup(
-            self.factory.get(f"/api/backup/stock.xlsx/?ids={selected.id}")
+            self.factory.post("/api/backup/stock.xlsx/", {"ids": [str(selected.id)]}, format="json")
         )
         workbook = self.workbook_from(response)
 
@@ -44,7 +44,7 @@ class BackupExportTests(TestCase):
 
     @patch("core.backup_api.require_permission", return_value=(object(), None))
     def test_stock_backup_requires_explicit_selection(self, _permission):
-        response = stock_backup(self.factory.get("/api/backup/stock.xlsx/"))
+        response = stock_backup(self.factory.post("/api/backup/stock.xlsx/", {"ids": []}, format="json"))
         self.assertEqual(response.status_code, 400)
 
     @patch("core.backup_api.require_permission", return_value=(object(), None))
