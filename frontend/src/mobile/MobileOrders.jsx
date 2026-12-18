@@ -60,6 +60,10 @@ export default function MobileOrders() {
   const [monthlyActiveCounts, setMonthlyActiveCounts] = useState(null);
   const [options, setOptions] = useState({});
   const [q, setQ] = useState(deepLinkPart);
+  const [poSearchInput, setPoSearchInput] = useState("");
+  const [poSearchResults, setPoSearchResults] = useState([]);
+  const [poSearchBusy, setPoSearchBusy] = useState(false);
+  const [poSearchError, setPoSearchError] = useState("");
   const [focusAllMonths, setFocusAllMonths] = useState(Boolean(deepLinkPart));
   const [status, setStatus] = useState("");
   const [job, setJob] = useState("");
@@ -135,6 +139,56 @@ export default function MobileOrders() {
     setSelected(new Set());
     load();
   }, [tab, status, job, urgency, range.from, range.to, focusAllMonths]);
+
+  async function searchPoAcrossMonths(event) {
+    event?.preventDefault?.();
+    const term = poSearchInput.trim();
+    if (!term) {
+      setPoSearchResults([]);
+      setPoSearchError("");
+      return;
+    }
+    setPoSearchBusy(true);
+    setPoSearchError("");
+    setPoSearchResults([]);
+    try {
+      const params = new URLSearchParams({
+        view: tab,
+        q: term,
+        summary_year: String(year),
+        po_search: "1",
+      });
+      const data = await apiGet(`/orders/?${params}`, { cache: false });
+      const results = (data.results || []).map((row) => ({
+        poNumber: row.po_number,
+        year: Number(row.year),
+        month: Number(row.month) - 1,
+        count: Number(row.count || 0),
+      }));
+      setPoSearchResults(results);
+      if (!results.length) {
+        setPoSearchError(`ไม่พบ PO “${term}” ในปี ${year}`);
+      }
+    } catch (err) {
+      setPoSearchError(err.message || "ค้นหา PO ไม่สำเร็จ");
+    } finally {
+      setPoSearchBusy(false);
+    }
+  }
+
+  function clearPoSearchResults() {
+    setPoSearchResults([]);
+    setPoSearchError("");
+  }
+
+  function selectPoSearchResult(result) {
+    setYear(result.year);
+    setMonth(result.month);
+    setQ(result.poNumber);
+    setPoSearchInput(result.poNumber);
+    setPoSearchResults([]);
+    setPoSearchError("");
+  }
 
   const shown = useMemo(
     () => rows.filter((order) =>
@@ -319,6 +373,7 @@ export default function MobileOrders() {
             className={tab === key ? "active" : ""}
             onClick={() => {
               setTab(key);
+              clearPoSearchResults();
               setQ("");
               setStatus("");
               setUrgency("all");
@@ -332,9 +387,9 @@ export default function MobileOrders() {
 
       <div className="m-month-nav-v9">
         <div>
-          <button onClick={() => setYear((value) => value - 1)}>‹</button>
+          <button onClick={() => { clearPoSearchResults(); setYear((value) => value - 1); }}>‹</button>
           <b>{year}</b>
-          <button onClick={() => setYear((value) => value + 1)}>›</button>
+          <button onClick={() => { clearPoSearchResults(); setYear((value) => value + 1); }}>›</button>
         </div>
         <div className="m-month-tabs-v9">
           {MONTHS.map((label, index) => (
@@ -351,7 +406,40 @@ export default function MobileOrders() {
         </div>
       </div>
 
-      <MobileSearch value={q} onChange={setQ} placeholder="Order / PO / Part ID / Part / Machine..." />
+      <form className="m-po-search" onSubmit={searchPoAcrossMonths}>
+        <input
+          aria-label="ค้นหา PO ทุกเดือน"
+          value={poSearchInput}
+          onChange={(event) => {
+            setPoSearchInput(event.target.value);
+            clearPoSearchResults();
+          }}
+          placeholder="ค้นหาเลข PO ทุกเดือนในปีที่เลือก..."
+        />
+        <button type="submit" disabled={poSearchBusy}>
+          {poSearchBusy ? "ค้นหา..." : "ค้นหา PO"}
+        </button>
+      </form>
+      {poSearchResults.length > 0 && (
+        <div className="m-po-results">
+          <b>พบ PO {poSearchResults.length} ช่วงเดือน · เลือกเดือนที่ต้องการ</b>
+          {poSearchResults.map((result, index) => (
+            <button
+              type="button"
+              key={`${result.poNumber}-${result.year}-${result.month}`}
+              className={index === 0 ? "active" : ""}
+              onClick={() => selectPoSearchResult(result)}
+            >
+              <strong>{result.poNumber}</strong>
+              <span>{MONTHS[result.month]} {result.year}</span>
+              <small>{result.count} รายการ Order</small>
+            </button>
+          ))}
+        </div>
+      )}
+      {poSearchError && <p className="m-po-search-error">{poSearchError}</p>}
+
+            <MobileSearch value={q} onChange={setQ} placeholder="Order / PO / Part ID / Part / Machine..." />
 
       {tab === "normal" && (
         <div className="m-filter-row m-filter-row-wide">
@@ -545,6 +633,20 @@ export default function MobileOrders() {
           onSaved={() => { setQuotationMode(null); setSelected(new Set()); load(true); }}
         />
       )}
+      <style>{`
+        .m-po-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:10px 0;align-items:stretch}
+        .m-po-search input{min-width:0;width:100%;height:42px;border:1px solid #e2e8f0;border-radius:12px;padding:0 11px;font-size:12px;background:#fff;color:#334155}
+        .m-po-search button{height:42px;padding:0 13px;border:1px solid #2e6398;border-radius:12px;background:#2e6398;color:#fff;font-size:12px;font-weight:600;white-space:nowrap}
+        .m-po-search button:disabled{opacity:.6}
+        .m-po-results{display:grid;gap:6px;margin:0 0 10px;padding:10px;border:1px solid #e2e8f0;border-radius:12px;background:#fff}
+        .m-po-results>b{font-size:11px;color:#64748b}
+        .m-po-results>button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;text-align:left;padding:9px;border:1px solid #e2e8f0;border-radius:9px;background:#fff;color:#334155}
+        .m-po-results>button.active{border-color:#93c5fd;background:#eff6ff}
+        .m-po-results>button strong{font-size:12px;overflow-wrap:anywhere}
+        .m-po-results>button span{font-size:11px;color:#475569}
+        .m-po-results>button small{grid-column:1/-1;font-size:10px;color:#94a3b8}
+        .m-po-search-error{margin:0 0 10px;font-size:11px;color:#dc2626}
+      `}</style>
     </MobilePage>
   );
 }

@@ -243,6 +243,61 @@ def test_desktop_order_rfq_gmail_compose(browser):
     page.close()
 
 
+def test_mobile_po_search_across_months(browser):
+    page = browser.new_page(
+        viewport={"width": 390, "height": 844},
+        is_mobile=True,
+        has_touch=True,
+    )
+    login(page)
+    page.goto(f"{BASE_URL}/orders", wait_until="networkidle")
+
+    search = page.locator(".m-po-search")
+    search.wait_for(timeout=10000)
+    selected_year = page.locator(".m-month-nav-v9 > div").first.locator("b").inner_text().strip()
+    assert re.fullmatch(r"\d{4}", selected_year), f"Could not read selected year: {selected_year!r}"
+    search.get_by_label("ค้นหา PO ทุกเดือน").fill("PO-MOBILE-E2E-")
+
+    def run_search():
+        search.get_by_label("ค้นหา PO ทุกเดือน").fill("PO-MOBILE-E2E-")
+        with page.expect_response(
+            lambda response: "/api/orders/?" in response.url and "po_search=1" in response.url,
+            timeout=15000,
+        ) as search_response:
+            search.get_by_role("button", name="ค้นหา PO").click()
+        response = search_response.value
+        assert response.status == 200, f"Mobile PO search failed: {response.status} {response.text()}"
+        results = page.locator(".m-po-results > button")
+        results.first.wait_for(timeout=10000)
+        assert results.count() == 2, f"Expected two month results, got {results.count()}: URL={response.url}; payload={response.json()}; UI={page.locator('.m-po-results').inner_text()}"
+        return results
+
+    results = run_search()
+    february = results.filter(has_text="ก.พ.")
+    assert february.count() == 1, page.locator(".m-po-results").inner_text()
+    with page.expect_response(
+        lambda response: "/api/orders/?" in response.url and "po_search=1" not in response.url,
+        timeout=15000,
+    ) as feb_response:
+        february.click()
+    assert feb_response.value.status == 200, feb_response.value.text()
+    assert f"date_from={selected_year}-02-01" in feb_response.value.url, feb_response.value.url
+    page.locator(".m-order-card").filter(has_text="PO Search E2E February").wait_for(timeout=10000)
+
+    results = run_search()
+    january = results.filter(has_text="ม.ค.")
+    assert january.count() == 1, page.locator(".m-po-results").inner_text()
+    with page.expect_response(
+        lambda response: "/api/orders/?" in response.url and "po_search=1" not in response.url,
+        timeout=15000,
+    ) as jan_response:
+        january.click()
+    assert jan_response.value.status == 200, jan_response.value.text()
+    assert f"date_from={selected_year}-01-01" in jan_response.value.url, jan_response.value.url
+    page.locator(".m-order-card").filter(has_text="PO Search E2E January").wait_for(timeout=10000)
+    page.close()
+
+
 def test_mobile_order_rfq_gmail_compose(browser):
     page = browser.new_page(
         viewport={"width": 390, "height": 844},
@@ -261,6 +316,7 @@ def main():
         browser = playwright.chromium.launch()
         try:
             test_desktop_order_rfq_gmail_compose(browser)
+            test_mobile_po_search_across_months(browser)
             test_mobile_order_rfq_gmail_compose(browser)
         finally:
             browser.close()

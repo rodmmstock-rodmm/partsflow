@@ -100,4 +100,34 @@ for number, part_name, sku in [
         },
     )
 
+# Dedicated cross-month PO-search fixtures. Each PO remains unique; the shared
+# prefix lets the browser test verify results from multiple months in one year.
+from datetime import date
+search_year = timezone.localdate().year
+for month, suffix, part_name in [
+    (1, "01", "PO Search E2E January"),
+    (2, "02", "PO Search E2E February"),
+]:
+    OrderRecord.objects.update_or_create(
+        order_number=f"ORD-PO-SEARCH-E2E-{suffix}",
+        defaults={
+            "order_date": date(search_year, month, 10),
+            "factory": "MM-4",
+            "procurement_phase": OrderRecord.PROCUREMENT_PURCHASE,
+            "machine": machine,
+            "job": "REPAIR",
+            "part_name": part_name,
+            "part_detail": "Disposable PO search browser test item",
+            "maker_text": "E2E Maker",
+            "amount": 1,
+            "unit_text": "EA",
+            "ordered_by": employee,
+            "status": OrderRecord.STATUS_NEW,
+            "lifecycle_status": OrderRecord.LIFECYCLE_ACTIVE,
+            "cancel_status": False,
+            "is_deleted": False,
+            "po_number": f"PO-MOBILE-E2E-{search_year}-{suffix}",
+        },
+    )
+
 print("Seeded isolated RFQ E2E fixtures: permission, Vendor, Contact, Machine, and two active Orders.")
