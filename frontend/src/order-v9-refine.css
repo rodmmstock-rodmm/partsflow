@@ -376,3 +376,31 @@
   line-height:1.2;
   white-space:nowrap;
 }
+
+
+/* Desktop PO search results must escape the month card's stacking/overflow layer. */
+@media (min-width:768px){
+  .order-nav-v9{
+    position:relative;
+    z-index:40;
+    overflow:visible;
+  }
+  .order-month-head-v9,
+  .order-po-search-v9{
+    position:relative;
+    overflow:visible;
+  }
+  .order-po-search-v9{
+    z-index:41;
+  }
+  .order-po-results-v9{
+    z-index:1000;
+    pointer-events:auto;
+  }
+  .order-po-results-v9 button{
+    position:relative;
+    z-index:1;
+    cursor:pointer;
+    pointer-events:auto;
+  }
+}
