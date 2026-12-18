@@ -77,12 +77,26 @@ def stock_backup(request):
     if error:
         return error
 
+    # Stock backups are intentionally limited to the Part records explicitly
+    # selected in the UI. Never fall back to exporting the entire inventory.
+    raw_ids = request.query_params.get("ids", "")
+    selected_ids = list(dict.fromkeys(value.strip() for value in raw_ids.split(",") if value.strip()))
+    if not selected_ids:
+        return HttpResponse("กรุณาเลือกรายการ Stock ที่ต้องการ Backup", status=400)
+    if len(selected_ids) > 1000:
+        return HttpResponse("เลือก Backup ได้สูงสุด 1,000 รายการต่อครั้ง", status=400)
+
     parts = list(
-        Part.objects.select_related("maker", "unit", "default_supplier", "location")
+        Part.objects.filter(id__in=selected_ids)
+        .select_related("maker", "unit", "default_supplier", "location")
         .order_by("sku")
     )
+    if len(parts) != len(selected_ids):
+        return HttpResponse("พบรายการที่เลือกไม่ครบ กรุณาโหลดหน้า Stock ใหม่แล้วลองอีกครั้ง", status=400)
+
     inventory_rows = list(
-        Inventory.objects.select_related("part", "part__unit", "location")
+        Inventory.objects.filter(part_id__in=selected_ids)
+        .select_related("part", "part__unit", "location")
         .order_by("part__sku", "location__code")
     )
     totals = {}
@@ -90,32 +104,23 @@ def stock_backup(request):
         totals[item.part_id] = totals.get(item.part_id, 0) + (item.quantity or 0)
 
     workbook = Workbook()
-    _metadata_sheet(
-        workbook,
-        "Stock",
-        len(parts),
-        "รายการอะไหล่ทั้งหมดทั้ง Active และ Inactive พร้อมยอดคงเหลือรวมและยอดแยกตามตำแหน่งจัดเก็บ ไม่รวมประวัติรับเข้า เบิก และปรับยอด",
-    )
+    workbook.remove(workbook.active)
     _write_sheet(
         workbook,
-        "รายการอะไหล่",
+        "Stock",
         [
-            "SKU", "Part ID", "Legacy Source", "Legacy ID", "ชื่ออะไหล่", "รายละเอียด",
-            "Maker", "Maker ID", "หน่วย", "Unit ID", "Supplier", "Supplier ID",
-            "ตำแหน่งหลัก", "Location ID", "ยอดคงเหลือรวม", "Min Stock", "Max Stock",
+            "Part ID", "ชื่ออะไหล่", "รายละเอียด", "Maker", "Maker ID", "หน่วย",
+            "Supplier", "ตำแหน่งหลัก", "ยอดคงเหลือรวม", "Min Stock", "Max Stock",
             "Reorder Qty", "Vendor Lead Time (วัน)", "Purchasing Lead Time (วัน)",
             "Total Lead Time (วัน)", "ราคาซื้อล่าสุด", "Critical", "สถานะ",
             "Image Path / URL", "หมายเหตุ", "Created At", "Updated At",
         ],
         [
             [
-                part.sku, str(part.id), part.legacy_source, part.legacy_id,
-                part.name, part.description, part.maker.name if part.maker else "",
+                part.sku, part.name, part.description, part.maker.name if part.maker else "",
                 str(part.maker_id or ""), part.unit.code if part.unit else "",
-                str(part.unit_id or ""),
                 part.default_supplier.name if part.default_supplier else "",
-                str(part.default_supplier_id or ""),
-                part.location.code if part.location else "", str(part.location_id or ""),
+                part.location.code if part.location else "",
                 totals.get(part.id, 0), part.min_stock, part.max_stock, part.reorder_qty,
                 part.vendor_lead_time_days, part.purchasing_lead_time_days,
                 part.total_lead_time_days, part.last_purchase_price,
@@ -126,25 +131,8 @@ def stock_backup(request):
             for part in parts
         ],
     )
-    _write_sheet(
-        workbook,
-        "ยอดตามตำแหน่ง",
-        ["Inventory ID", "Legacy Source", "Legacy ID", "Part ID", "SKU", "ชื่ออะไหล่", "Location ID", "ตำแหน่งจัดเก็บ", "คลัง", "จำนวนคงเหลือ", "หน่วย", "Created At", "Updated At"],
-        [
-            [
-                str(row.id), row.legacy_source, row.legacy_id, str(row.part_id),
-                row.part.sku, row.part.name, str(row.location_id or ""),
-                row.location.code if row.location else "",
-                row.location.warehouse if row.location else "",
-                row.quantity, row.part.unit.code if row.part.unit else "",
-                row.created_at, row.updated_at,
-            ]
-            for row in inventory_rows
-        ],
-    )
     stamp = timezone.localtime(timezone.now()).strftime("%Y%m%d_%H%M")
     return _excel_response(workbook, f"partsflow_stock_backup_{stamp}.xlsx")
-
 
 @csrf_exempt
 @api_view(["GET"])
