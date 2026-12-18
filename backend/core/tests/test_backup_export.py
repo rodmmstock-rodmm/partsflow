@@ -83,5 +83,9 @@ class BackupExportTests(TestCase):
                 (tooling_backup, "/api/backup/tooling.xlsx/"),
                 (gauge_control_backup, "/api/backup/gauge-control.xlsx/"),
             ):
-                response = view(self.factory.get(path))
+                request = (
+                    self.factory.post(path, {"ids": []}, format="json")
+                    if view is stock_backup else self.factory.get(path)
+                )
+                response = view(request)
                 self.assertEqual(response.status_code, 403)
