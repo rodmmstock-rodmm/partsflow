@@ -70,7 +70,7 @@ def _excel_response(workbook, filename):
 
 
 @csrf_exempt
-@api_view(["GET"])
+@api_view(["POST"])
 @permission_classes([AllowAny])
 def stock_backup(request):
     _, error = require_permission(request, "can_view_parts")
@@ -79,8 +79,10 @@ def stock_backup(request):
 
     # Stock backups are intentionally limited to the Part records explicitly
     # selected in the UI. Never fall back to exporting the entire inventory.
-    raw_ids = request.query_params.get("ids", "")
-    selected_ids = list(dict.fromkeys(value.strip() for value in raw_ids.split(",") if value.strip()))
+    raw_ids = request.data.get("ids", [])
+    if not isinstance(raw_ids, list):
+        return HttpResponse("รูปแบบรายการที่เลือกไม่ถูกต้อง", status=400)
+    selected_ids = list(dict.fromkeys(str(value).strip() for value in raw_ids if str(value).strip()))
     if not selected_ids:
         return HttpResponse("กรุณาเลือกรายการ Stock ที่ต้องการ Backup", status=400)
     if len(selected_ids) > 1000:
