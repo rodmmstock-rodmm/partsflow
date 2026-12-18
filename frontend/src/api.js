@@ -306,11 +306,13 @@ export async function apiUpload(path, formData) {
   return data;
 }
 
-export async function apiDownload(path, fallbackName = "download") {
+export async function apiDownload(path, fallbackName = "download", options = {}) {
   const token = getAuthToken();
-  const headers = {};
+  const headers = { ...(options.headers || {}) };
   if (token) headers.Authorization = `Bearer ${token}`;
+  if (options.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
   const response = await fetch(`${API_BASE}${path}`, {
+    ...options,
     headers,
     cache: "no-store",
   });

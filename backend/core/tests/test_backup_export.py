@@ -23,20 +23,29 @@ class BackupExportTests(TestCase):
         return load_workbook(BytesIO(response.content), read_only=True)
 
     @patch("core.backup_api.require_permission", return_value=(object(), None))
-    def test_stock_backup_contains_all_parts_and_no_history_sheet(self, _permission):
-        Part.objects.create(sku="BK-ACTIVE", name="Active part", active=True)
-        Part.objects.create(sku="BK-INACTIVE", name="Inactive part", active=False)
+    def test_stock_backup_exports_only_selected_parts_in_one_sheet(self, _permission):
+        selected = Part.objects.create(sku="BK-ACTIVE", name="Selected part", active=True)
+        Part.objects.create(sku="BK-INACTIVE", name="Not selected", active=False)
 
-        response = stock_backup(self.factory.get("/api/backup/stock.xlsx/"))
+        response = stock_backup(
+            self.factory.post("/api/backup/stock.xlsx/", {"ids": [str(selected.id)]}, format="json")
+        )
         workbook = self.workbook_from(response)
 
-        self.assertEqual(
-            workbook.sheetnames,
-            ["ข้อมูลการสำรอง", "รายการอะไหล่", "ยอดตามตำแหน่ง"],
+        self.assertEqual(workbook.sheetnames, ["Stock"])
+        rows = list(workbook["Stock"].values)
+        self.assertEqual(rows[0][0], "Part ID")
+        self.assertEqual(rows[1][0], "BK-ACTIVE")
+        self.assertEqual(len(rows), 2)
+        self.assertFalse(
+            {"Legacy Source", "Legacy ID", "Unit ID", "Supplier ID", "Location ID"}
+            & set(rows[0])
         )
-        rows = list(workbook["รายการอะไหล่"].values)
-        skus = {row[0] for row in rows[1:]}
-        self.assertEqual(skus, {"BK-ACTIVE", "BK-INACTIVE"})
+
+    @patch("core.backup_api.require_permission", return_value=(object(), None))
+    def test_stock_backup_requires_explicit_selection(self, _permission):
+        response = stock_backup(self.factory.post("/api/backup/stock.xlsx/", {"ids": []}, format="json"))
+        self.assertEqual(response.status_code, 400)
 
     @patch("core.backup_api.require_permission", return_value=(object(), None))
     def test_tooling_backup_includes_inactive_records(self, _permission):
@@ -74,5 +83,9 @@ class BackupExportTests(TestCase):
                 (tooling_backup, "/api/backup/tooling.xlsx/"),
                 (gauge_control_backup, "/api/backup/gauge-control.xlsx/"),
             ):
-                response = view(self.factory.get(path))
+                request = (
+                    self.factory.post(path, {"ids": []}, format="json")
+                    if view is stock_backup else self.factory.get(path)
+                )
+                response = view(request)
                 self.assertEqual(response.status_code, 403)

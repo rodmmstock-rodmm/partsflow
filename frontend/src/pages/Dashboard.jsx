@@ -557,6 +557,22 @@ export default function Dashboard() {
   const [detail, setDetail] = useState(null);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [selectedFastOrderParts, setSelectedFastOrderParts] = useState({});
+  const [selectedBackupParts, setSelectedBackupParts] = useState({});
+  const selectedBackupIds = Object.keys(selectedBackupParts);
+  const toggleBackupPart = (part, checked) => setSelectedBackupParts((current) => {
+    const next = { ...current };
+    if (checked) next[part.id] = true;
+    else delete next[part.id];
+    return next;
+  });
+  const toggleVisibleBackupParts = (checked) => setSelectedBackupParts((current) => {
+    const next = { ...current };
+    parts.forEach((part) => {
+      if (checked) next[part.id] = true;
+      else delete next[part.id];
+    });
+    return next;
+  });
   const selectedFastOrderRows = Object.values(selectedFastOrderParts);
   const toggleFastOrderPart = (part, checked) => setSelectedFastOrderParts((current) => {
     const next = { ...current };
@@ -710,7 +726,7 @@ export default function Dashboard() {
         title="Stock"
         actions={
           <>
-            <BackupDownloadButton type="stock" />
+            <BackupDownloadButton type="stock" selectedIds={selectedBackupIds} />
             {auth.can("can_view_parts") && auth.can("can_view_tooling") && auth.can("can_view_tools") && <BackupDownloadButton type="images" />}
             {auth.can("can_view_spare_sets") && <button className="btn ghost" onClick={() => navigate("/spare-sets")}>⚙ ชุดอะไหล่เครื่องจักร</button>}
             {auth.can("can_edit_parts") && (
@@ -812,6 +828,14 @@ export default function Dashboard() {
               <table className="dashboard-stock-table">
                 <thead>
                   <tr>
+                    <th>
+                      <input
+                        type="checkbox"
+                        aria-label="เลือก Stock ทั้งหมดในหน้านี้เพื่อ Backup"
+                        checked={parts.length > 0 && parts.every((part) => !!selectedBackupParts[part.id])}
+                        onChange={(event) => toggleVisibleBackupParts(event.target.checked)}
+                      />
+                    </th>
                     {auth.can("can_add_fast_order_from_stock") && partView === "active" && (
                       <th><input type="checkbox" aria-label="เลือกอะไหล่ทั้งหมดในหน้านี้" checked={parts.length > 0 && parts.filter((part) => part.active !== false).every((part) => !!selectedFastOrderParts[part.id])} onChange={(event) => toggleVisibleFastOrderParts(event.target.checked)} /></th>
                     )}
@@ -847,6 +871,14 @@ export default function Dashboard() {
                         title="คลิกเพื่อดูรายละเอียด"
                         style={{ cursor: "pointer" }}
                       >
+                        <td onClick={(event) => event.stopPropagation()}>
+                          <input
+                            type="checkbox"
+                            aria-label={`เลือก ${part.sku} เพื่อ Backup`}
+                            checked={!!selectedBackupParts[part.id]}
+                            onChange={(event) => toggleBackupPart(part, event.target.checked)}
+                          />
+                        </td>
                         {auth.can("can_add_fast_order_from_stock") && partView === "active" && (
                           <td onClick={(event) => event.stopPropagation()}>
                             {!inactive && <StockFastOrderCheckbox part={part} checked={!!selectedFastOrderParts[part.id]} onChange={(checked) => toggleFastOrderPart(part, checked)} />}
