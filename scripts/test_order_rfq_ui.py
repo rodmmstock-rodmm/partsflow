@@ -254,7 +254,8 @@ def test_mobile_po_search_across_months(browser):
 
     search = page.locator(".m-po-search")
     search.wait_for(timeout=10000)
-    search.get_by_label("ค้นหา PO ทุกเดือน").fill(f"PO-MOBILE-E2E-{__import__('datetime').date.today().year}")
+    selected_year = page.locator(".m-month-nav-v9 > div > b").inner_text()
+    search.get_by_label("ค้นหา PO ทุกเดือน").fill(f"PO-MOBILE-E2E-{selected_year}")
     with page.expect_response(
         lambda response: "/api/orders/?" in response.url and "po_search=1" in response.url,
         timeout=15000,
@@ -275,7 +276,7 @@ def test_mobile_po_search_across_months(browser):
         january.click()
     assert month_response.value.status == 200, month_response.value.text()
     page.locator(".m-order-card").filter(has_text="PO Search E2E January").wait_for(timeout=10000)
-    assert re.search(r"date_from=\d{4}-01-01", month_response.value.url), month_response.value.url
+    assert f"date_from={selected_year}-01-01" in month_response.value.url, month_response.value.url
     page.close()
 
 
