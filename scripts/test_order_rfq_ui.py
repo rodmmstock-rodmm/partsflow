@@ -259,6 +259,7 @@ def test_mobile_po_search_across_months(browser):
     search.get_by_label("ค้นหา PO ทุกเดือน").fill("PO-MOBILE-E2E-")
 
     def run_search():
+        search.get_by_label("ค้นหา PO ทุกเดือน").fill("PO-MOBILE-E2E-")
         with page.expect_response(
             lambda response: "/api/orders/?" in response.url and "po_search=1" in response.url,
             timeout=15000,
