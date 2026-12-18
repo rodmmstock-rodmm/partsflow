@@ -298,6 +298,45 @@ def test_mobile_po_search_across_months(browser):
     page.close()
 
 
+def test_desktop_po_search_results_are_clickable(browser):
+    page = browser.new_page(viewport={"width": 1440, "height": 1000})
+    login(page)
+    page.goto(f"{BASE_URL}/orders", wait_until="networkidle")
+
+    search = page.locator(".order-po-search-v9")
+    search.wait_for(timeout=10000)
+    selected_year = page.locator(".order-month-year-v9 b").inner_text().strip()
+    assert re.fullmatch(r"\d{4}", selected_year), f"Could not read selected year: {selected_year!r}"
+
+    search.get_by_label("ค้นหา PO ทุกเดือน").fill("PO-MOBILE-E2E-")
+    with page.expect_response(
+        lambda response: "/api/orders/?" in response.url and "po_search=1" in response.url,
+        timeout=15000,
+    ) as search_response:
+        search.get_by_role("button", name="ค้นหา PO").click()
+    response = search_response.value
+    assert response.status == 200, f"Desktop PO search failed: {response.status} {response.text()}"
+
+    results = page.locator(".order-po-results-v9 > button")
+    results.first.wait_for(timeout=10000)
+    assert results.count() == 2, (
+        f"Expected two desktop month results, got {results.count()}: "
+        f"{page.locator('.order-po-results-v9').inner_text()}"
+    )
+    february = results.filter(has_text="ก.พ.")
+    assert february.count() == 1, page.locator(".order-po-results-v9").inner_text()
+    with page.expect_response(
+        lambda item: "/api/orders/?" in item.url and "po_search=1" not in item.url,
+        timeout=15000,
+    ) as month_response:
+        february.click()
+    loaded = month_response.value
+    assert loaded.status == 200, loaded.text()
+    assert f"date_from={selected_year}-02-01" in loaded.url, loaded.url
+    page.locator("tbody tr").filter(has_text="PO Search E2E February").wait_for(timeout=10000)
+    page.close()
+
+
 def test_mobile_order_rfq_gmail_compose(browser):
     page = browser.new_page(
         viewport={"width": 390, "height": 844},
@@ -316,6 +355,7 @@ def main():
         browser = playwright.chromium.launch()
         try:
             test_desktop_order_rfq_gmail_compose(browser)
+            test_desktop_po_search_results_are_clickable(browser)
             test_mobile_po_search_across_months(browser)
             test_mobile_order_rfq_gmail_compose(browser)
         finally:
