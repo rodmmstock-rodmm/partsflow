@@ -306,7 +306,7 @@ def test_desktop_po_search_results_are_clickable(browser):
     search = page.locator(".order-po-search-v9")
     search.wait_for(timeout=10000)
     selected_year = page.locator(".order-month-year-v9 b").inner_text().strip()
-    assert re.fullmatch(r"\\d{4}", selected_year), f"Could not read selected year: {selected_year!r}"
+    assert re.fullmatch(r"\d{4}", selected_year), f"Could not read selected year: {selected_year!r}"
 
     search.get_by_label("ค้นหา PO ทุกเดือน").fill("PO-MOBILE-E2E-")
     with page.expect_response(
