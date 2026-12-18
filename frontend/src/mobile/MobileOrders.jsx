@@ -166,12 +166,7 @@ export default function MobileOrders() {
         count: Number(row.count || 0),
       }));
       setPoSearchResults(results);
-      if (results.length) {
-        const latest = results[0];
-        setYear(latest.year);
-        setMonth(latest.month);
-        setQ(latest.poNumber);
-      } else {
+      if (!results.length) {
         setPoSearchError(`ไม่พบ PO “${term}” ในปี ${year}`);
       }
     } catch (err) {
