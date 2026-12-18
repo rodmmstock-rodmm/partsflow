@@ -34,6 +34,7 @@ export default function ToolingKeys() {
   const [returnTarget, setReturnTarget] = useState(null);
   const [editLoan, setEditLoan] = useState(null);
   const [confirmTarget, setConfirmTarget] = useState(null);
+  const [managerPhoto, setManagerPhoto] = useState(null);
   const [borrowForm, setBorrowForm] = useState({ borrower_employee_id: "", remark: "" });
   const [returnRemark, setReturnRemark] = useState("");
   const [busy, setBusy] = useState(false);
@@ -197,7 +198,8 @@ export default function ToolingKeys() {
                 <small style={{ display: "block", marginBottom: 7 }}>ผู้ดูแลรถเครื่องมือ</small>
                 {key.managers?.length ? <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
                   {key.managers.map((person) => <div key={person.id} title={person.name} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12 }}>
-                    <EmployeeAvatar employee={person} size={34} /><span>{person.name}</span>
+                    {person.image_url ? <button type="button" aria-label={`ขยายรูปผู้ดูแล ${person.name}`} onClick={() => setManagerPhoto(person)} style={{ display: "inline-flex", padding: 0, border: 0, borderRadius: "50%", background: "transparent", cursor: "zoom-in" }}><EmployeeAvatar employee={person} size={34} /></button> : <EmployeeAvatar employee={person} size={34} />}
+                    <span>{person.name}</span>
                   </div>)}
                 </div> : <small style={{ color: "var(--muted,#64748b)" }}>ยังไม่ได้กำหนดผู้ดูแล</small>}
               </div>
@@ -306,6 +308,12 @@ export default function ToolingKeys() {
           <label className="field"><span>หมายเหตุการคืน</span><textarea value={editLoan.return_remark} onChange={(e) => setEditLoan({ ...editLoan, return_remark: e.target.value })} /></label>
           <div className="modal-actions"><button type="button" className="btn ghost" onClick={() => setEditLoan(null)}>ยกเลิก</button><button className="btn primary" disabled={busy}>บันทึกประวัติ</button></div>
         </form>
+      </Modal>}
+
+      {managerPhoto && <Modal title={`รูปผู้ดูแล ${managerPhoto.name}`} onClose={() => setManagerPhoto(null)}>
+        <div style={{ display: "flex", justifyContent: "center", alignItems: "center", padding: 8 }}>
+          <img src={managerPhoto.image_url} alt={`รูปผู้ดูแล ${managerPhoto.name}`} style={{ display: "block", maxWidth: "min(100%, 520px)", maxHeight: "70vh", width: "auto", height: "auto", objectFit: "contain", borderRadius: 12 }} />
+        </div>
       </Modal>}
 
       {confirmTarget && <Modal title="ยืนยันการลบ" onClose={() => setConfirmTarget(null)}>
