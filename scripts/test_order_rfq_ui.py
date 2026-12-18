@@ -275,7 +275,7 @@ def test_mobile_po_search_across_months(browser):
         january.click()
     assert month_response.value.status == 200, month_response.value.text()
     page.locator(".m-order-card").filter(has_text="PO Search E2E January").wait_for(timeout=10000)
-    assert "date_from=2026-01-01" in month_response.value.url or "date_from=" in month_response.value.url and "01-01" in month_response.value.url, month_response.value.url
+    assert re.search(r"date_from=\\d{4}-01-01", month_response.value.url), month_response.value.url
     page.close()
 
 
