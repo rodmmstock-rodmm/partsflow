@@ -417,7 +417,7 @@ export default function MobileOrders() {
           value={poSearchInput}
           onChange={(event) => {
             setPoSearchInput(event.target.value);
-            setPoSearchError("");
+            clearPoSearchResults();
           }}
           placeholder="ค้นหาเลข PO ทุกเดือนในปีที่เลือก..."
         />
