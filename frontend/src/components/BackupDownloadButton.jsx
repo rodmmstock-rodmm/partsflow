@@ -9,7 +9,7 @@ const BACKUP_PATHS = {
   images: ["/backup/images.zip/", "partsflow_images_backup.zip"],
 };
 
-export default function BackupDownloadButton({ type, mobile = false }) {
+export default function BackupDownloadButton({ type, mobile = false, selectedIds = [] }) {
   const [busy, setBusy] = useState(false);
   const { showToast } = useFeedback();
   const config = BACKUP_PATHS[type];
@@ -20,7 +20,10 @@ export default function BackupDownloadButton({ type, mobile = false }) {
     if (busy) return;
     setBusy(true);
     try {
-      await apiDownload(config[0], config[1]);
+      const path = type === "stock"
+        ? `${config[0]}?ids=${encodeURIComponent(selectedIds.join(","))}`
+        : config[0];
+      await apiDownload(path, config[1]);
       showToast(type === "images" ? "ดาวน์โหลด Backup รูปภาพสำเร็จ" : "ดาวน์โหลดไฟล์ Backup สำเร็จ", "success");
     } catch (error) {
       showToast(error.message || "ดาวน์โหลดไฟล์ Backup ไม่สำเร็จ", "error");
@@ -34,10 +37,10 @@ export default function BackupDownloadButton({ type, mobile = false }) {
       type="button"
       className={mobile ? "m-icon-action backup-download-btn" : "btn ghost backup-download-btn"}
       onClick={download}
-      disabled={busy}
-      title={type === "images" ? "ดาวน์โหลดรูปภาพ Stock, Tooling และ Gauge Control เป็น ZIP" : "ดาวน์โหลดข้อมูล Backup เป็น Excel"}
+      disabled={busy || (type === "stock" && selectedIds.length === 0)}
+      title={type === "images" ? "ดาวน์โหลดรูปภาพ Stock, Tooling และ Gauge Control เป็น ZIP" : type === "stock" ? `Backup Excel เฉพาะ ${selectedIds.length} รายการที่เลือก` : "ดาวน์โหลดข้อมูล Backup เป็น Excel"}
     >
-      {busy ? "กำลังเตรียมไฟล์..." : type === "images" ? "⬇ Backup รูปภาพ" : "⬇ Backup Excel"}
+      {busy ? "กำลังเตรียมไฟล์..." : type === "images" ? "⬇ Backup รูปภาพ" : type === "stock" ? `⬇ Backup Excel (${selectedIds.length})` : "⬇ Backup Excel"}
     </button>
   );
 }
