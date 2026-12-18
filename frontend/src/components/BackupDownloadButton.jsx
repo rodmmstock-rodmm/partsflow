@@ -20,10 +20,15 @@ export default function BackupDownloadButton({ type, mobile = false, selectedIds
     if (busy) return;
     setBusy(true);
     try {
-      const path = type === "stock"
-        ? `${config[0]}?ids=${encodeURIComponent(selectedIds.join(","))}`
-        : config[0];
-      await apiDownload(path, config[1]);
+      const path = config[0].endsWith("/") ? config[0] : `${config[0]}/`;
+      if (type === "stock") {
+        await apiDownload(path, config[1], {
+          method: "POST",
+          body: JSON.stringify({ ids: selectedIds }),
+        });
+      } else {
+        await apiDownload(path, config[1]);
+      }
       showToast(type === "images" ? "ดาวน์โหลด Backup รูปภาพสำเร็จ" : "ดาวน์โหลดไฟล์ Backup สำเร็จ", "success");
     } catch (error) {
       showToast(error.message || "ดาวน์โหลดไฟล์ Backup ไม่สำเร็จ", "error");
