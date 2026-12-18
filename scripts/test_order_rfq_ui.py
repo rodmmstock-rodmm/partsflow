@@ -267,7 +267,7 @@ def test_mobile_po_search_across_months(browser):
         assert response.status == 200, f"Mobile PO search failed: {response.status} {response.text()}"
         results = page.locator(".m-po-results > button")
         results.first.wait_for(timeout=10000)
-        assert results.count() == 2, f"Expected two month results, got {results.count()}: {page.locator('.m-po-results').inner_text()}"
+        assert results.count() == 2, f"Expected two month results, got {results.count()}: URL={response.url}; payload={response.json()}; UI={page.locator('.m-po-results').inner_text()}"
         return results
 
     results = run_search()
