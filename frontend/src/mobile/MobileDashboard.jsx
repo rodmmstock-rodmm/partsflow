@@ -281,7 +281,7 @@ export default function MobileDashboard() {
               title="แตะเพื่อดูรายละเอียด"
               style={{ cursor: "pointer" }}
             >
-              <div className={`m-part-card-top${(auth.can("can_add_fast_order_from_stock") && view === "active") || true ? " has-fast-order-select" : ""}`}>
+              <div className="m-part-card-top has-fast-order-select">
                 <input
                   type="checkbox"
                   aria-label={`เลือก ${p.sku} เพื่อ Backup`}
