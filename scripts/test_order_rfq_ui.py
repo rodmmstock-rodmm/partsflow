@@ -256,27 +256,43 @@ def test_mobile_po_search_across_months(browser):
     search.wait_for(timeout=10000)
     selected_year = page.locator(".m-month-nav-v9 > div > b").inner_text()
     search.get_by_label("ค้นหา PO ทุกเดือน").fill(f"PO-MOBILE-E2E-{selected_year}")
-    with page.expect_response(
-        lambda response: "/api/orders/?" in response.url and "po_search=1" in response.url,
-        timeout=15000,
-    ) as search_response:
-        search.get_by_role("button", name="ค้นหา PO").click()
-    response = search_response.value
-    assert response.status == 200, f"Mobile PO search failed: {response.status} {response.text()}"
-    results = page.locator(".m-po-results > button")
-    results.first.wait_for(timeout=10000)
-    assert results.count() == 2, f"Expected two month results, got {results.count()}: {page.locator('.m-po-results').inner_text()}"
-    january = results.filter(has_text="ม.ค.")
-    assert january.count() == 1, page.locator(".m-po-results").inner_text()
 
+    def run_search():
+        with page.expect_response(
+            lambda response: "/api/orders/?" in response.url and "po_search=1" in response.url,
+            timeout=15000,
+        ) as search_response:
+            search.get_by_role("button", name="ค้นหา PO").click()
+        response = search_response.value
+        assert response.status == 200, f"Mobile PO search failed: {response.status} {response.text()}"
+        results = page.locator(".m-po-results > button")
+        results.first.wait_for(timeout=10000)
+        assert results.count() == 2, f"Expected two month results, got {results.count()}: {page.locator('.m-po-results').inner_text()}"
+        return results
+
+    results = run_search()
+    february = results.filter(has_text="ก.พ.")
+    assert february.count() == 1, page.locator(".m-po-results").inner_text()
     with page.expect_response(
         lambda response: "/api/orders/?" in response.url and "po_search=1" not in response.url,
         timeout=15000,
-    ) as month_response:
+    ) as feb_response:
+        february.click()
+    assert feb_response.value.status == 200, feb_response.value.text()
+    assert f"date_from={selected_year}-02-01" in feb_response.value.url, feb_response.value.url
+    page.locator(".m-order-card").filter(has_text="PO Search E2E February").wait_for(timeout=10000)
+
+    results = run_search()
+    january = results.filter(has_text="ม.ค.")
+    assert january.count() == 1, page.locator(".m-po-results").inner_text()
+    with page.expect_response(
+        lambda response: "/api/orders/?" in response.url and "po_search=1" not in response.url,
+        timeout=15000,
+    ) as jan_response:
         january.click()
-    assert month_response.value.status == 200, month_response.value.text()
+    assert jan_response.value.status == 200, jan_response.value.text()
+    assert f"date_from={selected_year}-01-01" in jan_response.value.url, jan_response.value.url
     page.locator(".m-order-card").filter(has_text="PO Search E2E January").wait_for(timeout=10000)
-    assert f"date_from={selected_year}-01-01" in month_response.value.url, month_response.value.url
     page.close()
 
 
