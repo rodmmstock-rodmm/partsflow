@@ -255,7 +255,7 @@ def test_mobile_po_search_across_months(browser):
     search = page.locator(".m-po-search")
     search.wait_for(timeout=10000)
     selected_year = page.locator(".m-month-nav-v9 > div").first.locator("b").inner_text().strip()
-    assert re.fullmatch(r"\\d{4}", selected_year), f"Could not read selected year: {selected_year!r}"
+    assert re.fullmatch(r"\d{4}", selected_year), f"Could not read selected year: {selected_year!r}"
     search.get_by_label("ค้นหา PO ทุกเดือน").fill("PO-MOBILE-E2E-")
 
     def run_search():
