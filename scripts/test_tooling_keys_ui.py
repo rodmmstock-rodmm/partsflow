@@ -77,15 +77,51 @@ def test_mobile_key_page_and_history_are_responsive(browser):
     page.close()
 
 
+
+def test_manager_photo_can_be_expanded_on_desktop_and_mobile(browser):
+    for viewport, mobile in [({"width": 1440, "height": 1000}, False), ({"width": 390, "height": 844}, True)]:
+        page = browser.new_page(viewport=viewport, is_mobile=mobile, has_touch=mobile)
+
+        def add_manager_photo(route):
+            response = route.fetch()
+            payload = response.json()
+            key = next(row for row in payload["results"] if row["label"] == KEY_LABEL)
+            key["managers"] = [{
+                "id": "manager-photo-e2e",
+                "name": "Tooling UI Manager",
+                "image_url": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Crect width='160' height='160' fill='%23dbeafe'/%3E%3C/svg%3E",
+            }]
+            route.fulfill(response=response, json=payload)
+
+        page.route("**/tooling-keys/", add_manager_photo)
+        login(page)
+        page.goto(f"{BASE_URL}/tooling-keys", wait_until="networkidle")
+        page.get_by_text(KEY_LABEL).wait_for()
+        page.get_by_role("button", name="ขยายรูปผู้ดูแล Tooling UI Manager").click()
+
+        dialog = page.locator(".modal-card").filter(
+            has=page.get_by_role("heading", name="รูปผู้ดูแล Tooling UI Manager")
+        )
+        photo = dialog.locator("img")
+        photo.wait_for()
+        assert photo.get_attribute("alt") == "รูปผู้ดูแล Tooling UI Manager"
+        assert photo.get_attribute("src").startswith("data:image/svg+xml,")
+
+        dialog.get_by_role("button").click()
+        assert dialog.count() == 0
+        page.close()
+
+
 def main():
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         try:
             test_desktop_key_borrow_return_and_edit_history(browser)
             test_mobile_key_page_and_history_are_responsive(browser)
+            test_manager_photo_can_be_expanded_on_desktop_and_mobile(browser)
         finally:
             browser.close()
-    print("PASS: Tooling Vehicle Keys desktop borrow/return/history edit and mobile responsive history")
+    print("PASS: Tooling Vehicle Keys desktop/mobile borrow/return/history and manager photo preview")
 
 
 if __name__ == "__main__":
