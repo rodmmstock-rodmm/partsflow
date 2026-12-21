@@ -34,7 +34,7 @@ def run_viewport(browser, viewport, mobile):
     modal.wait_for()
     assert modal.get_by_label("แหล่งข้อมูล / ผู้ผลิต / เอกสารอ้างอิง").input_value() == "E2E manufacturer notice"
     modal.get_by_text("ประวัติ Replacement").wait_for()
-    modal.get_by_text(REPLACEMENT_SKU).wait_for()
+    modal.get_by_role("button", name=REPLACEMENT_SKU, exact=False).wait_for()
 
     metrics = page.evaluate(
         "() => ({documentWidth: document.documentElement.scrollWidth, viewportWidth: window.innerWidth})"
