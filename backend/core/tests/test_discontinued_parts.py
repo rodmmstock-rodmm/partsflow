@@ -8,6 +8,7 @@ from core.models import (
     Part,
     PartDiscontinuation,
     PartDiscontinuationHistory,
+    PartReplacementHistory,
     PartReplacementRelation,
     RoleAccess,
 )
@@ -77,6 +78,40 @@ class DiscontinuedPartWorkflowTests(TestCase):
         )
         self.assertEqual(reverse_lookup.status_code, 200)
         self.assertEqual(reverse_lookup.data["replaced_from"][0]["sku"], self.original.sku)
+
+    def test_replacement_link_update_and_unlink_are_preserved_in_history(self):
+        url = reverse("web-part-replacements", kwargs={"pk": self.original.id})
+        created = self.client.post(
+            url,
+            {"replacement_part_id": str(self.replacement_a.id), "relation_type": "ALTERNATIVE", "notes": "First link"},
+            format="json",
+        )
+        self.assertEqual(created.status_code, 201)
+
+        updated = self.client.post(
+            url,
+            {"replacement_part_id": str(self.replacement_a.id), "relation_type": "USED_TOGETHER", "notes": "Updated link"},
+            format="json",
+        )
+        self.assertEqual(updated.status_code, 200)
+
+        removed = self.client.delete(
+            url + f"?replacement_part_id={self.replacement_a.id}",
+            format="json",
+        )
+        self.assertEqual(removed.status_code, 200)
+        self.assertFalse(PartReplacementRelation.objects.filter(source_part=self.original).exists())
+
+        detail = self.client.get(
+            reverse("web-discontinued-part-detail", kwargs={"pk": self.original.id})
+        )
+        self.assertEqual(detail.status_code, 200)
+        self.assertEqual(
+            [item["action"] for item in detail.data["replacement_history"]],
+            ["UNLINKED", "UPDATED", "LINKED"],
+        )
+        self.assertEqual(detail.data["replacement_history"][0]["replacement_sku"], self.replacement_a.sku)
+        self.assertEqual(PartReplacementHistory.objects.filter(source_part=self.original).count(), 3)
 
     def test_cannot_link_part_to_itself(self):
         response = self.client.post(
