@@ -29,6 +29,7 @@ from .models import (
     OrderRFQItem,
     OrderStep,
     Part,
+    PartDiscontinuation,
     POBalance,
     StockTransaction,
     Supplier,
@@ -227,6 +228,7 @@ def order_json(order, include_receipts=False):
         "rfq_count": int(getattr(order, "rfq_count", 0) or 0),
         "part_id": str(order.part_id) if order.part_id else "",
         "item_id": order.part.sku if order.part else "",
+        "part_discontinued": bool(getattr(order, "part_discontinued", False)),
         "tooling_item_id": str(order.legacy_id) if order.legacy_source == "TOOLING_SAFETY_STOCK" and order.legacy_id else "",
         "tooling_id": (
             getattr(order, "_tooling_equipment_number", None)
@@ -592,6 +594,7 @@ def order_queryset():
         _tooling_equipment_number=Subquery(tooling_equipment_number),
         _has_received_quote=Exists(received_quote),
         _has_ready_quote=Exists(ready_quote),
+        part_discontinued=Exists(PartDiscontinuation.objects.filter(part_id=OuterRef("part_id"), restored_at__isnull=True)),
         rfq_count=Count(
             "rfq_items",
             filter=Q(rfq_items__rfq__status=OrderRFQ.STATUS_SENT),
