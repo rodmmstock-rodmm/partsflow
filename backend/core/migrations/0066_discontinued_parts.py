@@ -4,6 +4,18 @@ import django.db.models.deletion
 import uuid
 
 
+def enable_admin_discontinued_permissions(apps, schema_editor):
+    RoleAccess = apps.get_model("core", "RoleAccess")
+    RoleAccess.objects.filter(role_name__iexact="admin").update(
+        can_view_discontinued_parts=True,
+        can_manage_discontinued_parts=True,
+    )
+    RoleAccess.objects.filter(role_name__iexact="administrator").update(
+        can_view_discontinued_parts=True,
+        can_manage_discontinued_parts=True,
+    )
+
+
 class Migration(migrations.Migration):
     dependencies = [
         ("core", "0065_normalize_stock_units"),
@@ -73,4 +85,5 @@ class Migration(migrations.Migration):
             model_name="partreplacementrelation",
             constraint=models.CheckConstraint(condition=~models.Q(source_part=models.F("replacement_part")), name="part_replacement_not_self"),
         ),
+        migrations.RunPython(enable_admin_discontinued_permissions, migrations.RunPython.noop),
     ]
