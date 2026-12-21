@@ -19,15 +19,15 @@ export default function DiscontinuedParts() {
   async function load() {
     setError("");
     try {
-      const [d, p] = await Promise.all([
+      const [d, p, inactive] = await Promise.all([
         apiGet(`/discontinued-parts/?q=${encodeURIComponent(q)}`),
         apiGet("/parts/?active=true&page_size=500"),
+        apiGet("/parts/?active=false&page_size=500"),
       ]);
       setRows(d.results || []);
-      setParts(p.results || []);
+      setParts([...(p.results || []), ...(inactive.results || [])]);
     } catch (e) { setError(e.message); }
   }
-  useEffect(() => { load(); }, []);
   useEffect(() => {
     const timer = setTimeout(() => load(), 250);
     return () => clearTimeout(timer);
@@ -56,6 +56,8 @@ export default function DiscontinuedParts() {
     try {
       await apiPost(`/parts/${selected.id}/replacements/`, replacement);
       setReplacement({ replacement_part_id: "", relation_type: "ALTERNATIVE", notes: "" });
+      const fresh = await apiGet("/discontinued-parts/" + selected.id + "/");
+      setSelected(fresh);
       await load(); showToast("บันทึกอะไหล่ทดแทนแล้ว");
     } catch (e) { setError(e.message); }
   }
