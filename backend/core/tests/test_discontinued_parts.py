@@ -80,6 +80,12 @@ class DiscontinuedPartWorkflowTests(TestCase):
         self.assertEqual(reverse_lookup.data["replaced_from"][0]["sku"], self.original.sku)
 
     def test_replacement_link_update_and_unlink_are_preserved_in_history(self):
+        marked = self.client.post(
+            reverse("web-part-discontinuation", kwargs={"pk": self.original.id}),
+            {"reason": "Manufacturer confirmed discontinuation"},
+            format="json",
+        )
+        self.assertEqual(marked.status_code, 201)
         url = reverse("web-part-replacements", kwargs={"pk": self.original.id})
         created = self.client.post(
             url,
