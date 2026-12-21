@@ -99,7 +99,7 @@ def part_discontinuation(request, pk):
                 record = PartDiscontinuation.objects.create(part=part, marked_at=now, marked_by=actor, **payload)
             if not was_active:
                 PartDiscontinuationHistory.objects.create(discontinuation=record, action="MARKED", actor=actor, **payload)
-        audit(actor, "MARK_DISCONTINUED", "Part", part.id, payload)
+        audit(actor, "UPDATE_DISCONTINUATION" if was_active else "MARK_DISCONTINUED", "Part", part.id, payload)
         return Response(_discontinuation_json(record), status=201)
     if not record or record.restored_at is not None:
         return Response({"detail": "อะไหล่นี้ไม่ได้อยู่ในสถานะ Discontinued"}, status=409)
