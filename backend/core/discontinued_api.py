@@ -78,26 +78,27 @@ def part_discontinuation(request, pk):
         return Response({"detail": "ไม่พบอะไหล่"}, status=404)
     record = PartDiscontinuation.objects.filter(part=part).first()
     if request.method == "POST":
-        if record and record.restored_at is None:
-            return Response({"detail": "อะไหล่นี้ถูกกำหนดเป็น Discontinued อยู่แล้ว"}, status=409)
         now = timezone.now()
         payload = {
             "reason": str(request.data.get("reason") or "").strip(),
             "source": str(request.data.get("source") or "").strip(),
             "notes": str(request.data.get("notes") or "").strip(),
         }
+        was_active = bool(record and record.restored_at is None)
         with transaction.atomic():
             if record:
-                record.marked_at = now
-                record.marked_by = actor
-                record.restored_at = None
-                record.restored_by = None
+                if not was_active:
+                    record.marked_at = now
+                    record.marked_by = actor
+                    record.restored_at = None
+                    record.restored_by = None
                 for key, value in payload.items():
                     setattr(record, key, value)
                 record.save()
             else:
                 record = PartDiscontinuation.objects.create(part=part, marked_at=now, marked_by=actor, **payload)
-            PartDiscontinuationHistory.objects.create(discontinuation=record, action="MARKED", actor=actor, **payload)
+            if not was_active:
+                PartDiscontinuationHistory.objects.create(discontinuation=record, action="MARKED", actor=actor, **payload)
         audit(actor, "MARK_DISCONTINUED", "Part", part.id, payload)
         return Response(_discontinuation_json(record), status=201)
     if not record or record.restored_at is not None:
