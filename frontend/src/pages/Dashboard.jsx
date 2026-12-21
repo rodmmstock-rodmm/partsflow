@@ -13,6 +13,14 @@ import BackupDownloadButton from "../components/BackupDownloadButton";
 import StockFastOrderActions from "../components/StockFastOrderActions";
 import "./StockImageUpload.css";
 
+function normalizeStockUnitCode(value) {
+  const raw = String(value || "").trim();
+  const normalized = raw.toUpperCase();
+  if (normalized === "PCS") return "PCS";
+  if (normalized === "ROL" || normalized === "ROLL") return "ROL";
+  return raw;
+}
+
 const blankPart = {
   sku: "",
   name: "",
@@ -38,6 +46,8 @@ const blankPart = {
 export function PartModal({ part, options, onClose, onSaved }) {
   const [form, setForm] = useState(() => {
     const merged = part ? { ...blankPart, ...part } : { ...blankPart };
+    merged.unit_code = normalizeStockUnitCode(merged.unit_code);
+    merged.default_purchase_unit = normalizeStockUnitCode(merged.default_purchase_unit);
     if (merged.warehouse !== "MM-11") merged.warehouse = "MM-4";
     return merged;
   });
@@ -137,6 +147,9 @@ export function PartModal({ part, options, onClose, onSaved }) {
     }
   }
 
+  const unitOptions = Array.from(new Set(
+    (options.units || []).map((item) => normalizeStockUnitCode(item.code)).filter(Boolean)
+  )).sort((a, b) => a.localeCompare(b));
   const savedPreview = form.image_url || form.image_path || "";
   const purchaseUnit = String(form.default_purchase_unit || form.unit_code || "").trim();
   const samePurchaseUnit = !!purchaseUnit && purchaseUnit.toUpperCase() === String(form.unit_code || "").trim().toUpperCase();
@@ -178,18 +191,26 @@ export function PartModal({ part, options, onClose, onSaved }) {
           </label>
           <label className="field">
             <span>Unit</span>
-            <input list="unit-list" value={form.unit_code} onChange={(e) => {
-              const nextUnit = e.target.value;
-              setForm((current) => ({
-                ...current,
-                unit_code: nextUnit,
-                default_purchase_unit: !current.default_purchase_unit || current.default_purchase_unit.trim().toUpperCase() === String(current.unit_code || "").trim().toUpperCase() ? nextUnit : current.default_purchase_unit,
-                default_purchase_unit_conversion: !current.default_purchase_unit || current.default_purchase_unit.trim().toUpperCase() === String(current.unit_code || "").trim().toUpperCase() ? 1 : current.default_purchase_unit_conversion,
-              }));
-            }} />
-            <datalist id="unit-list">
-              {(options.units || []).map((item) => <option key={item.id} value={item.code} />)}
-            </datalist>
+            <select
+              value={normalizeStockUnitCode(form.unit_code)}
+              onChange={(e) => {
+                const nextUnit = normalizeStockUnitCode(e.target.value);
+                setForm((current) => {
+                  const purchaseMatchesStock = !current.default_purchase_unit ||
+                    normalizeStockUnitCode(current.default_purchase_unit).toUpperCase() ===
+                    normalizeStockUnitCode(current.unit_code).toUpperCase();
+                  return {
+                    ...current,
+                    unit_code: nextUnit,
+                    default_purchase_unit: purchaseMatchesStock ? nextUnit : normalizeStockUnitCode(current.default_purchase_unit),
+                    default_purchase_unit_conversion: purchaseMatchesStock ? 1 : current.default_purchase_unit_conversion,
+                  };
+                });
+              }}
+            >
+              <option value="">เลือก UNIT</option>
+              {unitOptions.map((unit) => <option key={unit} value={unit}>{unit}</option>)}
+            </select>
           </label>
           <label className="field">
             <span>หน่วยซื้อเริ่มต้น</span>
@@ -205,7 +226,7 @@ export function PartModal({ part, options, onClose, onSaved }) {
               }}
             >
               <option value="">ใช้หน่วย Stock</option>
-              {Array.from(new Set([...(options.units || []).map((item) => item.code), purchaseUnit].filter(Boolean))).map((unit) => (
+              {Array.from(new Set([...unitOptions, normalizeStockUnitCode(purchaseUnit)].filter(Boolean))).map((unit) => (
                 <option key={unit} value={unit}>{unit}</option>
               ))}
             </select>
