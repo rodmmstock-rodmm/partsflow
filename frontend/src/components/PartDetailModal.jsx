@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { apiDownload, apiGet } from "../api";
+import { apiDelete, apiDownload, apiGet, apiPost } from "../api";
+import { useAuth } from "../auth";
+import { useFeedback } from "../feedback";
 import { Alert, Modal, PartImage, fmt, formatDMY, money, stockDisplay } from "./Common";
 
 function dateText(value, withTime = false) {
@@ -18,7 +20,12 @@ function Section({ title, count, children }) {
 }
 
 export default function PartDetailModal({ part, onClose }) {
+  const auth = useAuth();
+  const { confirm, showToast } = useFeedback();
   const [detail, setDetail] = useState(null);
+  const [showDiscontinuedForm, setShowDiscontinuedForm] = useState(false);
+  const [discontinuedForm, setDiscontinuedForm] = useState({ reason: "", source: "", notes: "" });
+  const [discontinuedBusy, setDiscontinuedBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [imageZoom, setImageZoom] = useState(false);
@@ -44,6 +51,18 @@ export default function PartDetailModal({ part, onClose }) {
   }, [imageZoom]);
 
   const p = detail || part;
+
+  async function saveDiscontinued(event) {
+    event.preventDefault(); setDiscontinuedBusy(true);
+    try { await apiPost("/parts/" + p.id + "/discontinuation/", discontinuedForm); setShowDiscontinuedForm(false); setDetail(await apiGet("/parts/" + p.id + "/", { forceRefresh: true })); showToast("บันทึกสถานะ Discontinued แล้ว"); }
+    catch (err) { showToast(err.message, "error"); } finally { setDiscontinuedBusy(false); }
+  }
+  async function restoreDiscontinued() {
+    const ok = await confirm("ยืนยันยกเลิกสถานะ Discontinued ของ " + p.sku + "?", { title: "ยกเลิก Discontinued", confirmLabel: "ยืนยัน" });
+    if (!ok) return;
+    try { await apiDelete("/parts/" + p.id + "/discontinuation/"); setDetail(await apiGet("/parts/" + p.id + "/", { forceRefresh: true })); showToast("ยกเลิกสถานะ Discontinued แล้ว"); }
+    catch (err) { showToast(err.message, "error"); }
+  }
 
   async function downloadImage() {
     if (imageDownloading || !p.image_path) return;
@@ -105,6 +124,15 @@ export default function PartDetailModal({ part, onClose }) {
         {p.replacement_parts?.map(x => <div key={x.id}>{x.sku} · {x.name} — {x.relation_type === "USED_TOGETHER" ? "ใช้ร่วมกัน" : "ตัวเลือกทดแทน"}</div>)}
         {p.replaced_from_parts?.map(x => <div key={x.id}>ทดแทนอะไหล่เดิม {x.sku} · {x.name}</div>)}
       </Section> : null}
+      {auth.can("can_manage_discontinued_parts") && <div className="part-detail-section">
+        {p.discontinued ? <button type="button" className="btn ghost" onClick={restoreDiscontinued}>ยกเลิกสถานะ Discontinued</button> : <button type="button" className="btn ghost" onClick={() => setShowDiscontinuedForm(v => !v)}>กำหนดเป็น Discontinued</button>}
+        {showDiscontinuedForm && <form onSubmit={saveDiscontinued} className="form-grid" style={{marginTop:12}}>
+          <label className="field span2"><span>เหตุผลที่เลิกผลิต</span><textarea rows={2} value={discontinuedForm.reason} onChange={e=>setDiscontinuedForm({...discontinuedForm,reason:e.target.value})}/></label>
+          <label className="field span2"><span>แหล่งข้อมูล / ผู้ผลิต / เอกสารอ้างอิง</span><input value={discontinuedForm.source} onChange={e=>setDiscontinuedForm({...discontinuedForm,source:e.target.value})}/></label>
+          <label className="field span2"><span>หมายเหตุ</span><textarea rows={2} value={discontinuedForm.notes} onChange={e=>setDiscontinuedForm({...discontinuedForm,notes:e.target.value})}/></label>
+          <div className="modal-actions span2"><button type="button" className="btn ghost" onClick={()=>setShowDiscontinuedForm(false)}>ยกเลิก</button><button className="btn primary" disabled={discontinuedBusy}>บันทึก</button></div>
+        </form>}
+      </div>}
       <Section title="ข้อมูลหลัก">
         <div className="part-detail-grid">
           <Info label="Warehouse">{p.warehouse_label || p.warehouse || "-"}</Info>
