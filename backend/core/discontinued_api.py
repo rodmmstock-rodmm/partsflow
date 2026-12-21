@@ -1,6 +1,7 @@
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
+from django.views.decorators.csrf import csrf_exempt
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -67,6 +68,7 @@ def discontinued_part_detail(request, pk):
     return Response(_discontinuation_json(record))
 
 
+@csrf_exempt
 @api_view(["POST", "DELETE"])
 @permission_classes([AllowAny])
 def part_discontinuation(request, pk):
@@ -112,6 +114,7 @@ def part_discontinuation(request, pk):
     return Response(_discontinuation_json(record))
 
 
+@csrf_exempt
 @api_view(["GET", "POST", "DELETE"])
 @permission_classes([AllowAny])
 def part_replacements(request, pk):
