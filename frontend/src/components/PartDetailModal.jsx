@@ -190,6 +190,7 @@ export default function PartDetailModal({ part, onClose, onUpdated }) {
           </tbody></table></div>}
       </Section>
     </div>}
+    {linkedPart && <PartDetailModal part={linkedPart} onClose={() => setLinkedPart(null)} />}
     {imageZoom && (
       <div className="image-lightbox" onClick={() => setImageZoom(false)}>
         <button
