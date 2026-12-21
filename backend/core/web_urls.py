@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import backup_api, image_backup_api, image_download_api, r2_batch_migration_api, r2_migration_test_api, tooling_api, auth_api, cloth_roll_api, dashboard_api, drive_oauth, fast_order_api, order_api, order_audit_api, order_delete_api, order_rfq_compose_api, order_rfq_draft_api, gmail_oauth, order_step_api, order_vendor_api, qr_withdraw_api, rfq_api, rfq_step_guard, rfq_subject_api, role_api, spare_set_api, stock_api, supplier_rfq_message_api, tool_api, tooling_key_api, web_api
+from . import discontinued_api, backup_api, image_backup_api, image_download_api, r2_batch_migration_api, r2_migration_test_api, tooling_api, auth_api, cloth_roll_api, dashboard_api, drive_oauth, fast_order_api, order_api, order_audit_api, order_delete_api, order_rfq_compose_api, order_rfq_draft_api, gmail_oauth, order_step_api, order_vendor_api, qr_withdraw_api, rfq_api, rfq_step_guard, rfq_subject_api, role_api, spare_set_api, stock_api, supplier_rfq_message_api, tool_api, tooling_key_api, web_api
 
 urlpatterns = [
     path("auth/login/", auth_api.login_view),
@@ -28,6 +28,10 @@ urlpatterns = [
     path("admin/images/migrate-r2-batch/", r2_batch_migration_api.migrate_r2_image_batch, name="web-admin-image-r2-migration-batch"),
 
     path("parts/", web_api.parts_list, name="web-parts-list"),
+    path("discontinued-parts/", discontinued_api.discontinued_parts, name="web-discontinued-parts"),
+    path("discontinued-parts/<uuid:pk>/", discontinued_api.discontinued_part_detail, name="web-discontinued-part-detail"),
+    path("parts/<uuid:pk>/discontinuation/", discontinued_api.part_discontinuation, name="web-part-discontinuation"),
+    path("parts/<uuid:pk>/replacements/", discontinued_api.part_replacements, name="web-part-replacements"),
     path("parts/<uuid:pk>/", web_api.part_detail, name="web-part-detail"),
     path("parts/<uuid:pk>/image/", web_api.part_image, name="web-part-image"),
     path("parts/<uuid:pk>/image/download/", image_download_api.download_part_image, name="web-part-image-download"),
