@@ -44,6 +44,7 @@ from .models import (
     Maker,
     OrderRecord,
     Part,
+    PartDiscontinuation,
     PartMachine,
     PartSupplier,
     StockTransaction,
@@ -197,6 +198,30 @@ def extend_part_detail_data(part, data):
         "source": discontinuation.source,
         "notes": discontinuation.notes,
     } if discontinuation else None)
+    if discontinuation:
+        data["discontinuation_history"] = [
+            {
+                "action": item.action,
+                "created_at": item.created_at.isoformat(),
+                "actor": item.actor.name if item.actor else "",
+                "reason": item.reason,
+                "source": item.source,
+                "notes": item.notes,
+            }
+            for item in discontinuation.history.select_related("actor").all()
+        ]
+    else:
+        data["discontinuation_history"] = []
+    data["replacement_parts"] = [
+        {"id": str(link.replacement_part_id), "sku": link.replacement_part.sku,
+         "name": link.replacement_part.name, "relation_type": link.relation_type, "notes": link.notes}
+        for link in part.replacement_links.select_related("replacement_part").all()
+    ]
+    data["replaced_from_parts"] = [
+        {"id": str(link.source_part_id), "sku": link.source_part.sku,
+         "name": link.source_part.name, "relation_type": link.relation_type, "notes": link.notes}
+        for link in part.replaced_from_links.select_related("source_part").all()
+    ]
     data["inventory_locations"] = [
         {
             "id": str(row.id),
