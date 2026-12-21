@@ -21,8 +21,8 @@ export default function DiscontinuedParts() {
     try {
       const [d, p, inactive] = await Promise.all([
         apiGet(`/discontinued-parts/?q=${encodeURIComponent(q)}`),
-        apiGet("/parts/?active=true&page_size=500"),
-        apiGet("/parts/?active=false&page_size=500"),
+        auth.can("can_view_parts") ? apiGet("/parts/?active=true&page_size=500") : Promise.resolve({ results: [] }),
+        auth.can("can_view_parts") ? apiGet("/parts/?active=false&page_size=500") : Promise.resolve({ results: [] }),
       ]);
       setRows(d.results || []);
       setParts([...(p.results || []), ...(inactive.results || [])]);
