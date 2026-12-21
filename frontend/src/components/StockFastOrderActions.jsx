@@ -10,7 +10,7 @@ export function StockFastOrderCheckbox({ part, checked, onChange }) {
     <input
       type="checkbox"
       checked={checked}
-      aria-label={`เลือก ${part.sku || "อะไหล่"} เพื่อเพิ่ม Fast Order`}
+      aria-label={`เลือก ${part.sku || "อะไหล่"} สำหรับ Backup Excel และ Fast Order`}
       onClick={(event) => event.stopPropagation()}
       onChange={(event) => {
         event.stopPropagation();
