@@ -50,6 +50,15 @@ export default function DiscontinuedParts() {
     try { await apiDelete(`/parts/${row.id}/discontinuation/`); await load(); showToast("ยกเลิกสถานะ Discontinued แล้ว"); }
     catch (e) { setError(e.message); }
   }
+  async function removeReplacement(row) {
+    const ok = await confirm("ยืนยันลบความสัมพันธ์กับ " + row.sku + "?", { title: "ลบ Replacement", confirmLabel: "ลบ", danger: true });
+    if (!ok || !selected) return;
+    try {
+      await apiDelete("/parts/" + selected.id + "/replacements/?replacement_part_id=" + encodeURIComponent(row.id));
+      setSelected(await apiGet("/discontinued-parts/" + selected.id + "/"));
+      await load(); showToast("ลบความสัมพันธ์แล้ว");
+    } catch (e) { setError(e.message); }
+  }
   async function addReplacement(e) {
     e.preventDefault();
     if (!selected || !replacement.replacement_part_id) return;
@@ -99,6 +108,8 @@ export default function DiscontinuedParts() {
         </form>
         <form onSubmit={addReplacement} style={{borderTop:"1px solid #e2e8f0",marginTop:16,paddingTop:16}}>
           <h3>อะไหล่ทดแทน</h3>
+          {(selected.replacements || []).map(x => <div key={x.id} className="row-actions" style={{justifyContent:"space-between",padding:"6px 0"}}><span>{x.sku} · {x.name} — {x.relation_type === "USED_TOGETHER" ? "ใช้ร่วมกัน" : "ตัวเลือกทดแทน"}</span><button type="button" className="mini danger" onClick={() => removeReplacement(x)}>ลบความสัมพันธ์</button></div>)}
+          {(selected.replaced_from || []).map(x => <div key={x.id} style={{padding:"6px 0",color:"#64748b"}}>อะไหล่นี้เป็น Replacement ของ {x.sku} · {x.name}</div>)}
           <label className="field"><span>Part ที่ใช้แทน / ใช้ร่วมกัน</span><select required value={replacement.replacement_part_id} onChange={e=>setReplacement({...replacement,replacement_part_id:e.target.value})}><option value="">เลือกอะไหล่</option>{availableParts.map(p=><option key={p.id} value={p.id}>{p.sku} · {p.name}</option>)}</select></label>
           <label className="field"><span>ประเภทความสัมพันธ์</span><select value={replacement.relation_type} onChange={e=>setReplacement({...replacement,relation_type:e.target.value})}><option value="ALTERNATIVE">เป็นตัวเลือกทดแทน (เลือกใช้ตัวใดตัวหนึ่ง)</option><option value="USED_TOGETHER">ต้องใช้ร่วมกัน</option></select></label>
           <label className="field"><span>หมายเหตุ</span><input value={replacement.notes} onChange={e=>setReplacement({...replacement,notes:e.target.value})}/></label>
