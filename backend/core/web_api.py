@@ -189,14 +189,16 @@ def extend_part_detail_data(part, data):
     inventory_rows = list(
         part.inventory.select_related("location").order_by("location__code")
     )
-    discontinuation = PartDiscontinuation.objects.filter(part=part, restored_at__isnull=True).select_related("marked_by").first()
-    data["discontinued"] = bool(discontinuation)
+    discontinuation = PartDiscontinuation.objects.filter(part=part).select_related("marked_by", "restored_by").first()
+    data["discontinued"] = bool(discontinuation and discontinuation.is_discontinued)
     data["discontinuation"] = ({
         "marked_at": discontinuation.marked_at.isoformat(),
         "marked_by": discontinuation.marked_by.name if discontinuation.marked_by else "",
         "reason": discontinuation.reason,
         "source": discontinuation.source,
         "notes": discontinuation.notes,
+        ,"restored_at": discontinuation.restored_at.isoformat() if discontinuation.restored_at else "",
+        "restored_by": discontinuation.restored_by.name if discontinuation.restored_by else "",
     } if discontinuation else None)
     if discontinuation:
         data["discontinuation_history"] = [
