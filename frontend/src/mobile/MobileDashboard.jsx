@@ -484,7 +484,7 @@ export default function MobileDashboard() {
         />
       )}
       {detail && (
-        <PartDetailModal part={detail} onClose={() => setDetail(null)} />
+        <PartDetailModal part={detail} onClose={() => setDetail(null)} onUpdated={() => load(true)} />
       )}
     </MobilePage>
   );
