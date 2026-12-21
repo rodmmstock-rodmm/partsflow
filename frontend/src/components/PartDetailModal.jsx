@@ -23,6 +23,7 @@ export default function PartDetailModal({ part, onClose }) {
   const auth = useAuth();
   const { confirm, showToast } = useFeedback();
   const [detail, setDetail] = useState(null);
+  const [linkedPart, setLinkedPart] = useState(null);
   const [showDiscontinuedForm, setShowDiscontinuedForm] = useState(false);
   const [discontinuedForm, setDiscontinuedForm] = useState({ reason: "", source: "", notes: "" });
   const [discontinuedBusy, setDiscontinuedBusy] = useState(false);
@@ -121,8 +122,8 @@ export default function PartDetailModal({ part, onClose }) {
 
       {p.discontinued && <div className="alert danger" style={{marginBottom:12}}>อะไหล่นี้ถูกระบุว่าเลิกผลิตแล้ว{p.discontinuation?.reason ? ` · ${p.discontinuation.reason}` : ""}{p.discontinuation?.source ? ` · ${p.discontinuation.source}` : ""}</div>}
       {(p.replacement_parts?.length || p.replaced_from_parts?.length) ? <Section title="อะไหล่ทดแทน / ความสัมพันธ์">
-        {p.replacement_parts?.map(x => <div key={x.id}>{x.sku} · {x.name} — {x.relation_type === "USED_TOGETHER" ? "ใช้ร่วมกัน" : "ตัวเลือกทดแทน"}</div>)}
-        {p.replaced_from_parts?.map(x => <div key={x.id}>ทดแทนอะไหล่เดิม {x.sku} · {x.name}</div>)}
+        {p.replacement_parts?.map(x => <div key={x.id}><button type="button" className="mini" onClick={() => setLinkedPart(x)}>{x.sku} · {x.name}</button> — {x.relation_type === "USED_TOGETHER" ? "ใช้ร่วมกัน" : "ตัวเลือกทดแทน"}</div>)}
+        {p.replaced_from_parts?.map(x => <div key={x.id}>ทดแทนอะไหล่เดิม <button type="button" className="mini" onClick={() => setLinkedPart(x)}>{x.sku} · {x.name}</button></div>)}
       </Section> : null}
       {auth.can("can_manage_discontinued_parts") && <div className="part-detail-section">
         {p.discontinued ? <button type="button" className="btn ghost" onClick={restoreDiscontinued}>ยกเลิกสถานะ Discontinued</button> : <button type="button" className="btn ghost" onClick={() => setShowDiscontinuedForm(v => !v)}>กำหนดเป็น Discontinued</button>}
