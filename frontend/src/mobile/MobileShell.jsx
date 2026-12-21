@@ -13,6 +13,7 @@ import MobileFastOrders from "./MobileFastOrders";
 import MobileVendors from "./MobileVendors";
 import MobileMachines from "./MobileMachines";
 import MobileRoles from "./MobileRoles";
+import DiscontinuedParts from "../pages/DiscontinuedParts";
 import R2SingleImageTest from "../pages/R2SingleImageTest";
 import POBalance from "../pages/POBalance";
 import Tools from "../pages/Tools";
@@ -162,6 +163,7 @@ export default function MobileShell() {
         <Routes>
           <Route path="/" element={<Navigate to="/stock" replace />} />
           <Route path="/stock" element={<Protected permission="can_view_parts"><MobileDashboard /></Protected>} />
+          <Route path="/discontinued-parts" element={<Protected permission="can_view_discontinued_parts"><DiscontinuedParts /></Protected>} />
           <Route path="/overview" element={<Protected permission="can_view_dashboard"><MobileOverviewDashboard /></Protected>} />
           <Route path="/spare-sets" element={<Protected permission="can_view_spare_sets"><MobileSpareSets /></Protected>} />
           <Route path="/history" element={<Protected permission="can_view_history"><MobileHistory /></Protected>} />
