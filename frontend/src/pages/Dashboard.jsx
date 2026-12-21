@@ -960,7 +960,7 @@ export default function Dashboard() {
         <BarcodeScannerModal onClose={() => setScannerOpen(false)} onDetected={handleDetected} />
       )}
 
-      {detail && <PartDetailModal part={detail} onClose={() => setDetail(null)} onUpdated={() => load(true)} />}
+      {detail && <PartDetailModal part={detail} onClose={() => setDetail(null)} onUpdated={() => loadParts(true)} />}
 
       {partModal !== null && (
         <PartModal
