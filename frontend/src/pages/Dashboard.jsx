@@ -556,33 +556,18 @@ export default function Dashboard() {
   const [adjust, setAdjust] = useState(null);
   const [detail, setDetail] = useState(null);
   const [scannerOpen, setScannerOpen] = useState(false);
-  const [selectedFastOrderParts, setSelectedFastOrderParts] = useState({});
-  const [selectedBackupParts, setSelectedBackupParts] = useState({});
-  const selectedBackupIds = Object.keys(selectedBackupParts);
-  const toggleBackupPart = (part, checked) => setSelectedBackupParts((current) => {
-    const next = { ...current };
-    if (checked) next[part.id] = true;
-    else delete next[part.id];
-    return next;
-  });
-  const toggleVisibleBackupParts = (checked) => setSelectedBackupParts((current) => {
-    const next = { ...current };
-    parts.forEach((part) => {
-      if (checked) next[part.id] = true;
-      else delete next[part.id];
-    });
-    return next;
-  });
-  const selectedFastOrderRows = Object.values(selectedFastOrderParts);
-  const toggleFastOrderPart = (part, checked) => setSelectedFastOrderParts((current) => {
+  const [selectedStockParts, setSelectedStockParts] = useState({});
+  const selectedBackupIds = Object.keys(selectedStockParts);
+  const selectedFastOrderRows = Object.values(selectedStockParts).filter((part) => part.active !== false);
+  const toggleStockPart = (part, checked) => setSelectedStockParts((current) => {
     const next = { ...current };
     if (checked) next[part.id] = part;
     else delete next[part.id];
     return next;
   });
-  const toggleVisibleFastOrderParts = (checked) => setSelectedFastOrderParts((current) => {
+  const toggleVisibleStockParts = (checked) => setSelectedStockParts((current) => {
     const next = { ...current };
-    parts.filter((part) => part.active !== false).forEach((part) => {
+    parts.forEach((part) => {
       if (checked) next[part.id] = part;
       else delete next[part.id];
     });
@@ -775,7 +760,7 @@ export default function Dashboard() {
         <StockFastOrderActions
           parts={selectedFastOrderRows}
           defaultFactory={warehouse || "MM-4"}
-          onClear={() => setSelectedFastOrderParts({})}
+          onClear={() => setSelectedStockParts({})}
           onComplete={(result) => {
             if (result.error) showToast(result.error, "error");
             else showToast(`Fast Order: เพิ่มใหม่ ${result.added} · คืนรายการ ${result.restored} · มีอยู่แล้ว ${result.skipped}`, "success");
@@ -831,14 +816,11 @@ export default function Dashboard() {
                     <th>
                       <input
                         type="checkbox"
-                        aria-label="เลือก Stock ทั้งหมดในหน้านี้เพื่อ Backup"
-                        checked={parts.length > 0 && parts.every((part) => !!selectedBackupParts[part.id])}
-                        onChange={(event) => toggleVisibleBackupParts(event.target.checked)}
+                        aria-label="เลือก Stock ทั้งหมดในหน้านี้"
+                        checked={parts.length > 0 && parts.every((part) => !!selectedStockParts[part.id])}
+                        onChange={(event) => toggleVisibleStockParts(event.target.checked)}
                       />
                     </th>
-                    {auth.can("can_add_fast_order_from_stock") && partView === "active" && (
-                      <th><input type="checkbox" aria-label="เลือกอะไหล่ทั้งหมดในหน้านี้" checked={parts.length > 0 && parts.filter((part) => part.active !== false).every((part) => !!selectedFastOrderParts[part.id])} onChange={(event) => toggleVisibleFastOrderParts(event.target.checked)} /></th>
-                    )}
                     <th>รูป</th>
                     <th>Warehouse</th>
                     <th>Location</th>
@@ -874,16 +856,11 @@ export default function Dashboard() {
                         <td onClick={(event) => event.stopPropagation()}>
                           <input
                             type="checkbox"
-                            aria-label={`เลือก ${part.sku} เพื่อ Backup`}
-                            checked={!!selectedBackupParts[part.id]}
-                            onChange={(event) => toggleBackupPart(part, event.target.checked)}
+                            aria-label={`เลือก ${part.sku} สำหรับ Backup Excel และ Fast Order`}
+                            checked={!!selectedStockParts[part.id]}
+                            onChange={(event) => toggleStockPart(part, event.target.checked)}
                           />
                         </td>
-                        {auth.can("can_add_fast_order_from_stock") && partView === "active" && (
-                          <td onClick={(event) => event.stopPropagation()}>
-                            {!inactive && <StockFastOrderCheckbox part={part} checked={!!selectedFastOrderParts[part.id]} onChange={(checked) => toggleFastOrderPart(part, checked)} />}
-                          </td>
-                        )}
                         <td>
                           <div className="table-thumb">
                             <PartImage src={part.image_url || part.image_path} fallbackSrc={part.image_fallback_url} alt={part.name} />
