@@ -464,9 +464,19 @@ def normalize_warehouse(value):
     return "MM-4"
 
 
+def normalize_stock_unit_code(value):
+    raw = str(value or "").strip()
+    normalized = raw.upper()
+    if normalized == "PCS":
+        return "PCS"
+    if normalized in {"ROL", "ROLL"}:
+        return "ROL"
+    return raw
+
+
 def resolve_part_relations(data, part=None):
     maker_name = str(data.get("maker_name", "")).strip()
-    unit_code = str(data.get("unit_code", "")).strip()
+    unit_code = normalize_stock_unit_code(data.get("unit_code", ""))
     location_code = str(data.get("location_code", "")).strip()
 
     maker = None
@@ -477,10 +487,9 @@ def resolve_part_relations(data, part=None):
             defaults={"legacy_source": "WEB", "legacy_id": maker_name},
         )
     if unit_code:
-        unit, _ = Unit.objects.get_or_create(
-            code=unit_code,
-            defaults={"name": unit_code, "legacy_source": "WEB", "legacy_id": unit_code},
-        )
+        unit = Unit.objects.filter(code__iexact=unit_code, active=True).first()
+        if unit is None:
+            raise ValueError("UNIT นี้ไม่มีในรายการ กรุณาเลือกจาก Dropdown")
 
     supplier = Supplier.objects.filter(pk=data.get("supplier_id")).first() if data.get("supplier_id") else None
 
