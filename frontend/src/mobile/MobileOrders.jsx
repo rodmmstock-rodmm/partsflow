@@ -555,6 +555,7 @@ export default function MobileOrders() {
               <div className="m-order-item">
                 {order.item_type==="TOOLING"&&<span className="badge">Tooling</span>}
                 <b>{order.item_id || (order.item_type==="TOOLING"?"TOOLING":"-")}</b>
+                {order.part_discontinued&&<span className="status danger">Discontinued</span>}
                 <h3>{order.part_name || "-"}</h3>
               </div>
               <div className="m-order-main-v9">
