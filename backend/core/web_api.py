@@ -188,6 +188,15 @@ def extend_part_detail_data(part, data):
     inventory_rows = list(
         part.inventory.select_related("location").order_by("location__code")
     )
+    discontinuation = PartDiscontinuation.objects.filter(part=part, restored_at__isnull=True).select_related("marked_by").first()
+    data["discontinued"] = bool(discontinuation)
+    data["discontinuation"] = ({
+        "marked_at": discontinuation.marked_at.isoformat(),
+        "marked_by": discontinuation.marked_by.name if discontinuation.marked_by else "",
+        "reason": discontinuation.reason,
+        "source": discontinuation.source,
+        "notes": discontinuation.notes,
+    } if discontinuation else None)
     data["inventory_locations"] = [
         {
             "id": str(row.id),
@@ -396,6 +405,7 @@ def base_parts():
                 Sum("inventory__quantity"), Value(Decimal("0")), output_field=QTY_FIELD
             ),
             active_ordering=Exists(active_order),
+            discontinued_flag=Exists(PartDiscontinuation.objects.filter(part_id=OuterRef("pk"), restored_at__isnull=True)),
         )
     )
 
