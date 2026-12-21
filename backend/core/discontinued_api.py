@@ -8,11 +8,36 @@ from rest_framework.response import Response
 
 from .audit_utils import audit
 from .auth_api import require_permission
-from .models import Part, PartDiscontinuation, PartDiscontinuationHistory, PartReplacementRelation
+from .models import Part, PartDiscontinuation, PartDiscontinuationHistory, PartReplacementHistory, PartReplacementRelation
 
 
 def _part_summary(part):
     return {"id": str(part.id), "sku": part.sku, "name": part.name, "active": part.active}
+
+
+def _replacement_history_json(item):
+    return {
+        "action": item.action,
+        "created_at": item.created_at.isoformat(),
+        "actor": item.actor.name if item.actor else "",
+        "source_part_id": str(item.source_part_id) if item.source_part_id else "",
+        "source_sku": item.source_sku,
+        "source_name": item.source_name,
+        "replacement_part_id": str(item.replacement_part_id) if item.replacement_part_id else "",
+        "replacement_sku": item.replacement_sku,
+        "replacement_name": item.replacement_name,
+        "relation_type": item.relation_type,
+        "notes": item.notes,
+    }
+
+
+def _record_replacement_history(actor, action, source, replacement, relation_type, notes):
+    PartReplacementHistory.objects.create(
+        action=action, actor=actor, source_part=source, replacement_part=replacement,
+        source_sku=source.sku, source_name=source.name,
+        replacement_sku=replacement.sku, replacement_name=replacement.name,
+        relation_type=relation_type, notes=notes or "",
+    )
 
 
 def _discontinuation_json(record):
@@ -39,6 +64,12 @@ def _discontinuation_json(record):
              "actor": item.actor.name if item.actor else "", "reason": item.reason,
              "source": item.source, "notes": item.notes}
             for item in record.history.all()
+        ],
+        "replacement_history": [
+            _replacement_history_json(item)
+            for item in PartReplacementHistory.objects.filter(
+                Q(source_part=record.part) | Q(replacement_part=record.part)
+            ).select_related("actor", "source_part", "replacement_part")
         ],
     }
 
@@ -137,9 +168,11 @@ def part_replacements(request, pk):
         })
     if request.method == "DELETE":
         target_id = request.data.get("replacement_part_id") or request.query_params.get("replacement_part_id")
-        deleted, _ = PartReplacementRelation.objects.filter(source_part=part, replacement_part_id=target_id).delete()
-        if not deleted:
+        link = PartReplacementRelation.objects.filter(source_part=part, replacement_part_id=target_id).select_related("replacement_part").first()
+        if not link:
             return Response({"detail": "ไม่พบความสัมพันธ์อะไหล่ทดแทน"}, status=404)
+        _record_replacement_history(actor, PartReplacementHistory.ACTION_UNLINKED, part, link.replacement_part, link.relation_type, link.notes)
+        link.delete()
         audit(actor, "UNLINK_PART_REPLACEMENT", "Part", part.id, {"replacement_part_id": str(target_id)})
         return Response({"success": True})
     target = Part.objects.filter(pk=request.data.get("replacement_part_id")).first()
@@ -150,16 +183,20 @@ def part_replacements(request, pk):
     relation_type = str(request.data.get("relation_type") or "ALTERNATIVE").upper()
     if relation_type not in {"ALTERNATIVE", "USED_TOGETHER"}:
         return Response({"detail": "ประเภทความสัมพันธ์ไม่ถูกต้อง"}, status=400)
+    notes = str(request.data.get("notes") or "").strip()
     try:
         link, created = PartReplacementRelation.objects.get_or_create(
             source_part=part, replacement_part=target,
-            defaults={"relation_type": relation_type, "notes": str(request.data.get("notes") or "").strip()},
+            defaults={"relation_type": relation_type, "notes": notes},
         )
     except IntegrityError:
         return Response({"detail": "ความสัมพันธ์นี้มีอยู่แล้ว"}, status=409)
-    if not created:
+    if created:
+        _record_replacement_history(actor, PartReplacementHistory.ACTION_LINKED, part, target, relation_type, notes)
+    elif link.relation_type != relation_type or link.notes != notes:
         link.relation_type = relation_type
-        link.notes = str(request.data.get("notes") or "").strip()
+        link.notes = notes
         link.save()
+        _record_replacement_history(actor, PartReplacementHistory.ACTION_UPDATED, part, target, relation_type, notes)
     audit(actor, "LINK_PART_REPLACEMENT", "Part", part.id, {"replacement_part": target.sku, "relation_type": relation_type})
     return Response({**_part_summary(target), "relation_type": link.relation_type, "notes": link.notes}, status=201 if created else 200)
