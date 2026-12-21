@@ -55,7 +55,6 @@ export default function MobileDashboard() {
     [edit, setEdit] = useState(null),
     [detail, setDetail] = useState(null),
     [scannerOpen, setScannerOpen] = useState(false),
-    [selectedFastOrderParts, setSelectedFastOrderParts] = useState({}),
     timer = useRef(null);
   useEffect(() => {
     clearTimeout(timer.current);
@@ -99,27 +98,21 @@ export default function MobileDashboard() {
       setLoading(false);
     }
   }
-  const [selectedBackupParts, setSelectedBackupParts] = useState({});
-  const selectedBackupIds = Object.keys(selectedBackupParts);
-  const toggleBackupPart = (part, checked) => setSelectedBackupParts((current) => {
-    const next = { ...current };
-    if (checked) next[part.id] = true;
-    else delete next[part.id];
-    return next;
-  });
-  const toggleVisibleBackupParts = (checked) => setSelectedBackupParts((current) => {
-    const next = { ...current };
-    parts.forEach((part) => {
-      if (checked) next[part.id] = true;
-      else delete next[part.id];
-    });
-    return next;
-  });
-  const selectedFastOrderRows = Object.values(selectedFastOrderParts);
-  const toggleFastOrderPart = (part, checked) => setSelectedFastOrderParts((current) => {
+  const [selectedStockParts, setSelectedStockParts] = useState({});
+  const selectedBackupIds = Object.keys(selectedStockParts);
+  const selectedFastOrderRows = Object.values(selectedStockParts).filter((part) => part.active !== false);
+  const toggleStockPart = (part, checked) => setSelectedStockParts((current) => {
     const next = { ...current };
     if (checked) next[part.id] = part;
     else delete next[part.id];
+    return next;
+  });
+  const toggleVisibleStockParts = (checked) => setSelectedStockParts((current) => {
+    const next = { ...current };
+    parts.forEach((part) => {
+      if (checked) next[part.id] = part;
+      else delete next[part.id];
+    });
     return next;
   });
   async function deletePart(p) {
@@ -207,10 +200,10 @@ export default function MobileDashboard() {
         <label style={{ display: "flex", alignItems: "center", gap: 7 }}>
           <input
             type="checkbox"
-            checked={parts.length > 0 && parts.every((part) => !!selectedBackupParts[part.id])}
-            onChange={(event) => toggleVisibleBackupParts(event.target.checked)}
+            checked={parts.length > 0 && parts.every((part) => !!selectedStockParts[part.id])}
+            onChange={(event) => toggleVisibleStockParts(event.target.checked)}
           />
-          เลือกทั้งหมดในหน้านี้เพื่อ Backup
+          เลือกทั้งหมดในหน้านี้
         </label>
         <span>{selectedBackupIds.length} รายการ</span>
       </div>
@@ -251,7 +244,7 @@ export default function MobileDashboard() {
         <StockFastOrderActions
           parts={selectedFastOrderRows}
           defaultFactory={warehouse || "MM-4"}
-          onClear={() => setSelectedFastOrderParts({})}
+          onClear={() => setSelectedStockParts({})}
           onComplete={(result) => {
             if (result.error) showToast(result.error, "error");
             else showToast(`Fast Order: เพิ่มใหม่ ${result.added} · คืนรายการ ${result.restored} · มีอยู่แล้ว ${result.skipped}`, "success");
@@ -284,18 +277,11 @@ export default function MobileDashboard() {
               <div className="m-part-card-top has-fast-order-select">
                 <input
                   type="checkbox"
-                  aria-label={`เลือก ${p.sku} เพื่อ Backup`}
-                  checked={!!selectedBackupParts[p.id]}
+                  aria-label={`เลือก ${p.sku} สำหรับ Backup Excel และ Fast Order`}
+                  checked={!!selectedStockParts[p.id]}
                   onClick={(event) => event.stopPropagation()}
-                  onChange={(event) => toggleBackupPart(p, event.target.checked)}
+                  onChange={(event) => toggleStockPart(p, event.target.checked)}
                 />
-                {auth.can("can_add_fast_order_from_stock") && view === "active" && (
-                  <StockFastOrderCheckbox
-                    part={p}
-                    checked={!!selectedFastOrderParts[p.id]}
-                    onChange={(checked) => toggleFastOrderPart(p, checked)}
-                  />
-                )}
                 <div className="m-card-thumb">
                   <PartImage
                     src={p.image_url || p.image_path}
