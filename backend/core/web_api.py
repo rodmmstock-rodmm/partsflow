@@ -45,6 +45,7 @@ from .models import (
     OrderRecord,
     Part,
     PartDiscontinuation,
+    PartReplacementHistory,
     PartMachine,
     PartSupplier,
     StockTransaction,
@@ -223,6 +224,24 @@ def extend_part_detail_data(part, data):
         {"id": str(link.source_part_id), "sku": link.source_part.sku,
          "name": link.source_part.name, "relation_type": link.relation_type, "notes": link.notes}
         for link in part.replaced_from_links.select_related("source_part").all()
+    ]
+    data["replacement_history"] = [
+        {
+            "action": item.action,
+            "created_at": item.created_at.isoformat(),
+            "actor": item.actor.name if item.actor else "",
+            "source_part_id": str(item.source_part_id) if item.source_part_id else "",
+            "source_sku": item.source_sku,
+            "source_name": item.source_name,
+            "replacement_part_id": str(item.replacement_part_id) if item.replacement_part_id else "",
+            "replacement_sku": item.replacement_sku,
+            "replacement_name": item.replacement_name,
+            "relation_type": item.relation_type,
+            "notes": item.notes,
+        }
+        for item in PartReplacementHistory.objects.filter(
+            Q(source_part=part) | Q(replacement_part=part)
+        ).select_related("actor", "source_part", "replacement_part")
     ]
     data["inventory_locations"] = [
         {
