@@ -67,9 +67,12 @@ def _discontinuation_json(record):
         ],
         "replacement_history": [
             _replacement_history_json(item)
-            for item in PartReplacementHistory.objects.filter(
-                Q(source_part=record.part) | Q(replacement_part=record.part)
-            ).select_related("actor", "source_part", "replacement_part")
+            for item in sorted(
+                list(record.part.replacement_history_as_source.all()) +
+                list(record.part.replacement_history_as_replacement.all()),
+                key=lambda item: item.created_at,
+                reverse=True,
+            )
         ],
     }
 
@@ -85,6 +88,8 @@ def discontinued_parts(request):
         Prefetch("part__replacement_links", queryset=PartReplacementRelation.objects.select_related("replacement_part")),
         Prefetch("part__replaced_from_links", queryset=PartReplacementRelation.objects.select_related("source_part")),
         Prefetch("history", queryset=PartDiscontinuationHistory.objects.select_related("actor")),
+        Prefetch("part__replacement_history_as_source", queryset=PartReplacementHistory.objects.select_related("actor", "source_part", "replacement_part")),
+        Prefetch("part__replacement_history_as_replacement", queryset=PartReplacementHistory.objects.select_related("actor", "source_part", "replacement_part")),
     ).order_by("part__sku")
     if q:
         qs = qs.filter(Q(part__sku__icontains=q) | Q(part__name__icontains=q) | Q(reason__icontains=q) | Q(source__icontains=q))
@@ -97,7 +102,10 @@ def discontinued_part_detail(request, pk):
     _, err = require_permission(request, "can_view_discontinued_parts")
     if err:
         return err
-    record = PartDiscontinuation.objects.filter(part_id=pk).select_related("part", "marked_by", "restored_by").first()
+    record = PartDiscontinuation.objects.filter(part_id=pk).select_related("part", "marked_by", "restored_by").prefetch_related(
+        Prefetch("part__replacement_history_as_source", queryset=PartReplacementHistory.objects.select_related("actor", "source_part", "replacement_part")),
+        Prefetch("part__replacement_history_as_replacement", queryset=PartReplacementHistory.objects.select_related("actor", "source_part", "replacement_part")),
+    ).first()
     if not record:
         return Response({"detail": "ไม่พบข้อมูล Discontinued Part"}, status=404)
     return Response(_discontinuation_json(record))
