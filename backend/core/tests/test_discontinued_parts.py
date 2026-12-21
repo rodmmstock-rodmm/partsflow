@@ -113,6 +113,12 @@ class DiscontinuedPartWorkflowTests(TestCase):
         self.assertEqual(detail.data["replacement_history"][0]["replacement_sku"], self.replacement_a.sku)
         self.assertEqual(PartReplacementHistory.objects.filter(source_part=self.original).count(), 3)
 
+        part_detail = self.client.get(
+            reverse("web-part-detail", kwargs={"pk": self.original.id})
+        )
+        self.assertEqual(part_detail.status_code, 200)
+        self.assertEqual(part_detail.data["replacement_history"][0]["action"], "UNLINKED")
+
     def test_cannot_link_part_to_itself(self):
         response = self.client.post(
             reverse("web-part-replacements", kwargs={"pk": self.original.id}),
