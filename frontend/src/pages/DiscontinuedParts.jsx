@@ -98,7 +98,7 @@ export default function DiscontinuedParts() {
         <input className="search-input" value={q} onChange={e => setQ(e.target.value)} placeholder="ค้นหา Part ID / ชื่ออะไหล่ / เหตุผล / แหล่งข้อมูล..." />
       </div>
       {auth.can("can_manage_discontinued_parts") && <div className="section-head"><span>เพิ่มสถานะจากรายการ Stock</span><small>เลือกอะไหล่เพื่อระบุว่าเลิกผลิต</small></div>}
-      {auth.can("can_manage_discontinued_parts") && <div className="toolbar" style={{display:"grid",gridTemplateColumns:"minmax(180px,1fr) minmax(180px,1fr)",gap:8}}>
+      {auth.can("can_manage_discontinued_parts") && <div className="toolbar" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,220px),1fr))",gap:8}}>
         <input className="search-input" value={partQuery} onChange={e=>setPartQuery(e.target.value)} placeholder="ค้นหา Part ID / ชื่ออะไหล่..." />
         <select className="search-input" value="" onChange={e => { const p = parts.find(x => x.id === e.target.value); if (p) mark(p); }}>
           <option value="">{partQuery.trim() ? "เลือกอะไหล่ที่ค้นพบ" : "พิมพ์เพื่อค้นหาอะไหล่ก่อน"}</option>
