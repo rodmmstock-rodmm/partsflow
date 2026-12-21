@@ -90,6 +90,7 @@ export default function PartDetailModal({ part, onClose }) {
             <span className={`stock-state ${p.stock_status || "normal"}`}>{p.stock_status_label || "normal"}</span>
             {p.critical && <span className="status danger">Critical</span>}
             <span className={`status ${p.active ? "success" : "muted"}`}>{p.active ? "Active" : "Inactive"}</span>
+            {p.discontinued && <span className="status danger">Discontinued</span>}
           </div>
         </div>
         <div className="part-detail-stock">
@@ -99,6 +100,7 @@ export default function PartDetailModal({ part, onClose }) {
         </div>
       </div>
 
+      {p.discontinued && <div className="alert danger" style={{marginBottom:12}}>อะไหล่นี้ถูกระบุว่าเลิกผลิตแล้ว{p.discontinuation?.reason ? ` · ${p.discontinuation.reason}` : ""}{p.discontinuation?.source ? ` · ${p.discontinuation.source}` : ""}</div>}
       <Section title="ข้อมูลหลัก">
         <div className="part-detail-grid">
           <Info label="Warehouse">{p.warehouse_label || p.warehouse || "-"}</Info>
