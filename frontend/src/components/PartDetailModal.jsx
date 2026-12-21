@@ -134,6 +134,15 @@ export default function PartDetailModal({ part, onClose, onUpdated }) {
           <div className="modal-actions span2"><button type="button" className="btn ghost" onClick={()=>setShowDiscontinuedForm(false)}>ยกเลิก</button><button className="btn primary" disabled={discontinuedBusy}>บันทึก</button></div>
         </form>}
       </div>}
+      {p.discontinuation_history?.length > 0 && <Section title="ประวัติ Discontinued" count={p.discontinuation_history.length}>
+        {p.discontinuation_history.map((item, index) => <div key={index} style={{padding:"7px 0",borderBottom:"1px solid #e2e8f0"}}>
+          <b>{item.action === "MARKED" ? "กำหนดเป็น Discontinued" : "ยกเลิกสถานะ Discontinued"}</b>
+          <div>{dateText(item.created_at, true)} · {item.actor || "-"}</div>
+          {item.reason && <div>เหตุผล: {item.reason}</div>}
+          {item.source && <div>แหล่งข้อมูล: {item.source}</div>}
+          {item.notes && <div>หมายเหตุ: {item.notes}</div>}
+        </div>)}
+      </Section>}
       <Section title="ข้อมูลหลัก">
         <div className="part-detail-grid">
           <Info label="Warehouse">{p.warehouse_label || p.warehouse || "-"}</Info>
