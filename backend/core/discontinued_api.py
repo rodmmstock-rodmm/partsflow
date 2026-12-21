@@ -179,8 +179,9 @@ def part_replacements(request, pk):
         link = PartReplacementRelation.objects.filter(source_part=part, replacement_part_id=target_id).select_related("replacement_part").first()
         if not link:
             return Response({"detail": "ไม่พบความสัมพันธ์อะไหล่ทดแทน"}, status=404)
-        _record_replacement_history(actor, PartReplacementHistory.ACTION_UNLINKED, part, link.replacement_part, link.relation_type, link.notes)
-        link.delete()
+        with transaction.atomic():
+            _record_replacement_history(actor, PartReplacementHistory.ACTION_UNLINKED, part, link.replacement_part, link.relation_type, link.notes)
+            link.delete()
         audit(actor, "UNLINK_PART_REPLACEMENT", "Part", part.id, {"replacement_part_id": str(target_id)})
         return Response({"success": True})
     target = Part.objects.filter(pk=request.data.get("replacement_part_id")).first()
@@ -193,18 +194,19 @@ def part_replacements(request, pk):
         return Response({"detail": "ประเภทความสัมพันธ์ไม่ถูกต้อง"}, status=400)
     notes = str(request.data.get("notes") or "").strip()
     try:
-        link, created = PartReplacementRelation.objects.get_or_create(
-            source_part=part, replacement_part=target,
-            defaults={"relation_type": relation_type, "notes": notes},
-        )
+        with transaction.atomic():
+            link, created = PartReplacementRelation.objects.get_or_create(
+                source_part=part, replacement_part=target,
+                defaults={"relation_type": relation_type, "notes": notes},
+            )
+            if created:
+                _record_replacement_history(actor, PartReplacementHistory.ACTION_LINKED, part, target, relation_type, notes)
+            elif link.relation_type != relation_type or link.notes != notes:
+                link.relation_type = relation_type
+                link.notes = notes
+                link.save()
+                _record_replacement_history(actor, PartReplacementHistory.ACTION_UPDATED, part, target, relation_type, notes)
     except IntegrityError:
         return Response({"detail": "ความสัมพันธ์นี้มีอยู่แล้ว"}, status=409)
-    if created:
-        _record_replacement_history(actor, PartReplacementHistory.ACTION_LINKED, part, target, relation_type, notes)
-    elif link.relation_type != relation_type or link.notes != notes:
-        link.relation_type = relation_type
-        link.notes = notes
-        link.save()
-        _record_replacement_history(actor, PartReplacementHistory.ACTION_UPDATED, part, target, relation_type, notes)
     audit(actor, "LINK_PART_REPLACEMENT", "Part", part.id, {"replacement_part": target.sku, "relation_type": relation_type})
     return Response({**_part_summary(target), "relation_type": link.relation_type, "notes": link.notes}, status=201 if created else 200)
