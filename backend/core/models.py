@@ -254,6 +254,30 @@ class PartReplacementRelation(UUIDMixin):
         ]
 
 
+class PartReplacementHistory(UUIDMixin):
+    ACTION_LINKED = "LINKED"
+    ACTION_UPDATED = "UPDATED"
+    ACTION_UNLINKED = "UNLINKED"
+    ACTIONS = [
+        (ACTION_LINKED, "Linked replacement"),
+        (ACTION_UPDATED, "Updated replacement"),
+        (ACTION_UNLINKED, "Unlinked replacement"),
+    ]
+    source_part = models.ForeignKey(Part, null=True, blank=True, on_delete=models.SET_NULL, related_name="replacement_history_as_source")
+    replacement_part = models.ForeignKey(Part, null=True, blank=True, on_delete=models.SET_NULL, related_name="replacement_history_as_replacement")
+    source_sku = models.CharField(max_length=100, blank=True)
+    source_name = models.CharField(max_length=300, blank=True)
+    replacement_sku = models.CharField(max_length=100, blank=True)
+    replacement_name = models.CharField(max_length=300, blank=True)
+    relation_type = models.CharField(max_length=20, choices=PartReplacementRelation.RELATION_TYPES, default=PartReplacementRelation.ALTERNATIVE)
+    action = models.CharField(max_length=20, choices=ACTIONS)
+    notes = models.TextField(blank=True)
+    actor = models.ForeignKey(Employee, null=True, blank=True, on_delete=models.SET_NULL)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
 class PartSupplier(LegacyMixin):
     part = models.ForeignKey(Part, on_delete=models.CASCADE, related_name="suppliers")
     supplier = models.ForeignKey(Supplier, on_delete=models.PROTECT, related_name="parts")
