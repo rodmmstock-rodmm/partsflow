@@ -112,7 +112,7 @@ def part_discontinuation(request, pk):
     return Response(_discontinuation_json(record))
 
 
-@api_view(["GET", "POST"])
+@api_view(["GET", "POST", "DELETE"])
 @permission_classes([AllowAny])
 def part_replacements(request, pk):
     actor, err = require_permission(request, "can_view_discontinued_parts" if request.method == "GET" else "can_manage_discontinued_parts")
@@ -128,6 +128,13 @@ def part_replacements(request, pk):
             "replacements": [{**_part_summary(x.replacement_part), "relation_type": x.relation_type, "notes": x.notes} for x in outgoing],
             "replaced_from": [{**_part_summary(x.source_part), "relation_type": x.relation_type, "notes": x.notes} for x in incoming],
         })
+    if request.method == "DELETE":
+        target_id = request.data.get("replacement_part_id") or request.query_params.get("replacement_part_id")
+        deleted, _ = PartReplacementRelation.objects.filter(source_part=part, replacement_part_id=target_id).delete()
+        if not deleted:
+            return Response({"detail": "ไม่พบความสัมพันธ์อะไหล่ทดแทน"}, status=404)
+        audit(actor, "UNLINK_PART_REPLACEMENT", "Part", part.id, {"replacement_part_id": str(target_id)})
+        return Response({"success": True})
     target = Part.objects.filter(pk=request.data.get("replacement_part_id")).first()
     if not target:
         return Response({"detail": "ไม่พบอะไหล่ทดแทน"}, status=404)
