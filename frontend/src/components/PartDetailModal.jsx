@@ -143,6 +143,14 @@ export default function PartDetailModal({ part, onClose, onUpdated }) {
           {item.notes && <div>หมายเหตุ: {item.notes}</div>}
         </div>)}
       </Section>}
+      {p.replacement_history?.length > 0 && <Section title="ประวัติ Replacement" count={p.replacement_history.length}>
+        {p.replacement_history.map((item, index) => <div key={index} style={{padding:"7px 0",borderBottom:"1px solid #e2e8f0"}}>
+          <b>{item.action === "LINKED" ? "เพิ่มความสัมพันธ์" : item.action === "UPDATED" ? "แก้ไขความสัมพันธ์" : "ยกเลิกความสัมพันธ์"}</b>
+          <div>{item.source_sku || "-"} → {item.replacement_sku || "-"} · {item.relation_type === "USED_TOGETHER" ? "ใช้ร่วมกัน" : "ตัวเลือกทดแทน"}</div>
+          <div>{dateText(item.created_at, true)} · {item.actor || "-"}</div>
+          {item.notes && <div>หมายเหตุ: {item.notes}</div>}
+        </div>)}
+      </Section>}
       <Section title="ข้อมูลหลัก">
         <div className="part-detail-grid">
           <Info label="Warehouse">{p.warehouse_label || p.warehouse || "-"}</Info>
