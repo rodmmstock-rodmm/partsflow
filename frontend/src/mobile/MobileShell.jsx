@@ -28,6 +28,7 @@ const NAV = [
   ["/overview", "Overview", "overview-chart", "can_view_dashboard"],
   ["/spare-sets", "ชุดอะไหล่เครื่องจักร", "gear", "can_view_spare_sets"],
   ["/stock", "Stock", "box", "can_view_parts"],
+  ["/discontinued-parts", "Discontinued", "box", "can_view_discontinued_parts"],
   ["/history", "History", "clock", "can_view_history"],
   ["/safety-stock", "Safety", "alert", "can_view_safety_stock"],
   ["/orders", "Order", "cart", "can_view_orders"],
@@ -71,6 +72,7 @@ const ICON_SPRITE = (
 
 const MOBILE_ACCESS_FALLBACKS = [
   ["/stock", "can_view_parts"],
+  ["/discontinued-parts", "can_view_discontinued_parts"],
   ["/overview", "can_view_dashboard"],
   ["/spare-sets", "can_view_spare_sets"],
   ["/history", "can_view_history"],
