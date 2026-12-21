@@ -889,7 +889,7 @@ export default function Dashboard() {
                         </td>
                         <td>{part.warehouse_label}</td>
                         <td>{part.location_code || "-"}</td>
-                        <td className="mono-cell"><b>{part.sku}</b></td>
+                        <td className="mono-cell"><b>{part.sku}</b>{part.discontinued && <span className="status danger" style={{display:"block",width:"fit-content",marginTop:4}}>Discontinued</span>}</td>
                         <td className="part-name-cell">{part.name}</td>
                         <td className="detail-cell">{part.description || "-"}</td>
                         <td>{part.maker_name || "-"}</td>
