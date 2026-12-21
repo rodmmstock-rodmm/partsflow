@@ -10,7 +10,7 @@ import BarcodeScannerModal from "../components/BarcodeScannerModal";
 import QrCode01Icon from "../components/QrCode01Icon";
 import PartDetailModal from "../components/PartDetailModal";
 import BackupDownloadButton from "../components/BackupDownloadButton";
-import StockFastOrderActions, { StockFastOrderCheckbox } from "../components/StockFastOrderActions";
+import StockFastOrderActions from "../components/StockFastOrderActions";
 import "./StockImageUpload.css";
 
 const blankPart = {
