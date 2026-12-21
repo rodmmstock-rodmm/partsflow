@@ -197,7 +197,7 @@ def extend_part_detail_data(part, data):
         "reason": discontinuation.reason,
         "source": discontinuation.source,
         "notes": discontinuation.notes,
-        ,"restored_at": discontinuation.restored_at.isoformat() if discontinuation.restored_at else "",
+        "restored_at": discontinuation.restored_at.isoformat() if discontinuation.restored_at else "",
         "restored_by": discontinuation.restored_by.name if discontinuation.restored_by else "",
     } if discontinuation else None)
     if discontinuation:
