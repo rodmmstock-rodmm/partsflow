@@ -9,6 +9,7 @@ export default function DiscontinuedParts() {
   const { showToast, confirm } = useFeedback();
   const [rows, setRows] = useState([]);
   const [parts, setParts] = useState([]);
+  const [partQuery, setPartQuery] = useState("");
   const [q, setQ] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -19,19 +20,29 @@ export default function DiscontinuedParts() {
   async function load() {
     setError("");
     try {
-      const [d, p, inactive] = await Promise.all([
-        apiGet(`/discontinued-parts/?q=${encodeURIComponent(q)}`),
-        auth.can("can_view_parts") ? apiGet("/parts/?active=true&page_size=500") : Promise.resolve({ results: [] }),
-        auth.can("can_view_parts") ? apiGet("/parts/?active=false&page_size=500") : Promise.resolve({ results: [] }),
-      ]);
+      const d = await apiGet(`/discontinued-parts/?q=${encodeURIComponent(q)}`);
       setRows(d.results || []);
-      setParts([...(p.results || []), ...(inactive.results || [])]);
     } catch (e) { setError(e.message); }
   }
   useEffect(() => {
     const timer = setTimeout(() => load(), 250);
     return () => clearTimeout(timer);
   }, [q]);
+
+  useEffect(() => {
+    if (!auth.can("can_view_parts") || !partQuery.trim()) { setParts([]); return undefined; }
+    const timer = setTimeout(async () => {
+      try {
+        const encoded = encodeURIComponent(partQuery.trim());
+        const [active, inactive] = await Promise.all([
+          apiGet("/parts/?active=true&page_size=100&q=" + encoded),
+          apiGet("/parts/?active=false&page_size=100&q=" + encoded),
+        ]);
+        setParts([...(active.results || []), ...(inactive.results || [])]);
+      } catch (e) { setError(e.message); }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [partQuery]);
 
   async function mark(part) {
     setSelected(part);
@@ -79,10 +90,11 @@ export default function DiscontinuedParts() {
         <input className="search-input" value={q} onChange={e => setQ(e.target.value)} placeholder="ค้นหา Part ID / ชื่ออะไหล่ / เหตุผล / แหล่งข้อมูล..." />
       </div>
       {auth.can("can_manage_discontinued_parts") && <div className="section-head"><span>เพิ่มสถานะจากรายการ Stock</span><small>เลือกอะไหล่เพื่อระบุว่าเลิกผลิต</small></div>}
-      {auth.can("can_manage_discontinued_parts") && <div className="toolbar">
+      {auth.can("can_manage_discontinued_parts") && <div className="toolbar" style={{display:"grid",gridTemplateColumns:"minmax(180px,1fr) minmax(180px,1fr)",gap:8}}>
+        <input className="search-input" value={partQuery} onChange={e=>setPartQuery(e.target.value)} placeholder="ค้นหา Part ID / ชื่ออะไหล่..." />
         <select className="search-input" value="" onChange={e => { const p = parts.find(x => x.id === e.target.value); if (p) mark(p); }}>
-          <option value="">เลือกอะไหล่จาก Stock เพื่อทำเครื่องหมาย Discontinued</option>
-          {parts.filter(p => !rows.some(r => r.id === p.id)).map(p => <option key={p.id} value={p.id}>{p.sku} · {p.name}</option>)}
+          <option value="">{partQuery.trim() ? "เลือกอะไหล่ที่ค้นพบ" : "พิมพ์เพื่อค้นหาอะไหล่ก่อน"}</option>
+          {parts.filter(p => !rows.some(r => r.id === p.id)).map(p => <option key={p.id} value={p.id}>{p.sku} · {p.name} {p.active ? "" : "(Inactive)"}</option>)}
         </select>
       </div>}
       <div className="table-wrap">
