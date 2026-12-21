@@ -57,6 +57,12 @@ export default function DiscontinuedParts() {
       setSelected(null); await load(); showToast("บันทึก Discontinued Part แล้ว");
     } catch (e) { setError(e.message); } finally { setBusy(false); }
   }
+  async function openDetail(row) {
+    try {
+      setSelected(await apiGet("/discontinued-parts/" + row.id + "/"));
+      setForm({ reason: row.reason || "", source: row.source || "", notes: row.notes || "" });
+    } catch (e) { setError(e.message); }
+  }
   async function restore(row) {
     const ok = await confirm(`ยืนยันยกเลิกสถานะ Discontinued ของ ${row.sku}?`, { title: "ยกเลิก Discontinued", confirmLabel: "ยืนยัน" });
     if (!ok) return;
@@ -105,7 +111,7 @@ export default function DiscontinuedParts() {
             <td><b>{row.sku}</b></td><td>{row.name}</td><td>{new Date(row.marked_at).toLocaleDateString("en-GB")}</td><td>{row.marked_by || "-"}</td>
             <td>{row.reason || "-"}<small style={{display:"block",color:"#64748b"}}>{row.source || ""}</small></td>
             <td>{row.replacements?.map(x => <div key={x.id}>{x.sku} · {x.relation_type === "USED_TOGETHER" ? "ใช้ร่วมกัน" : "ตัวเลือกทดแทน"}</div>)}</td>
-            <td><div className="row-actions">{auth.can("can_manage_discontinued_parts") && <><button className="mini" onClick={() => { setSelected(row); setForm({reason:row.reason||"",source:row.source||"",notes:row.notes||""}); }}>รายละเอียด / เพิ่ม Replacement</button><button className="mini" onClick={() => restore(row)}>ยกเลิกสถานะ</button></>}</div></td>
+            <td><div className="row-actions">{auth.can("can_manage_discontinued_parts") && <><button className="mini" onClick={() => openDetail(row)}>รายละเอียด / เพิ่ม Replacement</button><button className="mini" onClick={() => restore(row)}>ยกเลิกสถานะ</button></>}</div></td>
           </tr>)}</tbody>
         </table>
         {!rows.length && <div className="empty">ไม่พบรายการ Discontinued Part</div>}
@@ -130,6 +136,7 @@ export default function DiscontinuedParts() {
           <div className="modal-actions"><button className="btn primary" type="submit">เพิ่ม Replacement</button></div>
         </form>
         {selected.history?.length > 0 && <div style={{borderTop:"1px solid #e2e8f0",marginTop:16,paddingTop:12}}><h3>ประวัติ</h3>{selected.history.map((h,i)=><p key={i}>{h.action} · {h.actor} · {new Date(h.created_at).toLocaleString("en-GB")}</p>)}</div>}
+        {selected.replacement_history?.length > 0 && <div style={{borderTop:"1px solid #e2e8f0",marginTop:16,paddingTop:12}}><h3>ประวัติ Replacement</h3>{selected.replacement_history.map((h,i)=><p key={i}>{h.action === "LINKED" ? "เพิ่ม" : h.action === "UPDATED" ? "แก้ไข" : "ยกเลิก"} · {h.source_sku} → {h.replacement_sku} · {h.relation_type === "USED_TOGETHER" ? "ใช้ร่วมกัน" : "ตัวเลือกทดแทน"} · {h.actor || "-"} · {new Date(h.created_at).toLocaleString("en-GB")}</p>)}</div>}
       </section>
     </div>}
     {linkedPart && <PartDetailModal part={linkedPart} onClose={() => setLinkedPart(null)} />}
