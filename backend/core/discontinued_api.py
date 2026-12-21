@@ -1,5 +1,5 @@
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework.decorators import api_view, permission_classes
@@ -28,17 +28,17 @@ def _discontinuation_json(record):
         "restored_by": record.restored_by.name if record.restored_by else "",
         "replacements": [
             {**_part_summary(link.replacement_part), "relation_type": link.relation_type, "notes": link.notes}
-            for link in record.part.replacement_links.select_related("replacement_part").all()
+            for link in record.part.replacement_links.all()
         ],
         "replaced_from": [
             {**_part_summary(link.source_part), "relation_type": link.relation_type, "notes": link.notes}
-            for link in record.part.replaced_from_links.select_related("source_part").all()
+            for link in record.part.replaced_from_links.all()
         ],
         "history": [
             {"action": item.action, "created_at": item.created_at.isoformat(),
              "actor": item.actor.name if item.actor else "", "reason": item.reason,
              "source": item.source, "notes": item.notes}
-            for item in record.history.select_related("actor").all()
+            for item in record.history.all()
         ],
     }
 
@@ -50,7 +50,11 @@ def discontinued_parts(request):
     if err:
         return err
     q = str(request.GET.get("q", "")).strip()
-    qs = PartDiscontinuation.objects.filter(restored_at__isnull=True).select_related("part", "marked_by").order_by("part__sku")
+    qs = PartDiscontinuation.objects.filter(restored_at__isnull=True).select_related("part", "marked_by").prefetch_related(
+        Prefetch("part__replacement_links", queryset=PartReplacementRelation.objects.select_related("replacement_part")),
+        Prefetch("part__replaced_from_links", queryset=PartReplacementRelation.objects.select_related("source_part")),
+        Prefetch("history", queryset=PartDiscontinuationHistory.objects.select_related("actor")),
+    ).order_by("part__sku")
     if q:
         qs = qs.filter(Q(part__sku__icontains=q) | Q(part__name__icontains=q) | Q(reason__icontains=q) | Q(source__icontains=q))
     return Response({"results": [_discontinuation_json(item) for item in qs[:500]]})
