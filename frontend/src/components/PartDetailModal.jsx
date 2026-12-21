@@ -101,6 +101,10 @@ export default function PartDetailModal({ part, onClose }) {
       </div>
 
       {p.discontinued && <div className="alert danger" style={{marginBottom:12}}>อะไหล่นี้ถูกระบุว่าเลิกผลิตแล้ว{p.discontinuation?.reason ? ` · ${p.discontinuation.reason}` : ""}{p.discontinuation?.source ? ` · ${p.discontinuation.source}` : ""}</div>}
+      {(p.replacement_parts?.length || p.replaced_from_parts?.length) ? <Section title="อะไหล่ทดแทน / ความสัมพันธ์">
+        {p.replacement_parts?.map(x => <div key={x.id}>{x.sku} · {x.name} — {x.relation_type === "USED_TOGETHER" ? "ใช้ร่วมกัน" : "ตัวเลือกทดแทน"}</div>)}
+        {p.replaced_from_parts?.map(x => <div key={x.id}>ทดแทนอะไหล่เดิม {x.sku} · {x.name}</div>)}
+      </Section> : null}
       <Section title="ข้อมูลหลัก">
         <div className="part-detail-grid">
           <Info label="Warehouse">{p.warehouse_label || p.warehouse || "-"}</Info>
