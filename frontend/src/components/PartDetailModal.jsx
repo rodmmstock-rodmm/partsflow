@@ -19,7 +19,7 @@ function Section({ title, count, children }) {
   </section>;
 }
 
-export default function PartDetailModal({ part, onClose }) {
+export default function PartDetailModal({ part, onClose, onUpdated }) {
   const auth = useAuth();
   const { confirm, showToast } = useFeedback();
   const [detail, setDetail] = useState(null);
@@ -55,13 +55,13 @@ export default function PartDetailModal({ part, onClose }) {
 
   async function saveDiscontinued(event) {
     event.preventDefault(); setDiscontinuedBusy(true);
-    try { await apiPost("/parts/" + p.id + "/discontinuation/", discontinuedForm); setShowDiscontinuedForm(false); setDetail(await apiGet("/parts/" + p.id + "/", { forceRefresh: true })); showToast("บันทึกสถานะ Discontinued แล้ว"); }
+    try { await apiPost("/parts/" + p.id + "/discontinuation/", discontinuedForm); setShowDiscontinuedForm(false); setDetail(await apiGet("/parts/" + p.id + "/", { forceRefresh: true })); onUpdated?.(); showToast("บันทึกสถานะ Discontinued แล้ว"); }
     catch (err) { showToast(err.message, "error"); } finally { setDiscontinuedBusy(false); }
   }
   async function restoreDiscontinued() {
     const ok = await confirm("ยืนยันยกเลิกสถานะ Discontinued ของ " + p.sku + "?", { title: "ยกเลิก Discontinued", confirmLabel: "ยืนยัน" });
     if (!ok) return;
-    try { await apiDelete("/parts/" + p.id + "/discontinuation/"); setDetail(await apiGet("/parts/" + p.id + "/", { forceRefresh: true })); showToast("ยกเลิกสถานะ Discontinued แล้ว"); }
+    try { await apiDelete("/parts/" + p.id + "/discontinuation/"); setDetail(await apiGet("/parts/" + p.id + "/", { forceRefresh: true })); onUpdated?.(); showToast("ยกเลิกสถานะ Discontinued แล้ว"); }
     catch (err) { showToast(err.message, "error"); }
   }
 
