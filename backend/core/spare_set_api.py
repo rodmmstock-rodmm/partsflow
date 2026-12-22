@@ -254,11 +254,11 @@ def spare_set_detail(request, pk):
             parsed_items = parse_items(request.data.get("items")) if "items" in request.data else None
             spare_set.save()
             replace_items(spare_set, parsed_items)
-            result = spare_set_json(MachineSpareSet.objects.select_related("machine", "created_by_employee").get(pk=spare_set.pk))
+            result = spare_set_json(MachineSpareSet.objects.select_related("created_by_employee").get(pk=spare_set.pk))
             audit(actor, "UPDATE", "MachineSpareSet", spare_set.id, {"before": before, "after": result})
         return Response(result)
     except (ValueError, IntegrityError) as exc:
-        return Response({"detail": "เครื่องจักรนี้มีชื่อ Set นี้อยู่แล้ว" if isinstance(exc, IntegrityError) else str(exc)}, status=400)
+        return Response({"detail": "มีชื่อ Set นี้อยู่แล้ว" if isinstance(exc, IntegrityError) else str(exc)}, status=400)
 
 
 
