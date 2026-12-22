@@ -246,15 +246,6 @@ class MachineSpareSet(UUIDMixin):
         related_name="created_machine_spare_sets",
     )
 
-    class Meta:
-        ordering = ["name"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["name"],
-                name="uniq_machine_spare_set_name",
-            )
-        ]
-
     def __str__(self):
         return self.name
 
