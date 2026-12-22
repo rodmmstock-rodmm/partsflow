@@ -5,7 +5,6 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("core", "0065_normalize_stock_units"),
-        migrations.AlterModelOptions(name="machinespareset", options={"ordering": []}),
     ]
 
     operations = [
@@ -16,5 +15,9 @@ class Migration(migrations.Migration):
         migrations.RemoveField(
             model_name="machinespareset",
             name="machine",
+        ),
+        migrations.AlterModelOptions(
+            name="machinespareset",
+            options={"ordering": []},
         ),
     ]
