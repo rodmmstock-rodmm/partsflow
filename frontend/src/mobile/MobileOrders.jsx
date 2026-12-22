@@ -554,8 +554,9 @@ export default function MobileOrders() {
               </div>
               <div className="m-order-item">
                 {order.item_type==="TOOLING"&&<span className="badge">Tooling</span>}
-                <b>{order.item_id || (order.item_type==="TOOLING"?"TOOLING":"-")}</b>
+                <b>{order.item_type==="TOOLING"?(order.tooling_id||"-"):(order.item_id||"-")}</b>
                 <h3>{order.part_name || "-"}</h3>
+                {order.item_type==="TOOLING"&&<p style={{margin:"4px 0 0",fontSize:12,color:"#64748b",whiteSpace:"normal"}}>{order.part_detail||"-"}</p>}
               </div>
               <div className="m-order-main-v9">
                 <span>คงเหลือ <b>{fmt(order.remaining_purchase_quantity ?? order.amount)} {order.unit || ""}</b></span>
