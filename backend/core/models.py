@@ -235,11 +235,9 @@ class PartMachine(LegacyMixin):
 
 
 class MachineSpareSet(UUIDMixin):
-    machine = models.ForeignKey(
-        Machine,
-        on_delete=models.PROTECT,
-        related_name="spare_sets",
-    )
+    class Meta:
+        ordering = []
+
     name = models.CharField(max_length=200)
     description = models.TextField(blank=True)
     active = models.BooleanField(default=True, db_index=True)
@@ -251,17 +249,8 @@ class MachineSpareSet(UUIDMixin):
         related_name="created_machine_spare_sets",
     )
 
-    class Meta:
-        ordering = ["machine__code", "name"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["machine", "name"],
-                name="uniq_machine_spare_set",
-            )
-        ]
-
     def __str__(self):
-        return f"{self.machine.code} - {self.name}"
+        return self.name
 
 
 class MachineSpareSetItem(UUIDMixin):

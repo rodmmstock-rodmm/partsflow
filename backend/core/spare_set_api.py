@@ -139,10 +139,6 @@ def spare_set_json(spare_set):
         "name": spare_set.name,
         "description": spare_set.description or "",
         "active": spare_set.active,
-        "machine_id": str(spare_set.machine_id),
-        "machine_code": spare_set.machine.code,
-        "machine_name": spare_set.machine.name,
-        "machine_location": spare_set.machine.location or "",
         "created_by": (
             spare_set.created_by_employee.name
             if spare_set.created_by_employee else ""
@@ -203,33 +199,26 @@ def spare_sets(request):
         return err
     if request.method == "GET":
         q = str(request.GET.get("q", "")).strip()
-        machine_id = str(request.GET.get("machine_id", "")).strip()
         active_raw = str(request.GET.get("active", "true")).strip().lower()
         is_active = active_raw not in {"0", "false", "inactive", "no"}
-        qs = MachineSpareSet.objects.select_related("machine", "created_by_employee").filter(active=is_active)
-        if machine_id:
-            qs = qs.filter(machine_id=machine_id)
+        qs = MachineSpareSet.objects.select_related("created_by_employee").filter(active=is_active)
         if q:
-            qs = qs.filter(Q(name__icontains=q) | Q(description__icontains=q) | Q(machine__code__icontains=q) | Q(machine__name__icontains=q) | Q(items__part__sku__icontains=q) | Q(items__part__name__icontains=q)).distinct()
-        qs = qs.order_by("machine__code", "name")[:1000]
+            qs = qs.filter(Q(name__icontains=q) | Q(description__icontains=q) | Q(items__part__sku__icontains=q) | Q(items__part__name__icontains=q)).distinct()
+        qs = qs.order_by("name")[:1000]
         return Response({"results": [spare_set_json(x) for x in qs]})
     name = str(request.data.get("name") or "").strip()
-    machine_id = str(request.data.get("machine_id") or "").strip()
-    machine = Machine.objects.filter(pk=machine_id, active=True).first()
-    if not machine:
-        return Response({"detail": "กรุณาเลือกเครื่องจักร"}, status=400)
     if not name:
         return Response({"detail": "กรุณาระบุชื่อ Set"}, status=400)
     try:
         parsed_items = parse_items(request.data.get("items", []))
         with transaction.atomic():
-            spare_set = MachineSpareSet.objects.create(machine=machine, name=name, description=str(request.data.get("description") or "").strip(), active=bool(request.data.get("active", True)), created_by_employee=actor)
+            spare_set = MachineSpareSet.objects.create(name=name, description=str(request.data.get("description") or "").strip(), active=bool(request.data.get("active", True)), created_by_employee=actor)
             replace_items(spare_set, parsed_items)
-            result = spare_set_json(MachineSpareSet.objects.select_related("machine", "created_by_employee").get(pk=spare_set.pk))
+            result = spare_set_json(MachineSpareSet.objects.select_related("created_by_employee").get(pk=spare_set.pk))
             audit(actor, "CREATE", "MachineSpareSet", spare_set.id, result)
         return Response(result, status=201)
     except (ValueError, IntegrityError) as exc:
-        return Response({"detail": "เครื่องจักรนี้มีชื่อ Set นี้อยู่แล้ว" if isinstance(exc, IntegrityError) else str(exc)}, status=400)
+        return Response({"detail": "มีชื่อ Set นี้อยู่แล้ว" if isinstance(exc, IntegrityError) else str(exc)}, status=400)
 
 
 @csrf_exempt
@@ -240,7 +229,7 @@ def spare_set_detail(request, pk):
     actor, err = require_permission(request, permission)
     if err:
         return err
-    spare_set = MachineSpareSet.objects.select_related("machine", "created_by_employee").filter(pk=pk).first()
+    spare_set = MachineSpareSet.objects.select_related("created_by_employee").filter(pk=pk).first()
     if not spare_set:
         return Response({"detail": "ไม่พบ Machine Spare Set"}, status=404)
     if request.method == "GET":
@@ -253,11 +242,6 @@ def spare_set_detail(request, pk):
         return Response({"ok": True})
     try:
         with transaction.atomic():
-            if "machine_id" in request.data:
-                machine = Machine.objects.filter(pk=request.data.get("machine_id"), active=True).first()
-                if not machine:
-                    raise ValueError("กรุณาเลือกเครื่องจักร")
-                spare_set.machine = machine
             if "name" in request.data:
                 name = str(request.data.get("name") or "").strip()
                 if not name:
@@ -270,11 +254,11 @@ def spare_set_detail(request, pk):
             parsed_items = parse_items(request.data.get("items")) if "items" in request.data else None
             spare_set.save()
             replace_items(spare_set, parsed_items)
-            result = spare_set_json(MachineSpareSet.objects.select_related("machine", "created_by_employee").get(pk=spare_set.pk))
+            result = spare_set_json(MachineSpareSet.objects.select_related("created_by_employee").get(pk=spare_set.pk))
             audit(actor, "UPDATE", "MachineSpareSet", spare_set.id, {"before": before, "after": result})
         return Response(result)
     except (ValueError, IntegrityError) as exc:
-        return Response({"detail": "เครื่องจักรนี้มีชื่อ Set นี้อยู่แล้ว" if isinstance(exc, IntegrityError) else str(exc)}, status=400)
+        return Response({"detail": "มีชื่อ Set นี้อยู่แล้ว" if isinstance(exc, IntegrityError) else str(exc)}, status=400)
 
 
 
@@ -291,6 +275,11 @@ def spare_set_bulk_issue(request):
         return Response({"detail": "กรุณาเลือกรายการอะไหล่ที่ต้องการเบิก"}, status=400)
 
     can_select_requester = permissions_for(recorder).get("can_select_issue_requester", False)
+    machine_id = str(request.data.get("machine_id") or "").strip()
+    machine = Machine.objects.filter(pk=machine_id, active=True).first()
+    if not machine:
+        return Response({"detail": "กรุณาเลือกเครื่องจักรที่จะนำอะไหล่ไปใช้"}, status=400)
+
     requested_requester_id = str(request.data.get("requester_id") or "").strip()
     if can_select_requester:
         try:
@@ -312,7 +301,7 @@ def spare_set_bulk_issue(request):
                 raise ValueError(f"รายการที่ {index}: ข้อมูลรายการไม่ถูกต้องหรือซ้ำกัน")
             qty = as_positive_decimal(raw.get("quantity"), f"จำนวนเบิกรายการที่ {index}")
             item = MachineSpareSetItem.objects.select_related(
-                "part", "spare_set", "spare_set__machine"
+                "part", "spare_set"
             ).filter(pk=item_id, spare_set__active=True).first()
             if not item:
                 raise ValueError(f"รายการที่ {index}: ไม่พบรายการอะไหล่ใน Machine Spare Set")
@@ -336,7 +325,7 @@ def spare_set_bulk_issue(request):
                     location=item.part.location,
                     transaction_type="ISSUE",
                     quantity=qty,
-                    machine=item.spare_set.machine,
+                    machine=machine,
                     employee=requester,
                     recorded_by_employee=recorder,
                     reference_type="WEB",
@@ -353,7 +342,7 @@ def spare_set_bulk_issue(request):
                     "stock_before": str(before),
                     "stock_after": str(after),
                     "requester": requester.employee_code,
-                    "machine": item.spare_set.machine.code,
+                    "machine": machine.code,
                 })
                 results.append({
                     "transaction_id": str(tx.id),

@@ -301,16 +301,14 @@ def extend_part_detail_data(part, data):
 
     spare_set_links = (
         MachineSpareSetItem.objects
-        .select_related("spare_set", "spare_set__machine")
+        .select_related("spare_set")
         .filter(part=part, spare_set__active=True)
-        .order_by("spare_set__machine__code", "spare_set__name")
+        .order_by("spare_set__name")
     )
     data["spare_sets"] = [
         {
             "id": str(link.spare_set_id),
             "name": link.spare_set.name,
-            "machine_code": link.spare_set.machine.code,
-            "machine_name": link.spare_set.machine.name,
             "quantity": float(link.quantity or 0),
             "remark": link.remark or "",
         }

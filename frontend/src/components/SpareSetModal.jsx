@@ -3,7 +3,6 @@ import { apiGet, apiPatch, apiPost } from "../api";
 import { Alert, Modal, SearchableSelect } from "./Common";
 
 const partLabel = (p) => `${p.sku} · ${p.name}`;
-const machineLabel = (m) => m.code;
 
 export default function SpareSetModal({ spareSet, options, onClose, onSaved }) {
   const edit = !!spareSet?.id;
@@ -15,7 +14,6 @@ export default function SpareSetModal({ spareSet, options, onClose, onSaved }) {
     remark: x.remark || "",
   }));
   const [form, setForm] = useState({
-    machine_id: spareSet?.machine_id || "",
     name: spareSet?.name || "",
     description: spareSet?.description || "",
     active: spareSet?.active !== false,
@@ -64,7 +62,6 @@ export default function SpareSetModal({ spareSet, options, onClose, onSaved }) {
   async function save(e) {
     e.preventDefault();
     setError("");
-    if (!form.machine_id) return setError("กรุณาเลือกเครื่องจักร");
     if (!form.name.trim()) return setError("กรุณาระบุชื่อ Set");
     if (form.items.some((x) => !x.part_id))
       return setError("กรุณาเลือกอะไหล่จากรายการให้ครบ");
@@ -72,7 +69,6 @@ export default function SpareSetModal({ spareSet, options, onClose, onSaved }) {
     if (form.items.some((x) => Number(x.quantity) <= 0))
       return setError("จำนวนต่อ Set ต้องมากกว่า 0");
     const payload = {
-      machine_id: form.machine_id,
       name: form.name.trim(),
       description: form.description.trim(),
       active: !!form.active,
@@ -100,19 +96,6 @@ export default function SpareSetModal({ spareSet, options, onClose, onSaved }) {
     <Modal title={edit ? "แก้ไข Machine Spare Set" : "สร้าง Machine Spare Set"} onClose={onClose} wide>
       <form onSubmit={save}>
         <div className="form-grid three">
-          <label className="field span2">
-            <span>Machine *</span>
-            <SearchableSelect
-              required
-              value={form.machine_id}
-              options={machines}
-              onChange={(value) => set("machine_id", value)}
-              getLabel={machineLabel}
-              getSearchText={(m) => `${m.code || ""} ${m.location || ""}`}
-              placeholder="พิมพ์รหัส Machine"
-            />
-            <small className="field-help">พิมพ์ค้นหา แล้วเลือกเครื่องจักรจากรายการ</small>
-          </label>
           <label className="check">
             <input type="checkbox" checked={form.active} onChange={(e) => set("active", e.target.checked)} /> Active
           </label>

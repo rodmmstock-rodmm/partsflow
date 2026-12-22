@@ -7,6 +7,7 @@ export default function SpareSetIssueModal({ rows, options, onClose, onSaved }) 
   const auth = useAuth();
   const [quantities, setQuantities] = useState(() => Object.fromEntries(rows.map((row) => [row.id, String(row.quantity || 1)])));
   const [requesterId, setRequesterId] = useState("");
+  const [machineId, setMachineId] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -17,10 +18,12 @@ export default function SpareSetIssueModal({ rows, options, onClose, onSaved }) 
     setBusy(true);
     setError("");
     try {
+      if (!machineId) throw new Error("กรุณาเลือกเครื่องจักร");
       if (canSelectRequester && !requesterId) throw new Error("กรุณาเลือกผู้เบิกจากรายการ");
       const items = rows.map((row) => ({ set_item_id: row.id, quantity: quantities[row.id] }));
       await apiPost("/spare-sets/bulk-issue/", {
         items,
+        machine_id: machineId,
         ...(canSelectRequester ? { requester_id: requesterId } : {}),
         note,
       });
@@ -35,6 +38,10 @@ export default function SpareSetIssueModal({ rows, options, onClose, onSaved }) 
   return (
     <Modal title={`เบิกอะไหล่ที่เลือก (${rows.length} รายการ)`} onClose={onClose} wide>
       <form onSubmit={submit}>
+        <label className="field">
+          <span>เครื่องจักรที่นำอะไหล่ไปใช้ *</span>
+          <SearchableSelect required value={machineId} options={(options.machines || []).filter((item) => item.active !== false)} onChange={setMachineId} getLabel={(item) => item.code} getSearchText={(item) => `${item.code || ""} ${item.name || ""} ${item.location || ""}`} placeholder="พิมพ์รหัสหรือชื่อเครื่องจักร" />
+        </label>
         {canSelectRequester && (
           <label className="field">
             <span>ผู้เบิก *</span>
@@ -51,13 +58,12 @@ export default function SpareSetIssueModal({ rows, options, onClose, onSaved }) 
         )}
         <div className="table-wrap" style={{ marginTop: 12 }}>
           <table>
-            <thead><tr><th>Part ID</th><th>Part Name</th><th>Machine</th><th>Stock</th><th>จำนวนเบิก</th></tr></thead>
+            <thead><tr><th>Part ID</th><th>Part Name</th><th>Stock</th><th>จำนวนเบิก</th></tr></thead>
             <tbody>
               {rows.map((row) => (
                 <tr key={row.id}>
                   <td><b>{row.sku}</b></td>
                   <td>{row.name}</td>
-                  <td>{row.machine_code}</td>
                   <td>{fmt(row.stock_qty)} {row.unit_code}</td>
                   <td><input type="number" min="0.01" step="any" required value={quantities[row.id]} onChange={(event) => setQuantities((prev) => ({ ...prev, [row.id]: event.target.value }))} style={{ width: 100 }} /> {row.unit_code}</td>
                 </tr>
