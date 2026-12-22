@@ -16,10 +16,23 @@ import {
 } from "./api";
 
 const AuthContext = createContext(null);
-const AUTH_CHECK_RETRY_DELAYS_MS = [0, 1200, 2500];
+// Render Free instances may need close to a minute to wake after an idle period.
+// Keep the existing session token and retry the initial session check for a
+// bounded window instead of showing a connection error after only 3.7 seconds.
+const AUTH_CHECK_RETRY_DELAYS_MS = [0, 1200, 2500, 4000, 7000, 10000, 15000, 20000];
+const AUTH_CHECK_MAX_DURATION_MS = 75000;
+const AUTH_CHECK_REQUEST_TIMEOUT_MS = 10000;
 
 function wait(ms) {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+function requestAuthWithTimeout(timeoutMs) {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  return apiAuthMe({ signal: controller.signal }).finally(() => {
+    window.clearTimeout(timer);
+  });
 }
 
 export function AuthProvider({ children }) {
@@ -47,12 +60,24 @@ export function AuthProvider({ children }) {
       return false;
     }
 
+    const deadline = Date.now() + AUTH_CHECK_MAX_DURATION_MS;
+
     for (let attempt = 0; attempt < AUTH_CHECK_RETRY_DELAYS_MS.length; attempt += 1) {
       const delay = AUTH_CHECK_RETRY_DELAYS_MS[attempt];
-      if (delay) await wait(delay);
+      const remainingBeforeWait = deadline - Date.now();
+      if (remainingBeforeWait <= 0) break;
+      if (delay) {
+        if (remainingBeforeWait <= delay) break;
+        await wait(delay);
+      }
+
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) break;
 
       try {
-        const data = await apiAuthMe();
+        const data = await requestAuthWithTimeout(
+          Math.min(AUTH_CHECK_REQUEST_TIMEOUT_MS, remaining)
+        );
         if (!data?.employee) {
           // A malformed/incomplete success response is not proof that the
           // session is invalid. Retry it like any other transient failure.

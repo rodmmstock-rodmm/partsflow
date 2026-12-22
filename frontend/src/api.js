@@ -269,9 +269,9 @@ async function apiRequest(path, options = {}) {
   return parseJsonResponse(response);
 }
 
-export async function apiAuthMe() {
+export async function apiAuthMe(options = {}) {
   const query = isMobileClient() ? "?remember_mobile=1" : "";
-  return apiRequest("/auth/me/" + query);
+  return apiRequest("/auth/me/" + query, options);
 }
 
 export async function apiGet(path, options = {}) {
