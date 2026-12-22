@@ -1,4 +1,5 @@
 import hashlib
+import re
 from decimal import Decimal, InvalidOperation
 
 from django.db import IntegrityError, transaction
@@ -14,7 +15,12 @@ from .audit_utils import audit
 from .auth_api import require_permission
 from .drive_images import is_drive_relative_path
 from .models import Employee, Machine, MachineSpareSet, MachineSpareSetItem, Part, StockTransaction
-from .supabase_storage import public_image_url, storage_enabled
+from .image_optimizer import optimize_part_image
+from .supabase_storage import (
+    SupabaseStorageConfigError, SupabaseStorageRequestError,
+    image_storage_provider, public_image_url, storage_enabled,
+    storage_object_path, upload_object,
+)
 from .auth_api import permissions_for
 from .stock_api import add_stock_to_first_row, get_employee, is_no_count_part, locked_inventory, stock_total, tx_no, tx_reference_id
 
@@ -138,6 +144,10 @@ def spare_set_json(spare_set):
         "id": str(spare_set.id),
         "name": spare_set.name,
         "description": spare_set.description or "",
+        "image_path": spare_set.image_path or "",
+        "image_url": public_image_url(
+            spare_set.image_path, provider=spare_set.image_storage
+        ) if spare_set.image_path else "",
         "active": spare_set.active,
         "created_by": (
             spare_set.created_by_employee.name
@@ -260,6 +270,63 @@ def spare_set_detail(request, pk):
     except (ValueError, IntegrityError) as exc:
         return Response({"detail": "มีชื่อ Set นี้อยู่แล้ว" if isinstance(exc, IntegrityError) else str(exc)}, status=400)
 
+
+@csrf_exempt
+@api_view(["POST", "DELETE"])
+@permission_classes([AllowAny])
+def spare_set_image(request, pk):
+    actor, err = require_permission(request, "can_edit_parts")
+    if err:
+        return err
+    spare_set = MachineSpareSet.objects.filter(pk=pk).first()
+    if not spare_set:
+        return Response({"detail": "ไม่พบ Spare Set"}, status=404)
+
+    if request.method == "DELETE":
+        previous = {"image_path": spare_set.image_path, "image_storage": spare_set.image_storage}
+        spare_set.image_path = ""
+        spare_set.save(update_fields=["image_path", "updated_at"])
+        audit(actor, "UPDATE", "MachineSpareSet", spare_set.id, {"image_removed": previous})
+        return Response(spare_set_json(spare_set))
+
+    upload_provider = image_storage_provider()
+    if not storage_enabled(upload_provider):
+        return Response({"detail": "Image storage provider ยังไม่ได้เปิดใช้งานหรือกำหนดค่าไม่ครบ"}, status=503)
+    upload = request.FILES.get("image")
+    if not upload:
+        return Response({"detail": "กรุณาเลือกรูปภาพ"}, status=400)
+    content_type = str(getattr(upload, "content_type", "") or "").lower().split(";", 1)[0].strip()
+    if content_type not in {"image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"}:
+        return Response({"detail": "รองรับเฉพาะ JPG, PNG, WEBP และ GIF"}, status=400)
+    original = upload.read()
+    limit = 5 if content_type == "image/gif" else 10
+    if not original or len(original) > limit * 1024 * 1024:
+        return Response({"detail": f"รูปภาพต้องมีขนาดมากกว่า 0 และไม่เกิน {limit} MB"}, status=400)
+    try:
+        optimized, optimized_type = optimize_part_image(original, content_type)
+        digest = hashlib.sha256(optimized).hexdigest()
+        extension = {
+            "image/jpeg": ".jpg", "image/jpg": ".jpg", "image/png": ".png",
+            "image/webp": ".webp", "image/gif": ".gif",
+        }.get(optimized_type, ".jpg")
+        logical_path = f"DATA1_Images/SpareSets/{spare_set.id}/{digest[:24]}{extension}"
+        upload_object(
+            storage_object_path(logical_path), optimized,
+            content_type=optimized_type, upsert=False, provider=upload_provider,
+        )
+    except (ValueError, SupabaseStorageConfigError) as exc:
+        return Response({"detail": str(exc)}, status=400)
+    except SupabaseStorageRequestError as exc:
+        return Response({"detail": str(exc)}, status=502)
+
+    previous = {"image_path": spare_set.image_path, "image_storage": spare_set.image_storage}
+    spare_set.image_path = logical_path
+    spare_set.image_storage = upload_provider
+    spare_set.save(update_fields=["image_path", "image_storage", "updated_at"])
+    audit(actor, "UPDATE", "MachineSpareSet", spare_set.id, {
+        "image_upload": {"size": len(optimized), "sha256": digest, "previous": previous}
+    })
+    return Response(spare_set_json(spare_set))
 
 
 @csrf_exempt
