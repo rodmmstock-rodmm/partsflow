@@ -111,7 +111,7 @@
 /* ========================================================================== */
 /* PartsFlow dedicated mobile application (v6)                                */
 /* ========================================================================== */
-@media (max-width: 767px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse){
+@media (max-width: 1023px), (pointer: coarse), (orientation: landscape) and (max-height: 500px) and (pointer: coarse){
   body{background:#f8fafc}
   .mobile-app-shell{min-height:100dvh;background:#f8fafc;color:#334155}
   .m-topbar{position:fixed;z-index:80;inset:0 0 auto;height:calc(64px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 14px 0;display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.96);backdrop-filter:blur(14px);border-bottom:1px solid #e2e8f0}
