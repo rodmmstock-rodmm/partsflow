@@ -240,6 +240,8 @@ class MachineSpareSet(UUIDMixin):
 
     name = models.CharField(max_length=200)
     description = models.TextField(blank=True)
+    image_path = models.CharField(max_length=500, blank=True)
+    image_storage = models.CharField(max_length=20, default="r2")
     active = models.BooleanField(default=True, db_index=True)
     created_by_employee = models.ForeignKey(
         Employee,

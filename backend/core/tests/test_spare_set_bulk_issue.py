@@ -27,6 +27,7 @@ class MachineSpareSetBulkIssueTests(TestCase):
         self.role = RoleAccess.objects.create(
             role_name="SPARE_SET_ISSUER",
             can_issue_stock=True,
+            can_edit_parts=True,
             can_view_dashboard=True,
             can_view_spare_sets=True,
         )
@@ -104,6 +105,49 @@ class MachineSpareSetBulkIssueTests(TestCase):
         public_image_url.assert_called_once_with(
             self.part_a.image_path, provider="r2"
         )
+
+    def test_spare_set_image_upload_uses_configured_r2_provider(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        upload = SimpleUploadedFile(
+            "set-photo.jpg", b"fake-image-bytes", content_type="image/jpeg"
+        )
+        with patch("core.spare_set_api.storage_enabled", return_value=True), patch(
+            "core.spare_set_api.optimize_part_image",
+            return_value=(b"optimized-image", "image/jpeg"),
+        ), patch(
+            "core.spare_set_api.storage_object_path",
+            return_value="drive-source/0123456789abcdefabcd/set.jpg",
+        ), patch("core.spare_set_api.upload_object") as upload_object, patch(
+            "core.spare_set_api.public_image_url",
+            return_value="https://images.example.test/set.jpg?sig=test",
+        ):
+            response = self.client.post(
+                reverse("web-spare-set-image", kwargs={"pk": self.spare_set.id}),
+                {"image": upload},
+                format="multipart",
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.spare_set.refresh_from_db()
+        self.assertTrue(self.spare_set.image_path.startswith("DATA1_Images/SpareSets/"))
+        self.assertEqual(self.spare_set.image_storage, "r2")
+        self.assertEqual(response.data["image_url"], "https://images.example.test/set.jpg?sig=test")
+        upload_object.assert_called_once()
+        self.assertEqual(upload_object.call_args.kwargs["provider"], "r2")
+
+    def test_spare_set_image_can_be_removed_without_deleting_set(self):
+        self.spare_set.image_path = "DATA1_Images/SpareSets/example/set.jpg"
+        self.spare_set.image_storage = "r2"
+        self.spare_set.save(update_fields=["image_path", "image_storage"])
+        response = self.client.delete(
+            reverse("web-spare-set-image", kwargs={"pk": self.spare_set.id})
+        )
+        self.assertEqual(response.status_code, 200)
+        self.spare_set.refresh_from_db()
+        self.assertEqual(self.spare_set.image_path, "")
+        self.assertEqual(self.spare_set.image_storage, "r2")
+        self.assertTrue(MachineSpareSet.objects.filter(pk=self.spare_set.pk).exists())
 
     def test_bulk_issue_records_each_item_and_deducts_inventory(self):
         response = self.client.post(
