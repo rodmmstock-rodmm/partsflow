@@ -184,8 +184,8 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f backend/core/sql/0033_qr_withdraw_consolidation.sql
           psql -v ON_ERROR_STOP=1 <<'SQL'
-          \copy public.items (code, name, spec, updated_at) FROM 'items_rows.csv' WITH (FORMAT csv, HEADER true)
-          \copy public.withdrawals (id, created_at, code, name, spec, qty, requester, process) FROM 'withdrawals_rows.csv' WITH (FORMAT csv, HEADER true)
+          \copy public.items (code, name, spec, updated_at) FROM 'items_rows.csv' WITH (FORMAT csv, HEADER true, NULL '\\N')
+          \copy public.withdrawals (id, created_at, code, name, spec, qty, requester, process) FROM 'withdrawals_rows.csv' WITH (FORMAT csv, HEADER true, NULL '\\N')
           select setval(
             pg_get_serial_sequence('public.withdrawals', 'id'),
             (select max(id) from public.withdrawals)
