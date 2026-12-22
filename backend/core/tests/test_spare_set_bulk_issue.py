@@ -46,8 +46,9 @@ class MachineSpareSetBulkIssueTests(TestCase):
         self.maker = Maker.objects.create(name="Spare Set Maker")
         self.unit = Unit.objects.create(code="PCS", name="Pieces", active=True)
         self.spare_set = MachineSpareSet.objects.create(
-            machine=self.machine, name="Routine Spare Set", created_by_employee=self.actor
+            name="Routine Spare Set", created_by_employee=self.actor
         )
+        self.other_machine = Machine.objects.create(code="SPARE-MC-02", name="Selected Issue Machine")
         self.part_a = self.create_part("SPARE-A-01", "Part A", "5")
         self.part_b = self.create_part("SPARE-B-01", "Part B", "4")
         self.item_a = MachineSpareSetItem.objects.create(
@@ -108,10 +109,12 @@ class MachineSpareSetBulkIssueTests(TestCase):
         response = self.client.post(
             self.url,
             {
+                "machine_id": str(self.other_machine.id),
                 "items": [
                     {"set_item_id": str(self.item_a.id), "quantity": "2"},
                     {"set_item_id": str(self.item_b.id), "quantity": "3"},
                 ],
+                "machine_id": str(self.other_machine.id),
                 "note": "Machine maintenance",
             },
             format="json",
@@ -131,7 +134,7 @@ class MachineSpareSetBulkIssueTests(TestCase):
         self.assertEqual(transactions.count(), 2)
         self.assertEqual(
             list(transactions.values_list("machine_id", flat=True)),
-            [self.machine.id, self.machine.id],
+            [self.other_machine.id, self.other_machine.id],
         )
         self.assertEqual(
             list(transactions.values_list("recorded_by_employee_id", flat=True)),
@@ -165,6 +168,7 @@ class MachineSpareSetBulkIssueTests(TestCase):
         response = self.client.post(
             self.url,
             {
+                "machine_id": str(self.other_machine.id),
                 "items": [
                     {"set_item_id": str(self.item_a.id), "quantity": "1"},
                     {"set_item_id": str(self.item_a.id), "quantity": "1"},
