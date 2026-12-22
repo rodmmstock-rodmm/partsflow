@@ -2,10 +2,21 @@
 -- Apply ONLY to PartsFlow after a reviewed backup exists.
 -- This script intentionally does not copy data or contain the Admin Key.
 -- Existing QR codes remain valid because item.code and the public RPC names stay unchanged.
+-- Fail closed if any target relation already exists: never reuse/revoke privileges on
+-- an unrelated PartsFlow table with the same name.
+do $preflight$
+begin
+  if to_regclass('public.items') is not null
+     or to_regclass('public.withdrawals') is not null
+     or to_regclass('private.settings') is not null then
+    raise exception 'QR Withdraw migration stopped: one or more target tables already exist; inspect and reconcile them before proceeding';
+  end if;
+end
+$preflight$;
 
 create schema if not exists private;
 
-create table if not exists public.items (
+create table public.items (
   code text primary key,
   name text not null,
   spec text not null default '',
@@ -15,7 +26,7 @@ create table if not exists public.items (
   constraint items_spec_check check (length(spec) <= 2000)
 );
 
-create table if not exists public.withdrawals (
+create table public.withdrawals (
   id bigint generated always as identity primary key,
   created_at timestamptz not null default now(),
   code text not null,
@@ -34,7 +45,7 @@ create index if not exists withdrawals_created_at_idx
 create index if not exists withdrawals_code_idx
   on public.withdrawals (code);
 
-create table if not exists private.settings (
+create table private.settings (
   id integer primary key default 1,
   admin_key text not null,
   constraint settings_id_check check (id = 1)
@@ -44,8 +55,8 @@ alter table public.items enable row level security;
 alter table public.withdrawals enable row level security;
 alter table private.settings enable row level security;
 
--- No direct table access for browser clients. All access is through the RPCs below.
-revoke all on schema private from public, anon, authenticated;
+-- No direct table access for browser clients. Revoke only the three tables created
+-- by this migration; do not change schema-wide privileges used by other PartsFlow objects.
 revoke all on table public.items, public.withdrawals, private.settings from public, anon, authenticated;
 
 create or replace function private.is_admin(p_key text)
