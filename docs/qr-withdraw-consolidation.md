@@ -60,6 +60,13 @@ These are observed counts, not a completed backup. A durable restore-tested back
 8. Only after the database is verified and separately approved, update the standalone QR site's public Supabase URL and publishable/anon key, and update PartsFlow backend QR connection variables. Keep the same Admin Key and the existing `https://qr-withdraw.vercel.app/<item-code>` URL format.
 9. Deploy the standalone site only after preview review and explicit approval to assign the existing production domain. Keep the old project active and unchanged for rollback until the new path is verified.
 
+## CSV snapshot validation (2026-12-22, offline GitHub file review)
+- Candidate `items_rows.csv` from PR #273 branch `fix/qr-withdraw-items-csv-row`: 169 data rows, 4 columns per row, no duplicate item codes. Git blob SHA: `adcf5f82a39eba8402369b0536380c10f218d11e`.
+- Candidate `withdrawals_rows.csv` from `main`: 102 data rows, 8 columns per row, no duplicate withdrawal IDs. Git blob SHA: `e58ff193d1a6db05c67be62b4443faa703cd932e`.
+- Cross-checks: all 102 withdrawal item codes exist in the item master; all quantities are positive numeric values; no malformed row widths; no name/spec mismatches were found between withdrawal snapshots and the current item master.
+- The item CSV correction is still in draft PR #273 and is not yet on `main`. Do not use that candidate as the production import source until PR #273 is reviewed and merged, then re-fetch and re-validate the exact files from the chosen base commit.
+- These checks establish CSV structural consistency, not a restore test or proof that the exports are a point-in-time transactionally consistent database backup. A separate restore rehearsal is still required.
+
 ## No-Staging trade-off
 Without a separate Staging database, end-to-end testing against a fully isolated copy is not available. This reduces recurring cost but increases production-cutover risk. The migration must therefore stop at each approval gate, preserve a verified backup, minimize writes, and retain the old project as the rollback target.
 
