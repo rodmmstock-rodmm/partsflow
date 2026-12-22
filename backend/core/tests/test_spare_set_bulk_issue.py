@@ -27,6 +27,7 @@ class MachineSpareSetBulkIssueTests(TestCase):
         self.role = RoleAccess.objects.create(
             role_name="SPARE_SET_ISSUER",
             can_issue_stock=True,
+            can_edit_parts=True,
             can_view_dashboard=True,
             can_view_spare_sets=True,
         )
@@ -111,9 +112,7 @@ class MachineSpareSetBulkIssueTests(TestCase):
         upload = SimpleUploadedFile(
             "set-photo.jpg", b"fake-image-bytes", content_type="image/jpeg"
         )
-        with patch("core.spare_set_api.image_storage_provider", return_value="r2"), patch(
-            "core.spare_set_api.storage_enabled", return_value=True
-        ), patch(
+        with patch("core.spare_set_api.storage_enabled", return_value=True), patch(
             "core.spare_set_api.optimize_part_image",
             return_value=(b"optimized-image", "image/jpeg"),
         ), patch(
