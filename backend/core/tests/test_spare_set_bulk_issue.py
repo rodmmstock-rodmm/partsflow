@@ -114,7 +114,6 @@ class MachineSpareSetBulkIssueTests(TestCase):
                     {"set_item_id": str(self.item_a.id), "quantity": "2"},
                     {"set_item_id": str(self.item_b.id), "quantity": "3"},
                 ],
-                "machine_id": str(self.other_machine.id),
                 "note": "Machine maintenance",
             },
             format="json",
@@ -145,6 +144,7 @@ class MachineSpareSetBulkIssueTests(TestCase):
         response = self.client.post(
             self.url,
             {
+                "machine_id": str(self.other_machine.id),
                 "items": [
                     {"set_item_id": str(self.item_a.id), "quantity": "2"},
                     {"set_item_id": str(self.item_b.id), "quantity": "5"},
