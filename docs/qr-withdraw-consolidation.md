@@ -35,6 +35,11 @@ These are observed counts, not a completed backup. A durable restore-tested back
 - Verify only that the row exists and that admin authentication succeeds. Never display, query-return, screenshot, log, or otherwise expose the key value during verification.
 - The source key remains unchanged and the old project remains active until cutover and rollback readiness are confirmed.
 
+## Automated PostgreSQL validation
+- Added `.github/workflows/qr-withdraw-sql-validation.yml`, which starts an isolated PostgreSQL 16 service in GitHub Actions and applies the migration without connecting to either Supabase project.
+- The workflow checks the anonymous public RPC path, Admin Key acceptance/rejection using a synthetic CI-only value, direct table privilege isolation, import of explicit identity IDs with gaps, identity sequence reset, and fail-closed behavior on a second migration attempt.
+- This is an isolated migration/RPC test, not a backup restore rehearsal of the real source dataset and not a Production schema inspection.
+
 ## SQL safety review (2026-12-22)
 - Hardened the migration after review: it now aborts before creating objects if any target table or QR RPC signature already exists in PartsFlow. This avoids silently reusing tables or replacing existing functions.
 - Removed the schema-wide `REVOKE` on `private`; only the QR tables created by this migration have direct table privileges revoked. This avoids changing access to unrelated objects in the shared `private` schema.
