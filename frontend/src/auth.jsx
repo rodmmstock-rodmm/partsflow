@@ -17,8 +17,8 @@ import {
 
 const AuthContext = createContext(null);
 // Render Free instances may need close to a minute to wake after an idle period.
- // Keep the existing session token and retry the initial session check for a
- // bounded window instead of showing a connection error after only 3.7 seconds.
+// Keep the existing session token and retry the initial session check for a
+// bounded window instead of showing a connection error after only 3.7 seconds.
 const AUTH_CHECK_RETRY_DELAYS_MS = [0, 1200, 2500, 4000, 7000, 10000, 15000, 20000];
 const AUTH_CHECK_MAX_DURATION_MS = 75000;
 const AUTH_CHECK_REQUEST_TIMEOUT_MS = 10000;
