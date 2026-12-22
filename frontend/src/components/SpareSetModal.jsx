@@ -6,18 +6,18 @@ import { Alert, Modal, SearchableSelect } from "./Common";
 const partLabel = (p) => `${p.sku} · ${p.name}`;
 
 export default function SpareSetModal({ spareSet, options, onClose, onSaved }) {
-  const edit = !!spareSet?.id;
-  const machines = options.machines || [];
-  const initialItems = (spareSet?.items || []).map((x) => ({
+  const [savedSet, setSavedSet] = useState(spareSet || null);
+  const edit = !!savedSet?.id;
+  const initialItems = (savedSet?.items || []).map((x) => ({
     partText: `${x.sku} · ${x.name}`,
     part_id: x.part_id,
     quantity: x.quantity || 1,
     remark: x.remark || "",
   }));
   const [form, setForm] = useState({
-    name: spareSet?.name || "",
-    description: spareSet?.description || "",
-    active: spareSet?.active !== false,
+    name: savedSet?.name || "",
+    description: savedSet?.description || "",
+    active: savedSet?.active !== false,
     items: initialItems.length
       ? initialItems
       : [{ partText: "", part_id: "", quantity: 1, remark: "" }],
@@ -95,8 +95,9 @@ export default function SpareSetModal({ spareSet, options, onClose, onSaved }) {
     setBusy(true);
     try {
       const saved = edit
-        ? await apiPatch(`/spare-sets/${spareSet.id}/`, payload)
+        ? await apiPatch(`/spare-sets/${savedSet.id}/`, payload)
         : await apiPost("/spare-sets/", payload);
+      setSavedSet(saved);
       if (imageFile) {
         const data = new FormData();
         data.append("image", await optimizeImageForUpload(imageFile));
@@ -119,11 +120,11 @@ export default function SpareSetModal({ spareSet, options, onClose, onSaved }) {
           <div className="field span3">
             <span>รูปภาพประจำ Set</span>
             <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-              {(imagePreview || (!removeImage && spareSet?.image_url)) && (
-                <img src={imagePreview || spareSet.image_url} alt={`รูป ${form.name || "Set"}`} style={{ width: 112, height: 88, objectFit: "contain", borderRadius: 8, border: "1px solid #dbe3ec", background: "#f7f9fc" }} />
+              {(imagePreview || (!removeImage && savedSet?.image_url)) && (
+                <img src={imagePreview || savedSet.image_url} alt={`รูป ${form.name || "Set"}`} style={{ width: 112, height: 88, objectFit: "contain", borderRadius: 8, border: "1px solid #dbe3ec", background: "#f7f9fc" }} />
               )}
-              <button type="button" className="btn ghost" onClick={() => fileInputRef.current?.click()}>{imageFile || spareSet?.image_url ? "เปลี่ยนรูป" : "เพิ่มรูป"}</button>
-              {spareSet?.image_url && !removeImage && <button type="button" className="btn ghost danger" onClick={() => { setImageFile(null); setRemoveImage(true); }}>ลบรูป</button>}
+              <button type="button" className="btn ghost" onClick={() => fileInputRef.current?.click()}>{imageFile || savedSet?.image_url ? "เปลี่ยนรูป" : "เพิ่มรูป"}</button>
+              {savedSet?.image_url && !removeImage && <button type="button" className="btn ghost danger" onClick={() => { setImageFile(null); setRemoveImage(true); }}>ลบรูป</button>}
               {removeImage && <button type="button" className="btn ghost" onClick={() => setRemoveImage(false)}>ยกเลิกการลบรูป</button>}
               <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" onChange={(e) => { setImageFile(e.target.files?.[0] || null); setRemoveImage(false); }} style={{ display: "none" }} />
             </div>
