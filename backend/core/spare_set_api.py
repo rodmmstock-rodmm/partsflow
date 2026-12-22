@@ -218,7 +218,7 @@ def spare_sets(request):
             audit(actor, "CREATE", "MachineSpareSet", spare_set.id, result)
         return Response(result, status=201)
     except (ValueError, IntegrityError) as exc:
-        return Response({"detail": "เครื่องจักรนี้มีชื่อ Set นี้อยู่แล้ว" if isinstance(exc, IntegrityError) else str(exc)}, status=400)
+        return Response({"detail": "มีชื่อ Set นี้อยู่แล้ว" if isinstance(exc, IntegrityError) else str(exc)}, status=400)
 
 
 @csrf_exempt
