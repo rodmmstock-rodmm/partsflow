@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>เบิกของ · สแกน QR</title>
+<link rel="preconnect" href="https://cyacvmjkqgnbihivsrtf.supabase.co">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="/config.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{
+  --bg:#F3F5F6; --surface:#FFFFFF; --field:#F7F9FA; --ink:#15202B; --muted:#5D6B77;
+  --line:#D6DDE2; --tape:#FFC21A; --tape-ink:#15202B; --ok:#1E7F4A; --err:#B7321F;
+  --sans:"IBM Plex Sans Thai",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#12181E; --surface:#1A232B; --field:#141C22; --ink:#E7ECEF; --muted:#94A3AE;
+    --line:#2C3943; --ok:#4CC38A; --err:#F07A66;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12181E; --surface:#1A232B; --field:#141C22; --ink:#E7ECEF; --muted:#94A3AE;
+  --line:#2C3943; --ok:#4CC38A; --err:#F07A66;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.wrap{max-width:760px;margin:0 auto;padding:20px 16px 96px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
+h1{font-size:1.6rem;line-height:1.2;margin:0;font-weight:700;letter-spacing:-.01em}
+.status{font-size:.85rem;color:var(--muted);display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.dot.on{background:var(--ok)} .dot.off{background:var(--err)}
+.banner{background:var(--surface);border:1px solid var(--err);color:var(--err);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:.92rem}
+nav{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:18px}
+nav button{flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:600;padding:9px 6px;border-radius:9px;cursor:pointer}
+nav button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+section[hidden]{display:none}
+p.hint{color:var(--muted);margin:0 0 12px;font-size:.93rem}
+
+.tape{padding:10px;border-radius:16px;background:repeating-linear-gradient(-45deg,var(--tape) 0 14px,var(--tape-ink) 14px 28px)}
+.bay{background:var(--surface);border-radius:9px;padding:16px}
+#reader{width:100%;border-radius:8px;overflow:hidden;background:var(--field);min-height:0}
+#reader video{border-radius:8px}
+.idle{border:1.5px dashed var(--line);border-radius:8px;padding:28px 12px;text-align:center;color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row > *{flex:0 0 auto}
+.grow{flex:1 1 180px !important}
+.btn{font:inherit;font-weight:600;border-radius:10px;padding:11px 16px;border:1.5px solid var(--ink);background:var(--surface);color:var(--ink);cursor:pointer;min-height:46px}
+.btn.tapebtn{background:var(--tape);border-color:var(--tape);color:#15202B}
+.btn.solid{background:var(--ink);color:var(--bg)}
+.btn.quiet{border-color:var(--line)}
+.btn.small{padding:6px 10px;min-height:34px;font-size:.88rem;border-radius:8px}
+.btn.danger{border-color:var(--err);color:var(--err)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible,nav button:focus-visible{outline:3px solid var(--tape);outline-offset:2px}
+label.f{display:block;font-weight:600;font-size:.92rem;margin:0 0 4px}
+input,textarea{font:inherit;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:46px}
+textarea{min-height:110px;font-family:var(--mono);font-size:.88rem}
+.field{margin-bottom:12px}
+.or{margin:14px 0 8px;color:var(--muted);font-size:.9rem}
+
+.item{margin-top:18px;background:var(--surface);border:1.5px solid var(--ink);border-radius:12px;overflow:hidden}
+.item-head{padding:14px 16px;border-bottom:1px solid var(--line)}
+.code{font-family:var(--mono);font-weight:600;font-size:.95rem;color:var(--muted)}
+.item-name{font-size:1.25rem;font-weight:700;line-height:1.3;margin:2px 0 4px;transition:opacity .2s}
+.spec{white-space:pre-wrap;font-size:.93rem;color:var(--muted)}
+.spec[hidden]{display:none}
+.item form{padding:16px}
+.grid2{display:grid;grid-template-columns:140px 1fr;gap:12px}
+@media (max-width:480px){.grid2{grid-template-columns:1fr}}
+.qty{font-family:var(--mono);font-size:1.3rem;font-weight:600;text-align:center}
+.notfound{margin-top:16px;padding:14px 16px;border:1.5px solid var(--err);border-radius:12px;background:var(--surface)}
+.notfound strong{color:var(--err)}
+.done{margin-top:18px;padding:18px 16px;border:1.5px solid var(--ok);border-radius:12px;background:var(--surface)}
+.done strong{color:var(--ok);font-size:1.1rem}
+
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tools input{flex:1 1 200px;width:auto}
+.tools input[type=date]{flex:0 1 160px}
+.count{color:var(--muted);font-size:.9rem;margin:0 0 8px}
+.tablebox{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:.93rem}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.85rem;background:var(--field);position:sticky;top:0}
+tr:last-child td{border-bottom:0}
+td.num{font-family:var(--mono);font-weight:600;text-align:right}
+td .sub{display:block;color:var(--muted);font-size:.83rem;white-space:pre-wrap}
+td.when{white-space:nowrap;font-family:var(--mono);font-size:.85rem}
+.empty{padding:28px 16px;text-align:center;color:var(--muted)}
+
+.items-list{display:flex;flex-direction:column;gap:8px}
+.irow{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px}
+.irow img{width:64px;height:64px;border-radius:6px;background:#fff;padding:3px}
+.irow .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:520px){.irow{grid-template-columns:56px 1fr}.irow img{width:56px;height:56px}.irow .acts{grid-column:1/-1;justify-content:flex-start}}
+.irow .nm{font-weight:600}
+
+body.direct .tape{display:none}
+body:not(.admin) nav, body:not(.admin) .status{display:none}
+body.admin nav button[data-tab="scan"]{display:none}
+.adm{display:none;font-size:.8rem;font-weight:600;background:var(--tape);color:#15202B;border-radius:6px;padding:2px 8px;vertical-align:middle;margin-left:6px}
+body.admin .adm{display:inline-block}
+.keybox{background:var(--surface);border:1.5px solid var(--ink);border-radius:12px;padding:16px;margin-bottom:16px}
+
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:600;max-width:calc(100% - 32px);transition:opacity .2s,transform .2s;pointer-events:none;z-index:10}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.err{background:var(--err);color:#fff}
+.hide-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#fileReader{display:none}
+@media (prefers-reduced-motion:reduce){.toast,.item-name{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><a href="/" style="color:inherit;text-decoration:none">เบิกของ</a><span class="adm">Admin</span></h1>
+    <span class="status"><span class="dot" id="dbDot"></span><span id="dbText">กำลังเชื่อมต่อ…</span></span>
+  </header>
+  <div class="banner" id="dbBanner" hidden></div>
+  <div class="keybox" id="keyBox" hidden>
+    <form class="row" id="keyForm" autocomplete="off">
+      <input class="grow" id="keyInput" type="password" placeholder="ใส่รหัส admin">
+      <button class="btn solid" type="submit">เข้าดูข้อมูล</button>
+    </form>
+    <p class="hint" id="keyMsg" style="margin:8px 0 0"></p>
+  </div>
+
+  <nav role="tablist">
+    <button role="tab" aria-selected="true" data-tab="scan">สแกนเบิก</button>
+    <button role="tab" aria-selected="false" data-tab="history">ประวัติการเบิก</button>
+    <button role="tab" aria-selected="false" data-tab="items">รายการของ</button>
+  </nav>
+
+  <section id="tab-scan">
+    <div class="tape"><div class="bay">
+      <div id="reader"></div>
+      <div class="idle" id="idle">สแกน QR บนตัวของเพื่อเปิดฟอร์มเบิก</div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn tapebtn grow" id="camBtn" type="button">เปิดกล้องสแกน</button>
+        <button class="btn quiet grow" id="photoBtn" type="button">ถ่ายรูป QR</button>
+        <input class="hide-file" id="photoInput" type="file" accept="image/*" capture="environment">
+      </div>
+      <p class="or">หรือพิมพ์รหัสของ</p>
+      <form class="row" id="manualForm" autocomplete="off">
+        <input class="grow" id="manualCode" placeholder="เช่น A00001" style="font-family:var(--mono)">
+        <button class="btn solid" type="submit">เปิดฟอร์ม</button>
+      </form>
+    </div></div>
+    <div id="fileReader"></div>
+    <div id="scanResult"></div>
+  </section>
+
+  <section id="tab-history" hidden>
+    <div class="tools">
+      <input id="hSearch" type="search" placeholder="ค้นหา รหัส ชื่อของ ผู้เบิก หรือ Process">
+      <input id="hFrom" type="date" aria-label="ตั้งแต่วันที่">
+      <input id="hTo" type="date" aria-label="ถึงวันที่">
+      <button class="btn quiet" id="refreshBtn" type="button">รีเฟรช</button>
+      <button class="btn quiet" id="csvBtn" type="button">ดาวน์โหลด CSV</button>
+    </div>
+    <p class="count" id="hCount"></p>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>วันเวลา</th><th>ของ</th><th style="text-align:right">จำนวน</th><th>ผู้เบิก</th><th>Process</th></tr></thead>
+        <tbody id="hBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="tab-items" hidden>
+    <div class="keybox" id="itemFormBox">
+      <h2 id="itemFormTitle" style="font-size:1.1rem;margin:0 0 10px">เพิ่มของ</h2>
+      <form id="itemForm" autocomplete="off">
+        <div class="field"><label class="f" for="iCode">รหัส (ตัวที่อยู่ใน QR)</label><input id="iCode" required style="font-family:var(--mono)" placeholder="เช่น A00002"></div>
+        <div class="field"><label class="f" for="iName">ชื่อของ</label><input id="iName" required></div>
+        <div class="field"><label class="f" for="iSpec">Spec / รายละเอียด</label><input id="iSpec"></div>
+        <div class="row">
+          <button class="btn solid" type="submit" id="itemSave">บันทึกของ</button>
+          <button class="btn quiet" type="button" id="itemCancel" hidden>ยกเลิกการแก้ไข</button>
+        </div>
+      </form>
+      <details style="margin-top:14px">
+        <summary style="cursor:pointer;font-weight:600">เพิ่มทีละหลายรายการ (วางจาก Excel)</summary>
+        <p class="hint" style="margin-top:8px">หนึ่งบรรทัดต่อหนึ่งชิ้น: รหัส ชื่อ spec (คัดลอก 3 คอลัมน์จาก Excel มาวางได้เลย) รหัสที่มีอยู่แล้วจะถูกอัปเดต</p>
+        <textarea id="bulkText" placeholder="A00002&#9;Nut&#9;M10"></textarea>
+        <div class="row" style="margin-top:10px"><button class="btn solid" id="bulkBtn" type="button">นำเข้ารายการ</button></div>
+      </details>
+    </div>
+    <div class="tools">
+      <input id="iSearch" type="search" placeholder="ค้นหารหัสหรือชื่อของ">
+      <button class="btn quiet" id="itemsRefresh" type="button">รีเฟรช</button>
+      <button class="btn quiet" id="labelsBtn" type="button">พิมพ์ป้าย QR</button>
+    </div>
+    <p class="count" id="iCount"></p>
+    <div class="items-list" id="iList"></div>
+  </section>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/app.js"></script>
+</body>
+</html>
