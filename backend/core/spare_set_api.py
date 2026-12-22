@@ -1,5 +1,4 @@
 import hashlib
-import re
 from decimal import Decimal, InvalidOperation
 
 from django.db import IntegrityError, transaction
