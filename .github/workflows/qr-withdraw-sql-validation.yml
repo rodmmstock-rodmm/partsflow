@@ -1,0 +1,141 @@
+name: QR Withdraw PostgreSQL validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "backend/core/sql/0033_qr_withdraw_consolidation.sql"
+      - "qr-withdraw-site/**"
+      - ".github/workflows/qr-withdraw-sql-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-migration:
+    name: PostgreSQL migration, RPC, permissions, and identity checks
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: qr-withdraw-ci-only
+          POSTGRES_DB: qr_withdraw_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d qr_withdraw_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: qr-withdraw-ci-only
+      PGDATABASE: qr_withdraw_test
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Create Supabase-compatible roles
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          create role anon nologin;
+          create role authenticated nologin;
+          create role service_role nologin bypassrls;
+          SQL
+
+      - name: Apply QR Withdraw migration
+        run: psql -v ON_ERROR_STOP=1 -f backend/core/sql/0033_qr_withdraw_consolidation.sql
+
+      - name: Verify public RPCs, admin gate, direct table isolation, and identity restore
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          insert into private.settings (id, admin_key) values (1, 'ci-only-test-key');
+          insert into public.items (code, name, spec)
+          values ('CI-QR-001', 'CI test item', 'M6');
+
+          do $$
+          begin
+            if not has_function_privilege('anon', 'public.get_item(text)', 'EXECUTE')
+              or not has_function_privilege('anon', 'public.withdraw(text,numeric,text,text)', 'EXECUTE')
+              or not has_function_privilege('anon', 'public.admin_items(text)', 'EXECUTE') then
+              raise exception 'Expected anon RPC grants are missing';
+            end if;
+            if has_table_privilege('anon', 'public.items', 'SELECT')
+              or has_table_privilege('anon', 'public.withdrawals', 'SELECT') then
+              raise exception 'Anonymous direct table access must remain revoked';
+            end if;
+            if private.is_admin('wrong-test-key') then
+              raise exception 'Invalid admin key was accepted';
+            end if;
+            if not private.is_admin('ci-only-test-key') then
+              raise exception 'Valid CI admin key was rejected';
+            end if;
+          end
+          $$;
+
+          set role anon;
+          select public.get_item('CI-QR-001');
+          select public.withdraw('CI-QR-001', 2, 'CI requester', 'CI machine');
+          reset role;
+
+          do $$
+          begin
+            if (select count(*) from public.withdrawals) <> 1 then
+              raise exception 'Anonymous withdrawal RPC did not create exactly one row';
+            end if;
+            if (select count(*) from public.admin_items('ci-only-test-key')) <> 1 then
+              raise exception 'Admin items RPC returned an unexpected row count';
+            end if;
+            begin
+              perform * from public.admin_items('wrong-test-key');
+              raise exception 'Admin RPC accepted an invalid key';
+            exception when sqlstate '28000' then
+              null;
+            end;
+          end
+          $$;
+
+          -- Simulate importing source IDs with gaps, then resetting the identity.
+          insert into public.withdrawals
+            (id, created_at, code, name, spec, qty, requester, process)
+            overriding system value
+          values
+            (9, now(), 'CI-QR-001', 'CI test item', 'M6', 1, 'restore-test', 'restore'),
+            (111, now(), 'CI-QR-001', 'CI test item', 'M6', 1, 'restore-test', 'restore');
+
+          select setval(
+            pg_get_serial_sequence('public.withdrawals', 'id'),
+            (select max(id) from public.withdrawals)
+          );
+
+          do $$
+          declare next_id bigint;
+          begin
+            insert into public.withdrawals (code, name, spec, qty, requester, process)
+            values ('CI-QR-001', 'CI test item', 'M6', 1, 'sequence-test', 'sequence')
+            returning id into next_id;
+            if next_id <> 112 then
+              raise exception 'Identity sequence expected 112, got %', next_id;
+            end if;
+          end
+          $$;
+          SQL
+
+      - name: Confirm migration fails closed on a second application
+        run: |
+          if psql -v ON_ERROR_STOP=1 -f backend/core/sql/0033_qr_withdraw_consolidation.sql; then
+            echo "Migration unexpectedly succeeded when target objects already existed"
+            exit 1
+          else
+            echo "Expected collision preflight failure confirmed"
+          fi
