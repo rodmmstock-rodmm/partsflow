@@ -59,7 +59,7 @@ These are observed counts, not a completed backup. A durable restore-tested back
 - `withdrawals.id` is bigint `GENERATED ALWAYS AS IDENTITY`; `qty` is numeric. Source primary keys and the two withdrawal indexes match the proposed migration.
 - The migration enables RLS on `private.settings`, whereas the source currently has RLS disabled. This is intentional security hardening; keep direct table access revoked and verify Admin RPC behavior after cutover.
 - The identity sequence must be advanced after importing explicit withdrawal IDs (latest observed maximum ID 111). The migration file only creates the identity column; the data-import procedure must explicitly reset the sequence after importing.
-- A previously suspected anomalous item row was not substantiated by the available evidence; no source item data should be modified on that basis.
+- The latest direct comparison against the live source shows one malformed raw `public.items` row: `code = 'NSCREW00126     HEXAGON SCREW'` (five spaces before `HEXAGON`), `name = 'M6X25'`, `spec = ''`, `updated_at = '2026-09-26 06:58:02.040396+00'`. The checked-in candidate CSV instead contains the explicit target normalization `code = 'NSCREW00126'`, `name = 'HEXAGON SCREW'`, `spec = 'M6X25'`. Do not describe that CSV row as a byte-for-byte/raw source export; preserve the raw values separately in the backup and document the normalization for target import.
 - Limitation: prior query output was truncated and did not create a durable backup. No source rows have been imported, and no restore test has been completed.
 
 ## No-Staging migration plan
@@ -76,7 +76,7 @@ These are observed counts, not a completed backup. A durable restore-tested back
 ## CSV snapshot validation (2026-12-22, offline GitHub file review)
 - PR #273 was squash-merged into `main` on 2026-12-22. Merge commit: `17bb1b5e1c7ff36f8f74c1daccf4cde5b8a4b9f1`.
 - Re-fetched both CSV files from `main` after the merge and re-validated them offline. `items_rows.csv`: 169 data rows, 4 columns per row, no duplicate item codes; corrected `NSCREW00126` row is `NSCREW00126,HEXAGON SCREW,M6X25,2026-09-26 06:58:02.040396+00`. `withdrawals_rows.csv`: 102 data rows, 8 columns per row, no duplicate withdrawal IDs.
-- Cross-checks after merge: all 102 withdrawal item codes exist in the item master; all quantities are positive numeric values; no malformed row widths; no name/spec mismatches were found between withdrawal snapshots and the current item master.
+- Cross-checks after merge: all 102 withdrawal item codes exist in the candidate item master; all quantities are positive numeric values; no malformed row widths. The candidate CSV is target-normalized for the one malformed raw source item row described above, so it is not an exact raw-source backup.
 - The files on `main` are now the validated candidate snapshot. These checks establish CSV structural consistency only, not a durable backup or proof that the exports are a point-in-time transactionally consistent database backup.
 - A restore rehearsal has not yet been performed. Before any production import, create and verify a durable backup artifact containing the two CSVs, preserve all IDs/timestamps/values, and rehearse the import/identity-sequence reset in an isolated local PostgreSQL-compatible environment. Keep `private.settings.admin_key` outside the artifact and transfer it only through the owner-operated secure procedure.
 
