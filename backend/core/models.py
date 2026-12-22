@@ -235,6 +235,9 @@ class PartMachine(LegacyMixin):
 
 
 class MachineSpareSet(UUIDMixin):
+    class Meta:
+        ordering = []
+
     name = models.CharField(max_length=200)
     description = models.TextField(blank=True)
     active = models.BooleanField(default=True, db_index=True)
