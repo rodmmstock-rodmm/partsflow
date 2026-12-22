@@ -290,7 +290,7 @@ export default function MobileDashboard() {
                   />
                 </div>
                 <div className="m-card-main">
-                  <div className="m-card-code">{p.sku}</div>
+                  <div className="m-card-code">{p.sku} {p.discontinued && <span className="status danger">Discontinued</span>}</div>
                   <h3>{p.name}</h3>
                   <p>{p.description || "-"}</p>
                 </div>
@@ -484,7 +484,7 @@ export default function MobileDashboard() {
         />
       )}
       {detail && (
-        <PartDetailModal part={detail} onClose={() => setDetail(null)} />
+        <PartDetailModal part={detail} onClose={() => setDetail(null)} onUpdated={() => load(true)} />
       )}
     </MobilePage>
   );

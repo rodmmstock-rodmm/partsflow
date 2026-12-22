@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { apiDownload, apiGet } from "../api";
+import { apiDelete, apiDownload, apiGet, apiPost } from "../api";
+import { useAuth } from "../auth";
+import { useFeedback } from "../feedback";
 import { Alert, Modal, PartImage, fmt, formatDMY, money, stockDisplay } from "./Common";
 
 function dateText(value, withTime = false) {
@@ -17,8 +19,14 @@ function Section({ title, count, children }) {
   </section>;
 }
 
-export default function PartDetailModal({ part, onClose }) {
+export default function PartDetailModal({ part, onClose, onUpdated }) {
+  const auth = useAuth();
+  const { confirm, showToast } = useFeedback();
   const [detail, setDetail] = useState(null);
+  const [linkedPart, setLinkedPart] = useState(null);
+  const [showDiscontinuedForm, setShowDiscontinuedForm] = useState(false);
+  const [discontinuedForm, setDiscontinuedForm] = useState({ reason: "", source: "", notes: "" });
+  const [discontinuedBusy, setDiscontinuedBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [imageZoom, setImageZoom] = useState(false);
@@ -44,6 +52,18 @@ export default function PartDetailModal({ part, onClose }) {
   }, [imageZoom]);
 
   const p = detail || part;
+
+  async function saveDiscontinued(event) {
+    event.preventDefault(); setDiscontinuedBusy(true);
+    try { await apiPost("/parts/" + p.id + "/discontinuation/", discontinuedForm); setShowDiscontinuedForm(false); setDetail(await apiGet("/parts/" + p.id + "/", { forceRefresh: true })); onUpdated?.(); showToast("บันทึกสถานะ Discontinued แล้ว"); }
+    catch (err) { showToast(err.message, "error"); } finally { setDiscontinuedBusy(false); }
+  }
+  async function restoreDiscontinued() {
+    const ok = await confirm("ยืนยันยกเลิกสถานะ Discontinued ของ " + p.sku + "?", { title: "ยกเลิก Discontinued", confirmLabel: "ยืนยัน" });
+    if (!ok) return;
+    try { await apiDelete("/parts/" + p.id + "/discontinuation/"); setDetail(await apiGet("/parts/" + p.id + "/", { forceRefresh: true })); onUpdated?.(); showToast("ยกเลิกสถานะ Discontinued แล้ว"); }
+    catch (err) { showToast(err.message, "error"); }
+  }
 
   async function downloadImage() {
     if (imageDownloading || !p.image_path) return;
@@ -90,6 +110,7 @@ export default function PartDetailModal({ part, onClose }) {
             <span className={`stock-state ${p.stock_status || "normal"}`}>{p.stock_status_label || "normal"}</span>
             {p.critical && <span className="status danger">Critical</span>}
             <span className={`status ${p.active ? "success" : "muted"}`}>{p.active ? "Active" : "Inactive"}</span>
+            {p.discontinued && <span className="status danger">Discontinued</span>}
           </div>
         </div>
         <div className="part-detail-stock">
@@ -99,6 +120,37 @@ export default function PartDetailModal({ part, onClose }) {
         </div>
       </div>
 
+      {p.discontinued && <div className="alert danger" style={{marginBottom:12}}>อะไหล่นี้ถูกระบุว่าเลิกผลิตแล้ว{p.discontinuation?.reason ? ` · ${p.discontinuation.reason}` : ""}{p.discontinuation?.source ? ` · ${p.discontinuation.source}` : ""}</div>}
+      {(p.replacement_parts?.length || p.replaced_from_parts?.length) ? <Section title="อะไหล่ทดแทน / ความสัมพันธ์">
+        {p.replacement_parts?.map(x => <div key={x.id}><button type="button" className="mini" onClick={() => setLinkedPart(x)}>{x.sku} · {x.name}</button> — {x.relation_type === "USED_TOGETHER" ? "ใช้ร่วมกัน" : "ตัวเลือกทดแทน"}</div>)}
+        {p.replaced_from_parts?.map(x => <div key={x.id}>ทดแทนอะไหล่เดิม <button type="button" className="mini" onClick={() => setLinkedPart(x)}>{x.sku} · {x.name}</button></div>)}
+      </Section> : null}
+      {auth.can("can_manage_discontinued_parts") && <div className="part-detail-section">
+        {p.discontinued ? <button type="button" className="btn ghost" onClick={restoreDiscontinued}>ยกเลิกสถานะ Discontinued</button> : <button type="button" className="btn ghost" onClick={() => setShowDiscontinuedForm(v => !v)}>กำหนดเป็น Discontinued</button>}
+        {showDiscontinuedForm && <form onSubmit={saveDiscontinued} className="form-grid" style={{marginTop:12}}>
+          <label className="field span2"><span>เหตุผลที่เลิกผลิต</span><textarea rows={2} value={discontinuedForm.reason} onChange={e=>setDiscontinuedForm({...discontinuedForm,reason:e.target.value})}/></label>
+          <label className="field span2"><span>แหล่งข้อมูล / ผู้ผลิต / เอกสารอ้างอิง</span><input value={discontinuedForm.source} onChange={e=>setDiscontinuedForm({...discontinuedForm,source:e.target.value})}/></label>
+          <label className="field span2"><span>หมายเหตุ</span><textarea rows={2} value={discontinuedForm.notes} onChange={e=>setDiscontinuedForm({...discontinuedForm,notes:e.target.value})}/></label>
+          <div className="modal-actions span2"><button type="button" className="btn ghost" onClick={()=>setShowDiscontinuedForm(false)}>ยกเลิก</button><button className="btn primary" disabled={discontinuedBusy}>บันทึก</button></div>
+        </form>}
+      </div>}
+      {p.discontinuation_history?.length > 0 && <Section title="ประวัติ Discontinued" count={p.discontinuation_history.length}>
+        {p.discontinuation_history.map((item, index) => <div key={index} style={{padding:"7px 0",borderBottom:"1px solid #e2e8f0"}}>
+          <b>{item.action === "MARKED" ? "กำหนดเป็น Discontinued" : "ยกเลิกสถานะ Discontinued"}</b>
+          <div>{dateText(item.created_at, true)} · {item.actor || "-"}</div>
+          {item.reason && <div>เหตุผล: {item.reason}</div>}
+          {item.source && <div>แหล่งข้อมูล: {item.source}</div>}
+          {item.notes && <div>หมายเหตุ: {item.notes}</div>}
+        </div>)}
+      </Section>}
+      {p.replacement_history?.length > 0 && <Section title="ประวัติ Replacement" count={p.replacement_history.length}>
+        {p.replacement_history.map((item, index) => <div key={index} style={{padding:"7px 0",borderBottom:"1px solid #e2e8f0"}}>
+          <b>{item.action === "LINKED" ? "เพิ่มความสัมพันธ์" : item.action === "UPDATED" ? "แก้ไขความสัมพันธ์" : "ยกเลิกความสัมพันธ์"}</b>
+          <div>{item.source_sku || "-"} → {item.replacement_sku || "-"} · {item.relation_type === "USED_TOGETHER" ? "ใช้ร่วมกัน" : "ตัวเลือกทดแทน"}</div>
+          <div>{dateText(item.created_at, true)} · {item.actor || "-"}</div>
+          {item.notes && <div>หมายเหตุ: {item.notes}</div>}
+        </div>)}
+      </Section>}
       <Section title="ข้อมูลหลัก">
         <div className="part-detail-grid">
           <Info label="Warehouse">{p.warehouse_label || p.warehouse || "-"}</Info>
@@ -155,6 +207,7 @@ export default function PartDetailModal({ part, onClose }) {
           </tbody></table></div>}
       </Section>
     </div>}
+    {linkedPart && <PartDetailModal part={linkedPart} onClose={() => setLinkedPart(null)} />}
     {imageZoom && (
       <div className="image-lightbox" onClick={() => setImageZoom(false)}>
         <button

@@ -19,6 +19,8 @@ export const PERMISSIONS = [
   ["can_view_parts", "View Stock / Part List", "Stock"],
   ["can_edit_parts", "Add / Edit Part", "Stock"],
   ["can_delete_parts", "ลบ Part (เฉพาะที่ Inactive แล้ว)", "Stock"],
+  ["can_view_discontinued_parts", "View Discontinued Part", "Discontinued Part"],
+  ["can_manage_discontinued_parts", "กำหนด / ยกเลิก Discontinued และจัดการ Replacement", "Discontinued Part"],
   ["can_adjust_stock", "Adjust Stock", "Stock"],
   ["can_receive_stock", "Receive Stock", "Stock"],
   ["can_issue_stock", "Issue Stock", "Stock"],

@@ -14,6 +14,7 @@ import FastOrders from "./pages/FastOrders";
 import Vendors from "./pages/Vendors";
 import Machines from "./pages/Machines";
 import RoleSettings from "./pages/RoleSettings";
+import DiscontinuedParts from "./pages/DiscontinuedParts";
 import R2SingleImageTest from "./pages/R2SingleImageTest";
 import Tools from "./pages/Tools";
 import Tooling from "./pages/Tooling";
@@ -37,6 +38,7 @@ const NAV_GROUPS = [
     ["/overview", "Overview", "overview-chart", "can_view_dashboard"],
     ["/spare-sets", "ชุดอะไหล่เครื่องจักร", "gear", "can_view_spare_sets"],
     ["/stock", "Stock", "box", "can_view_parts"],
+    ["/discontinued-parts", "Discontinued Part", "box", "can_view_discontinued_parts"],
     ["/history", "History", "clock", "can_view_history"],
     ["/safety-stock", "Safety Stock", "alert", "can_view_safety_stock"],
     ["/qr-withdraw", "เบิก Screw", "screw", "can_view_qr_withdraw"],
@@ -117,6 +119,7 @@ function useIsMobile(){
 }
 const ACCESS_FALLBACKS = [
   ["/stock", "can_view_parts"],
+  ["/discontinued-parts", "can_view_discontinued_parts"],
   ["/overview", "can_view_dashboard"],
   ["/spare-sets", "can_view_spare_sets"],
   ["/history", "can_view_history"],
@@ -204,7 +207,7 @@ function DesktopShell() {
           </button>
         </div>
       </header>
-      <div className="modernize-page-content"><Routes><Route path="/" element={<Navigate to="/stock" replace />}/><Route path="/stock" element={<Protected permission="can_view_parts"><Dashboard/></Protected>}/><Route path="/overview" element={<Protected permission="can_view_dashboard"><DashboardOverview/></Protected>}/><Route path="/spare-sets" element={<Protected permission="can_view_spare_sets"><SpareSets/></Protected>}/><Route path="/history" element={<Protected permission="can_view_history"><History/></Protected>}/><Route path="/safety-stock" element={<Protected permission="can_view_safety_stock"><SafetyStock/></Protected>}/><Route path="/orders" element={<Protected permission="can_view_orders"><div className="orders-workspace"><Order/></div></Protected>}/><Route path="/po-balance" element={<Protected permission="can_view_po_balance"><POBalance/></Protected>}/><Route path="/order-steps" element={<Protected permission="can_view_order_step"><div className="order-step-workspace"><OrderSteps mode="steps"/></div></Protected>}/><Route path="/order-status" element={<Protected permission="can_view_order_status"><OrderStatusDashboard/></Protected>}/><Route path="/fast-orders" element={<Protected permission="can_view_fast_orders"><FastOrders/></Protected>}/><Route path="/vendors" element={<Protected permission="can_view_suppliers"><Vendors/></Protected>}/><Route path="/machines" element={<Protected permission="can_view_machines"><Machines/></Protected>}/><Route path="/tooling" element={<Protected permission="can_view_tooling"><Tooling/></Protected>}/><Route path="/tools" element={<Protected permission="can_view_tools"><Tools/></Protected>}/><Route path="/tooling-keys" element={<Protected permission="can_view_tooling_keys"><ToolingKeys/></Protected>}/><Route path="/qr-withdraw" element={<Protected permission="can_view_qr_withdraw"><QrWithdraw/></Protected>}/><Route path="/cloth-rolls/scan/:token" element={<AuthenticatedOnly><ClothRolls/></AuthenticatedOnly>}/><Route path="/cloth-rolls/:phase?" element={<Protected permission="can_view_cloth_rolls"><ClothRolls/></Protected>}/><Route path="/settings/roles" element={<Protected permission="can_manage_roles"><RoleSettings/></Protected>}/><Route path="/admin/r2-test-migration" element={<Protected permission="can_edit_parts"><R2SingleImageTest/></Protected>}/></Routes></div>
+      <div className="modernize-page-content"><Routes><Route path="/" element={<Navigate to="/stock" replace />}/><Route path="/stock" element={<Protected permission="can_view_parts"><Dashboard/></Protected>}/><Route path="/discontinued-parts" element={<Protected permission="can_view_discontinued_parts"><DiscontinuedParts/></Protected>}/><Route path="/overview" element={<Protected permission="can_view_dashboard"><DashboardOverview/></Protected>}/><Route path="/spare-sets" element={<Protected permission="can_view_spare_sets"><SpareSets/></Protected>}/><Route path="/history" element={<Protected permission="can_view_history"><History/></Protected>}/><Route path="/safety-stock" element={<Protected permission="can_view_safety_stock"><SafetyStock/></Protected>}/><Route path="/orders" element={<Protected permission="can_view_orders"><div className="orders-workspace"><Order/></div></Protected>}/><Route path="/po-balance" element={<Protected permission="can_view_po_balance"><POBalance/></Protected>}/><Route path="/order-steps" element={<Protected permission="can_view_order_step"><div className="order-step-workspace"><OrderSteps mode="steps"/></div></Protected>}/><Route path="/order-status" element={<Protected permission="can_view_order_status"><OrderStatusDashboard/></Protected>}/><Route path="/fast-orders" element={<Protected permission="can_view_fast_orders"><FastOrders/></Protected>}/><Route path="/vendors" element={<Protected permission="can_view_suppliers"><Vendors/></Protected>}/><Route path="/machines" element={<Protected permission="can_view_machines"><Machines/></Protected>}/><Route path="/tooling" element={<Protected permission="can_view_tooling"><Tooling/></Protected>}/><Route path="/tools" element={<Protected permission="can_view_tools"><Tools/></Protected>}/><Route path="/tooling-keys" element={<Protected permission="can_view_tooling_keys"><ToolingKeys/></Protected>}/><Route path="/qr-withdraw" element={<Protected permission="can_view_qr_withdraw"><QrWithdraw/></Protected>}/><Route path="/cloth-rolls/scan/:token" element={<AuthenticatedOnly><ClothRolls/></AuthenticatedOnly>}/><Route path="/cloth-rolls/:phase?" element={<Protected permission="can_view_cloth_rolls"><ClothRolls/></Protected>}/><Route path="/settings/roles" element={<Protected permission="can_manage_roles"><RoleSettings/></Protected>}/><Route path="/admin/r2-test-migration" element={<Protected permission="can_edit_parts"><R2SingleImageTest/></Protected>}/></Routes></div>
     </main>
   </div>;
 }

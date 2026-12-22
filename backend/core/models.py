@@ -207,6 +207,77 @@ class Part(LegacyMixin):
         return f"{self.sku} - {self.name}"
 
 
+class PartDiscontinuation(UUIDMixin):
+    part = models.OneToOneField(Part, on_delete=models.PROTECT, related_name="discontinuation")
+    marked_at = models.DateTimeField()
+    marked_by = models.ForeignKey(Employee, null=True, blank=True, on_delete=models.SET_NULL, related_name="marked_discontinuations")
+    reason = models.TextField(blank=True)
+    source = models.CharField(max_length=250, blank=True)
+    notes = models.TextField(blank=True)
+    restored_at = models.DateTimeField(null=True, blank=True)
+    restored_by = models.ForeignKey(Employee, null=True, blank=True, on_delete=models.SET_NULL, related_name="restored_discontinuations")
+
+    @property
+    def is_discontinued(self):
+        return self.restored_at is None
+
+
+class PartDiscontinuationHistory(UUIDMixin):
+    ACTION_MARKED = "MARKED"
+    ACTION_RESTORED = "RESTORED"
+    ACTIONS = [(ACTION_MARKED, "Marked discontinued"), (ACTION_RESTORED, "Restored")]
+    discontinuation = models.ForeignKey(PartDiscontinuation, on_delete=models.CASCADE, related_name="history")
+    action = models.CharField(max_length=20, choices=ACTIONS)
+    actor = models.ForeignKey(Employee, null=True, blank=True, on_delete=models.SET_NULL)
+    reason = models.TextField(blank=True)
+    source = models.CharField(max_length=250, blank=True)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class PartReplacementRelation(UUIDMixin):
+    ALTERNATIVE = "ALTERNATIVE"
+    USED_TOGETHER = "USED_TOGETHER"
+    RELATION_TYPES = [(ALTERNATIVE, "Alternative option"), (USED_TOGETHER, "Used together")]
+    source_part = models.ForeignKey(Part, on_delete=models.PROTECT, related_name="replacement_links")
+    replacement_part = models.ForeignKey(Part, on_delete=models.PROTECT, related_name="replaced_from_links")
+    relation_type = models.CharField(max_length=20, choices=RELATION_TYPES, default=ALTERNATIVE)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["replacement_part__sku"]
+        constraints = [
+            models.UniqueConstraint(fields=["source_part", "replacement_part"], name="uniq_part_replacement_pair"),
+            models.CheckConstraint(condition=~models.Q(source_part=models.F("replacement_part")), name="part_replacement_not_self"),
+        ]
+
+
+class PartReplacementHistory(UUIDMixin):
+    ACTION_LINKED = "LINKED"
+    ACTION_UPDATED = "UPDATED"
+    ACTION_UNLINKED = "UNLINKED"
+    ACTIONS = [
+        (ACTION_LINKED, "Linked replacement"),
+        (ACTION_UPDATED, "Updated replacement"),
+        (ACTION_UNLINKED, "Unlinked replacement"),
+    ]
+    source_part = models.ForeignKey(Part, null=True, blank=True, on_delete=models.SET_NULL, related_name="replacement_history_as_source")
+    replacement_part = models.ForeignKey(Part, null=True, blank=True, on_delete=models.SET_NULL, related_name="replacement_history_as_replacement")
+    source_sku = models.CharField(max_length=100, blank=True)
+    source_name = models.CharField(max_length=300, blank=True)
+    replacement_sku = models.CharField(max_length=100, blank=True)
+    replacement_name = models.CharField(max_length=300, blank=True)
+    relation_type = models.CharField(max_length=20, choices=PartReplacementRelation.RELATION_TYPES, default=PartReplacementRelation.ALTERNATIVE)
+    action = models.CharField(max_length=20, choices=ACTIONS)
+    notes = models.TextField(blank=True)
+    actor = models.ForeignKey(Employee, null=True, blank=True, on_delete=models.SET_NULL)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
 class PartSupplier(LegacyMixin):
     part = models.ForeignKey(Part, on_delete=models.CASCADE, related_name="suppliers")
     supplier = models.ForeignKey(Supplier, on_delete=models.PROTECT, related_name="parts")
@@ -343,6 +414,8 @@ class RoleAccess(UUIDMixin):
     can_view_parts = models.BooleanField(default=True)
     can_edit_parts = models.BooleanField(default=False)
     can_delete_parts = models.BooleanField(default=False)
+    can_view_discontinued_parts = models.BooleanField(default=False)
+    can_manage_discontinued_parts = models.BooleanField(default=False)
     can_adjust_stock = models.BooleanField(default=False)
     can_receive_stock = models.BooleanField(default=False)
     can_issue_stock = models.BooleanField(default=False)

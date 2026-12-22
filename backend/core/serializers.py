@@ -163,6 +163,7 @@ class PartListSerializer(serializers.ModelSerializer):
     stock_qty = serializers.SerializerMethodField()
     stock_status = serializers.SerializerMethodField()
     stock_status_label = serializers.SerializerMethodField()
+    discontinued = serializers.SerializerMethodField()
 
     class Meta:
         model = Part
@@ -202,6 +203,7 @@ class PartListSerializer(serializers.ModelSerializer):
             "stock_qty",
             "stock_status",
             "stock_status_label",
+            "discontinued",
         )
 
     @staticmethod
@@ -309,6 +311,9 @@ class PartListSerializer(serializers.ModelSerializer):
 
     def get_stock_status(self, part):
         return self._stock_status(part)
+
+    def get_discontinued(self, part):
+        return bool(getattr(part, "discontinued_flag", False))
 
     def get_stock_status_label(self, part):
         status = self._stock_status(part)

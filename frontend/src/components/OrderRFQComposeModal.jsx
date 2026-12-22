@@ -144,6 +144,7 @@ export default function OrderRFQComposeModal({ orders, options, onClose, onOpene
     <Modal title={`สร้างอีเมล${emailLabel} · ${orderIds.length} Order`} onClose={onClose} wide>
       <form onSubmit={createEmails}>
         <Alert>{error}</Alert>
+        {(orders || []).some(row => row.part_discontinued) && <div className="alert warning">คำเตือน: มีอะไหล่ที่ถูกระบุว่า Discontinued ใน Order ที่เลือก ({(orders || []).filter(row => row.part_discontinued).map(row => row.item_id).join(", ")}) กรุณาตรวจสอบ Replacement และยืนยันกับผู้ขายก่อนส่ง RFQ ระบบยังอนุญาตให้ส่งอีเมลได้</div>}
         {groups.length === 1 ? (
           <>
             <div className="alert success">
