@@ -68,6 +68,7 @@ def item_json(item):
 def tx_json(tx):
     return {
         "id": str(tx.id), "item_id": str(tx.item_id), "item_name": tx.item.name,
+        "equipment_number": tx.item.equipment_number, "detail": tx.item.detail,
         "quantity": tx.quantity, "requester_id": str(tx.requester_id) if tx.requester_id else "",
         "requester_name": tx.requester_name, "created_by_name": tx.created_by.name if tx.created_by else "", "reason": tx.reason,
         "reason_label": tx.get_reason_display(), "vehicle_number": tx.vehicle_number, "remark": tx.remark,
@@ -354,12 +355,20 @@ def history(request):
         .select_related("ordered_by", "completed_by_employee")
         .order_by("-received_at", "-completed_at", "-updated_at")
     )
+    received_item_ids = [order.legacy_id for order in received_orders if order.legacy_id]
+    received_items = {
+        str(item.id): item
+        for item in ToolingItem.objects.filter(pk__in=received_item_ids).only("id", "equipment_number", "detail")
+    }
     for order in received_orders:
         received_at = order.received_at or order.completed_at or order.updated_at
+        received_item = received_items.get(str(order.legacy_id))
         results.append({
             "id": f"order-{order.id}",
             "item_id": order.legacy_id,
             "item_name": order.part_name,
+            "equipment_number": received_item.equipment_number if received_item else "",
+            "detail": received_item.detail if received_item else "",
             "quantity": order.amount,
             "requester_id": str(order.ordered_by_id) if order.ordered_by_id else "",
             "requester_name": order.ordered_by.name if order.ordered_by else "",
