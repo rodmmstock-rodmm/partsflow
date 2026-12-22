@@ -295,8 +295,8 @@ def spare_set_image(request, pk):
     if not upload:
         return Response({"detail": "กรุณาเลือกรูปภาพ"}, status=400)
     content_type = str(getattr(upload, "content_type", "") or "").lower().split(";", 1)[0].strip()
-    if content_type not in {"image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"}:
-        return Response({"detail": "รองรับเฉพาะ JPG, PNG, WEBP และ GIF"}, status=400)
+    if content_type not in {"image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif", "image/heic-sequence", "image/heif-sequence"}:
+        return Response({"detail": "รองรับเฉพาะ JPG, PNG, WEBP, GIF และ HEIC/HEIF"}, status=400)
     original = upload.read()
     limit = 5 if content_type == "image/gif" else 10
     if not original or len(original) > limit * 1024 * 1024:
