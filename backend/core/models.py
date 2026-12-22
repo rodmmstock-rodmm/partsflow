@@ -62,7 +62,7 @@ class Employee(LegacyMixin):
     email = models.EmailField(blank=True, db_index=True)
     rfq_message = models.TextField(blank=True)
     image_path = models.TextField(blank=True)
-    image_storage = models.CharField(max_length=20, default="supabase")
+    image_storage = models.CharField(max_length=20, default="r2")
     role = models.CharField(max_length=120, blank=True)
     department = models.CharField(max_length=120, blank=True)
     active = models.BooleanField(default=True)
