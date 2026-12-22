@@ -16,11 +16,4 @@ class Migration(migrations.Migration):
             model_name="machinespareset",
             name="machine",
         ),
-        migrations.AddConstraint(
-            model_name="machinespareset",
-            constraint=models.UniqueConstraint(
-                fields=("name",),
-                name="uniq_machine_spare_set_name",
-            ),
-        ),
     ]
