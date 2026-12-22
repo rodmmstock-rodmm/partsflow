@@ -61,11 +61,11 @@ These are observed counts, not a completed backup. A durable restore-tested back
 9. Deploy the standalone site only after preview review and explicit approval to assign the existing production domain. Keep the old project active and unchanged for rollback until the new path is verified.
 
 ## CSV snapshot validation (2026-12-22, offline GitHub file review)
-- Candidate `items_rows.csv` from PR #273 branch `fix/qr-withdraw-items-csv-row`: 169 data rows, 4 columns per row, no duplicate item codes. Git blob SHA: `adcf5f82a39eba8402369b0536380c10f218d11e`.
-- Candidate `withdrawals_rows.csv` from `main`: 102 data rows, 8 columns per row, no duplicate withdrawal IDs. Git blob SHA: `e58ff193d1a6db05c67be62b4443faa703cd932e`.
-- Cross-checks: all 102 withdrawal item codes exist in the item master; all quantities are positive numeric values; no malformed row widths; no name/spec mismatches were found between withdrawal snapshots and the current item master.
-- The item CSV correction is still in draft PR #273 and is not yet on `main`. Do not use that candidate as the production import source until PR #273 is reviewed and merged, then re-fetch and re-validate the exact files from the chosen base commit.
-- These checks establish CSV structural consistency, not a restore test or proof that the exports are a point-in-time transactionally consistent database backup. A separate restore rehearsal is still required.
+- PR #273 was squash-merged into `main` on 2026-12-22. Merge commit: `17bb1b5e1c7ff36f8f74c1daccf4cde5b8a4b9f1`.
+- Re-fetched both CSV files from `main` after the merge and re-validated them offline. `items_rows.csv`: 169 data rows, 4 columns per row, no duplicate item codes; corrected `NSCREW00126` row is `NSCREW00126,HEXAGON SCREW,M6X25,2026-09-26 06:58:02.040396+00`. `withdrawals_rows.csv`: 102 data rows, 8 columns per row, no duplicate withdrawal IDs.
+- Cross-checks after merge: all 102 withdrawal item codes exist in the item master; all quantities are positive numeric values; no malformed row widths; no name/spec mismatches were found between withdrawal snapshots and the current item master.
+- The files on `main` are now the validated candidate snapshot. These checks establish CSV structural consistency only, not a durable backup or proof that the exports are a point-in-time transactionally consistent database backup.
+- A restore rehearsal has not yet been performed. Before any production import, create and verify a durable backup artifact containing the two CSVs, preserve all IDs/timestamps/values, and rehearse the import/identity-sequence reset in an isolated local PostgreSQL-compatible environment. Keep `private.settings.admin_key` outside the artifact and transfer it only through the owner-operated secure procedure.
 
 ## No-Staging trade-off
 Without a separate Staging database, end-to-end testing against a fully isolated copy is not available. This reduces recurring cost but increases production-cutover risk. The migration must therefore stop at each approval gate, preserve a verified backup, minimize writes, and retain the old project as the rollback target.
