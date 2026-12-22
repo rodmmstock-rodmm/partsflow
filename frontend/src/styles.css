@@ -1042,3 +1042,41 @@ html body input[type="radio"]:focus-visible{outline:2px solid var(--brand, #3978
 .m-spare-items>div>div{flex:1;min-width:0}
 .m-spare-set-card .spare-set-expand{margin-left:auto;white-space:nowrap}
 @media(max-width:767px){.spare-set-expand{font-size:9px;padding:6px 7px}.spare-set-part-info>img,.spare-set-part-info>.image-fallback{width:42px;height:42px;flex-basis:42px}}
+
+
+/* Reusable image preview trigger for Set and employee thumbnails. */
+.image-preview-trigger {
+  display: inline-grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  line-height: 0;
+  cursor: zoom-in;
+  overflow: hidden;
+}
+.image-preview-trigger:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 3px;
+}
+.spare-set-image-preview {
+  border: 1px solid #dbe3ec;
+  border-radius: 8px;
+  background: #f7f9fc;
+}
+.spare-set-image-preview img {
+  display: block;
+}
+.employee-list-photo-preview {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 50%;
+}
+.employee-list-photo-preview img {
+  display: block;
+}
