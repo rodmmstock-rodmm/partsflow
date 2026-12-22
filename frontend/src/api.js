@@ -195,8 +195,10 @@ function wait(ms) {
 }
 
 // Login deliberately uses a CORS-safelisted form content type instead of JSON.
-// This avoids an unnecessary OPTIONS preflight on iOS/Safari. It also retries
-// once because the free Render backend can be waking from idle when a user logs in.
+// This avoids an unnecessary OPTIONS preflight on iOS/Safari. Render Free deploys
+// can briefly return network errors or gateway responses while the service restarts,
+// so retry only transient connection/gateway failures. Credential errors are returned
+// immediately and are never retried.
 export async function apiLogin(employeeCode) {
   const body = new URLSearchParams();
   body.set("employee_code", String(employeeCode || "").trim());
@@ -213,19 +215,38 @@ export async function apiLogin(employeeCode) {
     },
   });
 
-  let response;
-  try {
-    response = await request();
-  } catch (firstError) {
-    await wait(1500);
+  // Backoff spans roughly one minute to cover the observed Render restart window.
+  // Do not impose a short client timeout: a request already accepted by a waking
+  // instance may complete successfully as soon as the service becomes ready.
+  const retryDelays = [2000, 4000, 7000, 10000, 15000, 20000];
+  const retryableStatuses = new Set([502, 503, 504, 520, 522, 524]);
+
+  for (let attempt = 0; attempt <= retryDelays.length; attempt += 1) {
+    let response;
     try {
       response = await request();
     } catch {
-      throw new Error("เชื่อมต่อ Server ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+      if (attempt === retryDelays.length) {
+        throw new Error("เชื่อมต่อ Server ไม่สำเร็จ หรือ Server กำลังเริ่มทำงาน กรุณารอสักครู่แล้วลองใหม่อีกครั้ง");
+      }
+      await wait(retryDelays[attempt]);
+      continue;
     }
+
+    if (retryableStatuses.has(response.status) && attempt < retryDelays.length) {
+      try {
+        await response.body?.cancel();
+      } catch {
+        // The response is already unusable; continue with the next attempt.
+      }
+      await wait(retryDelays[attempt]);
+      continue;
+    }
+
+    return parseJsonResponse(response);
   }
 
-  return parseJsonResponse(response);
+  throw new Error("เชื่อมต่อ Server ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
 }
 
 async function apiRequest(path, options = {}) {
