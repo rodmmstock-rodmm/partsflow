@@ -5,6 +5,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("core", "0065_normalize_stock_units"),
+        migrations.AlterModelOptions(name="machinespareset", options={"ordering": []}),
     ]
 
     operations = [
