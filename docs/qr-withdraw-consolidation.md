@@ -8,6 +8,8 @@ This SQL prepares the PartsFlow Supabase project to host the existing QR Withdra
 - Keeps the current RPC names and item-code primary key, so printed QR URLs do not need to change.
 - Preserves anonymous scan/withdraw behavior; admin RPCs still require the existing Admin Key.
 - Enables RLS and removes direct browser table access. No table policies are added.
+- Performs a fail-closed preflight for existing target tables and RPC signatures; it stops rather than reusing or replacing existing objects.
+- Revokes privileges only on the three QR tables created by this script; it does not change schema-wide `private` privileges or unrelated PartsFlow objects.
 
 ## Deliberately not included
 - No production SQL execution or data import.
@@ -32,6 +34,12 @@ These are observed counts, not a completed backup. A durable restore-tested back
 - Prefer the Supabase Dashboard Table Editor for the `private.settings` table. If the dashboard cannot expose the private schema/table, stop and agree on a secure owner-operated method before proceeding; do not fall back to sending the key through chat or committing a SQL statement containing it.
 - Verify only that the row exists and that admin authentication succeeds. Never display, query-return, screenshot, log, or otherwise expose the key value during verification.
 - The source key remains unchanged and the old project remains active until cutover and rollback readiness are confirmed.
+
+## SQL safety review (2026-12-22)
+- Hardened the migration after review: it now aborts before creating objects if any target table or QR RPC signature already exists in PartsFlow. This avoids silently reusing tables or replacing existing functions.
+- Removed the schema-wide `REVOKE` on `private`; only the QR tables created by this migration have direct table privileges revoked. This avoids changing access to unrelated objects in the shared `private` schema.
+- Index creation now fails visibly on a name collision rather than silently skipping an index.
+- This is a static code-level safeguard only. The preflight has not been run against the target database; the actual target schema remains unverified until a separately approved inspection.
 
 ## Offline code review (2026-12-22)
 - The standalone browser client calls the six public RPC names defined by the migration: `get_item`, `withdraw`, `admin_items`, `admin_logs`, `admin_upsert_item`, and `admin_delete_item`.
