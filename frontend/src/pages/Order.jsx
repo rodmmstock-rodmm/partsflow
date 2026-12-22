@@ -146,7 +146,7 @@ function CompactOrderTable({
       <td><b className="mono-cell">{o.order_number}</b></td>
       <td className="mono-cell">{o.date ? formatDMY(o.date) : "-"}</td>
       <td className="mono-cell">{o.machine_codes || o.machine_code || "-"}</td>
-      <td className="part-main-v9">{o.item_type==="TOOLING"&&<span className="badge">Tooling</span>}<b>{o.item_id || (o.item_type==="TOOLING"?"TOOLING":"-")}</b><strong>{o.part_name || "-"}</strong></td>
+      <td className="part-main-v9">{o.item_type==="TOOLING"&&<span className="badge">Tooling</span>}<b>{o.item_type==="TOOLING"?(o.tooling_id||"-"):(o.item_id||"-")}</b><strong>{o.part_name || "-"}</strong>{o.item_type==="TOOLING"&&<small style={{display:"block",marginTop:3,fontWeight:400,whiteSpace:"normal"}}>{o.part_detail||"-"}</small>}</td>
       <td><b>{fmt(o.remaining_purchase_quantity ?? o.amount)} {o.unit || ""}</b></td>
       <td className="urgent-cell-v9">{o.urgent_status ? <span className="urgent-badge-v9">{o.urgent_status}</span> : <span className="muted-text-v9">-</span>}</td>
       <td className="pending-date-v9">{o.pending_data_date ? formatDMY(o.pending_data_date) : "-"}</td>
@@ -404,7 +404,7 @@ export default function OrdersV2(){
           JOB:o.job||"",
           "URGENT STATUS":o.urgent_status||"",
           "PENDING DATA DATE":o.pending_data_date||"",
-          "PART ID":o.item_id||"",
+          "PART ID":o.item_type==="TOOLING"?(o.tooling_id||""):(o.item_id||""),
           "PART NAME":o.part_name||"",
           "PART DETAIL":o.part_detail||"",
           MAKER:o.maker||"",
