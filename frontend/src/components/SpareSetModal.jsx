@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
-import { apiGet, apiPatch, apiPost } from "../api";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { apiDelete, apiGet, apiPatch, apiPost, apiUpload } from "../api";
+import { optimizeImageForUpload } from "../utils/imageUpload";
 import { Alert, Modal, SearchableSelect } from "./Common";
 
 const partLabel = (p) => `${p.sku} · ${p.name}`;
@@ -23,6 +24,19 @@ export default function SpareSetModal({ spareSet, options, onClose, onSaved }) {
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [imageFile, setImageFile] = useState(null);
+  const [removeImage, setRemoveImage] = useState(false);
+  const fileInputRef = useRef(null);
+  const [imagePreview, setImagePreview] = useState("");
+  useEffect(() => {
+    if (!imageFile) {
+      setImagePreview("");
+      return undefined;
+    }
+    const url = URL.createObjectURL(imageFile);
+    setImagePreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [imageFile]);
 
   const duplicateIds = useMemo(() => {
     const seen = new Set();
@@ -80,11 +94,17 @@ export default function SpareSetModal({ spareSet, options, onClose, onSaved }) {
     };
     setBusy(true);
     try {
-      onSaved(
-        edit
-          ? await apiPatch(`/spare-sets/${spareSet.id}/`, payload)
-          : await apiPost("/spare-sets/", payload)
-      );
+      const saved = edit
+        ? await apiPatch(`/spare-sets/${spareSet.id}/`, payload)
+        : await apiPost("/spare-sets/", payload);
+      if (imageFile) {
+        const data = new FormData();
+        data.append("image", await optimizeImageForUpload(imageFile));
+        await apiUpload(`/spare-sets/${saved.id}/image/`, data);
+      } else if (removeImage && saved.image_path) {
+        await apiDelete(`/spare-sets/${saved.id}/image/`);
+      }
+      onSaved(saved);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -96,6 +116,19 @@ export default function SpareSetModal({ spareSet, options, onClose, onSaved }) {
     <Modal title={edit ? "แก้ไข Machine Spare Set" : "สร้าง Machine Spare Set"} onClose={onClose} wide>
       <form onSubmit={save}>
         <div className="form-grid three">
+          <div className="field span3">
+            <span>รูปภาพประจำ Set</span>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+              {(imagePreview || (!removeImage && spareSet?.image_url)) && (
+                <img src={imagePreview || spareSet.image_url} alt={`รูป ${form.name || "Set"}`} style={{ width: 112, height: 88, objectFit: "contain", borderRadius: 8, border: "1px solid #dbe3ec", background: "#f7f9fc" }} />
+              )}
+              <button type="button" className="btn ghost" onClick={() => fileInputRef.current?.click()}>{imageFile || spareSet?.image_url ? "เปลี่ยนรูป" : "เพิ่มรูป"}</button>
+              {spareSet?.image_url && !removeImage && <button type="button" className="btn ghost danger" onClick={() => { setImageFile(null); setRemoveImage(true); }}>ลบรูป</button>}
+              {removeImage && <button type="button" className="btn ghost" onClick={() => setRemoveImage(false)}>ยกเลิกการลบรูป</button>}
+              <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" onChange={(e) => { setImageFile(e.target.files?.[0] || null); setRemoveImage(false); }} style={{ display: "none" }} />
+            </div>
+            <small className="field-help">JPG / PNG / WEBP ไม่เกิน 10 MB · GIF ไม่เกิน 5 MB</small>
+          </div>
           <label className="check">
             <input type="checkbox" checked={form.active} onChange={(e) => set("active", e.target.checked)} /> Active
           </label>
