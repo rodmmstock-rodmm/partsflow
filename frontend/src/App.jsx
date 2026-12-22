@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "./auth";
 import { isMobileClient } from "./api";
@@ -85,10 +85,34 @@ const ICON_SPRITE = (
 );
 
 function useIsMobile(){
-  // Choose the application shell once from the device identity/initial viewport.
-  // Rotating a phone changes its width, not the device class; keeping this stable
-  // prevents React from unmounting the active route and losing its local state.
-  const [mobile] = useState(() => isMobileClient());
+  // Keep mobile devices on the mobile shell when rotating, but let desktop
+  // browsers switch shells when their window crosses the mobile breakpoint.
+  const [mobile, setMobile] = useState(() => isMobileClient());
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+
+    const updateShell = () => setMobile(isMobileClient());
+    const breakpoint = window.matchMedia("(max-width: 767px)");
+
+    if (typeof breakpoint.addEventListener === "function") {
+      breakpoint.addEventListener("change", updateShell);
+    } else {
+      breakpoint.addListener(updateShell);
+    }
+    window.addEventListener("resize", updateShell);
+    updateShell();
+
+    return () => {
+      if (typeof breakpoint.removeEventListener === "function") {
+        breakpoint.removeEventListener("change", updateShell);
+      } else {
+        breakpoint.removeListener(updateShell);
+      }
+      window.removeEventListener("resize", updateShell);
+    };
+  }, []);
+
   return mobile;
 }
 const ACCESS_FALLBACKS = [
