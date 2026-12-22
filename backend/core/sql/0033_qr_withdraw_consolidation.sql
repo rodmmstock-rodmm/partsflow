@@ -8,8 +8,15 @@ do $preflight$
 begin
   if to_regclass('public.items') is not null
      or to_regclass('public.withdrawals') is not null
-     or to_regclass('private.settings') is not null then
-    raise exception 'QR Withdraw migration stopped: one or more target tables already exist; inspect and reconcile them before proceeding';
+     or to_regclass('private.settings') is not null
+     or to_regprocedure('private.is_admin(text)') is not null
+     or to_regprocedure('public.get_item(text)') is not null
+     or to_regprocedure('public.withdraw(text,numeric,text,text)') is not null
+     or to_regprocedure('public.admin_items(text)') is not null
+     or to_regprocedure('public.admin_logs(text,integer)') is not null
+     or to_regprocedure('public.admin_upsert_item(text,text,text,text)') is not null
+     or to_regprocedure('public.admin_delete_item(text,text)') is not null then
+    raise exception 'QR Withdraw migration stopped: one or more target tables or RPCs already exist; inspect and reconcile them before proceeding';
   end if;
 end
 $preflight$;
@@ -40,9 +47,9 @@ create table public.withdrawals (
   constraint withdrawals_process_check check (length(process) between 1 and 200)
 );
 
-create index if not exists withdrawals_created_at_idx
+create index withdrawals_created_at_idx
   on public.withdrawals (created_at desc);
-create index if not exists withdrawals_code_idx
+create index withdrawals_code_idx
   on public.withdrawals (code);
 
 create table private.settings (
