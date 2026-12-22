@@ -18,7 +18,7 @@ from .models import Employee, Machine, MachineSpareSet, MachineSpareSetItem, Par
 from .image_optimizer import optimize_part_image
 from .supabase_storage import (
     SupabaseStorageConfigError, SupabaseStorageRequestError,
-    image_storage_provider, public_image_url, storage_enabled,
+    public_image_url, storage_enabled,
     storage_object_path, upload_object,
 )
 from .auth_api import permissions_for
@@ -289,7 +289,7 @@ def spare_set_image(request, pk):
         audit(actor, "UPDATE", "MachineSpareSet", spare_set.id, {"image_removed": previous})
         return Response(spare_set_json(spare_set))
 
-    upload_provider = image_storage_provider()
+    upload_provider = "r2"
     if not storage_enabled(upload_provider):
         return Response({"detail": "Image storage provider ยังไม่ได้เปิดใช้งานหรือกำหนดค่าไม่ครบ"}, status=503)
     upload = request.FILES.get("image")
