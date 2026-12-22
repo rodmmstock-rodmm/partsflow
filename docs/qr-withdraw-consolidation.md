@@ -19,11 +19,19 @@ This SQL prepares the PartsFlow Supabase project to host the existing QR Withdra
 ## Latest source snapshot verified on 2026-12-22
 - `public.items`: 169 rows.
 - `public.withdrawals`: 102 rows; minimum ID 9 and maximum ID 111. IDs are not a row count and contain gaps.
-- `private.settings`: 1 row. Its Admin Key is deliberately excluded from repository files and chat output.
+- `private.settings`: 1 row (confirmed by a read-only query that selected only `id`; the Admin Key value was not read).
 - `withdrawals.id` is `GENERATED ALWAYS AS IDENTITY`; import must use `OVERRIDING SYSTEM VALUE`, then reset the identity sequence to the imported maximum ID.
 - Source indexes include the primary keys, `withdrawals_created_at_idx`, and `withdrawals_code_idx`.
 
 These are observed counts, not a completed backup. A durable restore-tested backup artifact has not yet been produced.
+
+## Admin Key handling — mandatory manual step
+- The Admin Key is a secret. Never retrieve it through ChatGPT, paste it into chat, GitHub, an issue/PR, a CSV, a generated artifact, application logs, or a migration file.
+- Do not ask an assistant or automation to read, export, or transfer the key.
+- When the target `private.settings` table has been created, the owner must transfer the existing key directly between the old and target Supabase dashboards using an owner-controlled secure session and password manager as needed. Insert exactly one row with `id = 1` and the existing key; do not generate a replacement unless the owner explicitly decides to rotate it.
+- Prefer the Supabase Dashboard Table Editor for the `private.settings` table. If the dashboard cannot expose the private schema/table, stop and agree on a secure owner-operated method before proceeding; do not fall back to sending the key through chat or committing a SQL statement containing it.
+- Verify only that the row exists and that admin authentication succeeds. Never display, query-return, screenshot, log, or otherwise expose the key value during verification.
+- The source key remains unchanged and the old project remains active until cutover and rollback readiness are confirmed.
 
 ## Offline code review (2026-12-22)
 - The standalone browser client calls the six public RPC names defined by the migration: `get_item`, `withdraw`, `admin_items`, `admin_logs`, `admin_upsert_item`, and `admin_delete_item`.
@@ -43,13 +51,14 @@ These are observed counts, not a completed backup. A durable restore-tested back
 
 ## No-Staging migration plan
 1. Complete offline review of the SQL, RPC signatures, browser client, and backend integration. No Supabase data access is required for this step.
-2. Before any further database access, state the expected Egress estimate and obtain explicit approval. Create a durable backup of all 169 item rows, all 102 current withdrawal rows, and the single settings row. Keep the Admin Key out of Git and chat; have the user enter it directly into the secure Supabase SQL/secret interface.
-3. Compare the backup against the source counts and verify that it can be restored locally or from a generated SQL/CSV artifact before touching PartsFlow. Preserve all IDs, timestamps, numeric values, and text exactly.
-4. Only after separate explicit approval, apply the reviewed schema and import to PartsFlow Production in a controlled maintenance window. Use a transaction where supported; preserve all item codes, withdrawal IDs and timestamps, and `settings.id=1`. Because the identity is `GENERATED ALWAYS`, import with `OVERRIDING SYSTEM VALUE`, then advance the identity sequence to the imported maximum ID.
-5. Verify row counts and representative records against the backup. Verify the Admin Key without printing or logging it.
-6. Perform tightly scoped smoke tests with explicit approval. Avoid leaving test withdrawal records in the real history; use a transaction and roll it back if the SQL execution environment supports it. If safe rollback testing cannot be guaranteed, stop and request a decision rather than creating test records.
-7. Only after the database is verified and separately approved, update the standalone QR site's public Supabase URL and publishable/anon key, and update PartsFlow backend QR connection variables. Keep the same Admin Key and the existing `https://qr-withdraw.vercel.app/<item-code>` URL format.
-8. Deploy the standalone site only after preview review and explicit approval to assign the existing production domain. Keep the old project active and unchanged for rollback until the new path is verified.
+2. Use the checked-in item and withdrawal CSV exports as the starting data snapshot only after their format validation is complete. PR #273 corrects one malformed item CSV row; it must be merged before relying on that file for import. Verify every row, column, ID, timestamp, numeric value, and item reference against the source before treating the exports as a backup. The CSV exports do not contain `private.settings`.
+3. Before any further Supabase data access, state the expected Egress estimate and obtain explicit approval. Capture and verify a durable backup of all 169 item rows and all 102 withdrawal rows. Keep the Admin Key out of Git and chat; transfer it only through the owner-operated manual procedure above after the target table exists.
+4. Compare the backup against the source counts and verify that it can be restored locally or from a generated SQL/CSV artifact before touching PartsFlow. Preserve all IDs, timestamps, numeric values, and text exactly.
+5. Only after separate explicit approval, apply the reviewed schema and import to PartsFlow Production in a controlled maintenance window. Use a transaction where supported; preserve all item codes, withdrawal IDs and timestamps, and `settings.id=1`. Because the identity is `GENERATED ALWAYS`, import with `OVERRIDING SYSTEM VALUE`, then advance the identity sequence to the imported maximum ID.
+6. Verify row counts and representative records against the backup. Verify the Admin Key without printing or logging it.
+7. Perform tightly scoped smoke tests with explicit approval. Avoid leaving test withdrawal records in the real history; use a transaction and roll it back if the SQL execution environment supports it. If safe rollback testing cannot be guaranteed, stop and request a decision rather than creating test records.
+8. Only after the database is verified and separately approved, update the standalone QR site's public Supabase URL and publishable/anon key, and update PartsFlow backend QR connection variables. Keep the same Admin Key and the existing `https://qr-withdraw.vercel.app/<item-code>` URL format.
+9. Deploy the standalone site only after preview review and explicit approval to assign the existing production domain. Keep the old project active and unchanged for rollback until the new path is verified.
 
 ## No-Staging trade-off
 Without a separate Staging database, end-to-end testing against a fully isolated copy is not available. This reduces recurring cost but increases production-cutover risk. The migration must therefore stop at each approval gate, preserve a verified backup, minimize writes, and retain the old project as the rollback target.
