@@ -136,6 +136,34 @@ class MachineSpareSetBulkIssueTests(TestCase):
         upload_object.assert_called_once()
         self.assertEqual(upload_object.call_args.kwargs["provider"], "r2")
 
+    def test_spare_set_image_upload_accepts_heic_and_converts_to_jpeg(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        upload = SimpleUploadedFile(
+            "set-photo.heic", b"fake-heic-bytes", content_type="image/heic"
+        )
+        with patch("core.spare_set_api.storage_enabled", return_value=True), patch(
+            "core.spare_set_api.optimize_part_image",
+            return_value=(b"converted-jpeg", "image/jpeg"),
+        ) as optimize, patch(
+            "core.spare_set_api.storage_object_path",
+            return_value="drive-source/0123456789abcdefabcd/set.jpg",
+        ), patch("core.spare_set_api.upload_object") as upload_object, patch(
+            "core.spare_set_api.public_image_url",
+            return_value="https://images.example.test/set.jpg?sig=test",
+        ):
+            response = self.client.post(
+                reverse("web-spare-set-image", kwargs={"pk": self.spare_set.id}),
+                {"image": upload},
+                format="multipart",
+            )
+
+        self.assertEqual(response.status_code, 200)
+        optimize.assert_called_once_with(b"fake-heic-bytes", "image/heic")
+        self.assertEqual(upload_object.call_args.args[1], b"converted-jpeg")
+        self.assertEqual(upload_object.call_args.kwargs["content_type"], "image/jpeg")
+        self.assertTrue(self.spare_set.__class__.objects.get(pk=self.spare_set.pk).image_path.endswith(".jpg"))
+
     def test_spare_set_image_can_be_removed_without_deleting_set(self):
         self.spare_set.image_path = "DATA1_Images/SpareSets/example/set.jpg"
         self.spare_set.image_storage = "r2"
