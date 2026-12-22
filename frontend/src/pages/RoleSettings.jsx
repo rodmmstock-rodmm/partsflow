@@ -5,6 +5,7 @@ import { useAuth } from "../auth";
 import { Alert, Modal, PageHeader, formatDMY } from "../components/Common";
 import { useFeedback } from "../feedback";
 import EmployeePhoto from "../components/EmployeePhoto";
+import ImagePreview from "../components/ImagePreview";
 
 // Each group name below matches a real entry in the sidebar menu (App.jsx's
 // NAV array), in the same order the sidebar shows them, so the Role &
@@ -300,7 +301,7 @@ export default function RoleSettings(){
               {shownEmployees.map(e=>
                 <tr key={e.id}>
                   <td><b>{e.employee_code}</b></td>
-                  <td><div style={{display:"flex",alignItems:"center",gap:9}}>{e.image_url?<EmployeePhoto src={e.image_url} alt="" style={{width:34,height:34,borderRadius:"50%",objectFit:"cover"}}/>:<span className="modernize-profile-avatar" style={{width:34,height:34,flexBasis:34}}>{(e.name||"?").trim().slice(0,1).toUpperCase()}</span>}<span>{e.name}</span></div></td>
+                  <td><div style={{display:"flex",alignItems:"center",gap:9}}>{e.image_url?<ImagePreview src={e.image_url} alt={`รูปพนักงาน ${e.name}`} className="employee-list-photo-preview"><EmployeePhoto src={e.image_url} alt="" style={{width:34,height:34,borderRadius:"50%",objectFit:"cover"}}/></ImagePreview>:<span className="modernize-profile-avatar" style={{width:34,height:34,flexBasis:34}}>{(e.name||"?").trim().slice(0,1).toUpperCase()}</span>}<span>{e.name}</span></div></td>
                   <td>{e.email||"-"}</td>
                   <td>{e.department||"-"}</td>
                   <td>{e.role||"-"}</td>
