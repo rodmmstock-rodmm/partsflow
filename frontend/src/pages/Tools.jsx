@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import QRCode from "qrcode";
 import { apiDelete, apiGet, apiPatch, apiPost, apiUpload } from "../api";
 import { optimizeImageForUpload } from "../utils/imageUpload";
@@ -326,7 +327,7 @@ function EquipmentTab() {
           ))}
         </div>
       )}
-      {previewImage && (
+      {previewImage && createPortal(
         <div
           className="gauge-image-preview-backdrop"
           role="presentation"
@@ -348,7 +349,8 @@ function EquipmentTab() {
             </div>
             <img src={previewImage.url} alt={previewImage.name} />
           </section>
-        </div>
+        </div>,
+        document.body
       )}
       {modal !== undefined && (
         <ToolModal
