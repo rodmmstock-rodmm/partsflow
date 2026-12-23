@@ -701,3 +701,11 @@ tbody tr:hover .sticky-action { background: var(--pf-blue-tint); }
 @media (prefers-reduced-motion: reduce) {
   .order-status-tabs-v9 button, .order-table-v9 tbody tr { transition: none; }
 }
+
+
+/* Preserve the established mobile navigation hit-area and floating offset.
+   The reference-inspired surface changes appearance, not existing touch geometry. */
+@media (max-width: 767px) {
+  .m-bottom-nav { bottom: 12px; }
+  .m-bottom-nav a { min-height: 52px; }
+}
