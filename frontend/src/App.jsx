@@ -27,6 +27,7 @@ import Login from "./pages/Login";
 import MobileShell from "./mobile/MobileShell";
 import AppRefreshButton from "./components/AppRefreshButton";
 import EmployeeProfileAvatar from "./components/EmployeeProfileAvatar";
+import ThemeSettings from "./components/ThemeSettings";
 
 // Grouped for the desktop sidebar's category headers (Stock / Order /
 // Setting). Flattened below into NAV for anything that just needs the full
@@ -197,6 +198,7 @@ function DesktopShell() {
           <strong>{currentPageLabel}</strong>
         </div>
         <div className="modernize-profile">
+          <ThemeSettings />
           <AppRefreshButton />
           <EmployeeProfileAvatar showName />
           <button className="modernize-logout" onClick={logout} aria-label="ออกจากระบบ" title="ออกจากระบบ">
