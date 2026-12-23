@@ -1,5 +1,6 @@
 import base64
 import hashlib
+import os
 import json
 import lzma
 import re
@@ -110,6 +111,10 @@ def _load_payload_rows():
 
 
 def import_orders(apps, schema_editor):
+    # The Preview environment uses a synthetic database. Never copy the
+    # repository's historical production Order dataset into that database.
+    if os.getenv("PARTSFLOW_PREVIEW_MOCK", "").strip() == "1":
+        return
     OrderRecord = apps.get_model("core", "OrderRecord")
     Machine = apps.get_model("core", "Machine")
     Part = apps.get_model("core", "Part")
