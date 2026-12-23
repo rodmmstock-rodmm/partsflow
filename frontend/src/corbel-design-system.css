@@ -609,3 +609,95 @@ tbody tr:hover .sticky-action { background: var(--pf-blue-tint); }
 @media (prefers-reduced-motion: reduce) {
   .stock-summary-kpis .kpi-card, .m-part-card, .dashboard-budget-card { transition: none; }
 }
+
+
+/* Corbel phase 3 — Order, History and Safety Stock */
+.order-kpi-v9 { gap: 10px; margin: 0 0 17px; }
+.order-kpi-v9 .kpi-card { min-height: 96px; padding: 15px 16px; border-radius: 16px; }
+.order-kpi-v9 .kpi-card > span { color: var(--pf-muted); font-size: 10px; font-weight: 650; }
+.order-kpi-v9 .kpi-card > strong { display: block; margin-top: 8px; color: var(--pf-ink); font-size: 24px; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+.order-nav-v9 { overflow: visible; margin: 0 0 14px; padding: 14px; border: 1px solid var(--pf-line); border-radius: 18px; background: var(--pf-surface); box-shadow: var(--pf-shadow-sm); }
+.order-status-tabs-v9 { display: flex; flex-wrap: wrap; gap: 5px; padding: 4px; border: 1px solid var(--pf-line); border-radius: 13px; background: var(--pf-surface-soft); }
+.order-status-tabs-v9 button { min-height: 36px; padding: 7px 13px; border: 0; border-radius: 9px; background: transparent; color: var(--pf-muted); font-size: 11px; font-weight: 650; transition: background var(--pf-motion-fast) var(--pf-ease), color var(--pf-motion-fast) var(--pf-ease); }
+.order-status-tabs-v9 button.active { background: var(--pf-surface); color: var(--pf-blue-strong); box-shadow: var(--pf-shadow-sm); }
+.order-month-head-v9 { display: flex; align-items: center; gap: 9px; margin-top: 12px; padding: 8px 2px; }
+.order-month-head-v9 > button { width: 32px; height: 32px; border: 1px solid var(--pf-line); border-radius: 10px; background: var(--pf-surface-soft); color: var(--pf-ink); }
+.order-month-head-v9 > b, .order-month-year-v9 b { color: var(--pf-ink); font-size: 16px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.order-month-head-v9 > span, .order-month-year-v9 > span { color: var(--pf-muted); font-size: 10px; }
+.order-month-year-v9 button { width: 31px; height: 31px; border: 1px solid var(--pf-line); border-radius: 9px; background: var(--pf-surface-soft); color: var(--pf-ink); }
+.order-month-tabs-v9 { display: flex; gap: 5px; overflow-x: auto; padding: 5px 1px 2px; scrollbar-width: thin; overscroll-behavior-x: contain; }
+.order-month-tabs-v9 button { flex: 0 0 auto; min-width: 52px; min-height: 42px; padding: 6px 8px; border: 1px solid transparent; border-radius: 10px; background: var(--pf-surface-soft); color: var(--pf-muted); font-size: 10px; font-weight: 650; }
+.order-month-tabs-v9 button.active { border-color: color-mix(in srgb, var(--pf-blue) 28%, var(--pf-line)); background: var(--pf-blue-soft); color: var(--pf-blue-strong); }
+.order-month-tabs-v9 button small { display: block; margin-top: 2px; font-size: 8px; font-weight: 550; opacity: .8; }
+.order-po-search-v9 input, .order-filter-v9 .search-input { min-height: 41px; border: 1px solid var(--pf-line-strong); border-radius: 11px; background: var(--pf-surface-soft); }
+.order-po-search-v9 .btn, .order-filter-v9 .btn, .order-filter-v9 select { min-height: 41px; border-radius: 11px; }
+.order-po-results-v9 { border: 1px solid var(--pf-line); border-radius: 13px; background: var(--pf-surface); box-shadow: var(--pf-shadow-md); }
+.order-po-results-v9-title { color: var(--pf-muted); }
+.order-po-results-v9 button { border-radius: 9px; }
+.order-panel-v9 { padding: 16px; border-radius: 18px; }
+.order-filter-v9 { gap: 8px; margin-bottom: 12px; }
+.order-table-v9-wrap { border: 1px solid var(--pf-line); border-radius: 14px; }
+.order-table-v9 thead th { padding: 12px 11px; background: var(--pf-surface-soft); color: var(--pf-muted); border-bottom: 1px solid var(--pf-line-strong); font-size: 10px; font-weight: 700; white-space: nowrap; }
+.order-table-v9 tbody td { padding: 11px; border-bottom: 1px solid var(--pf-line); font-size: 11px; }
+.order-table-v9 tbody tr { transition: background var(--pf-motion-fast) var(--pf-ease); }
+.order-table-v9 tbody tr:hover { background: var(--pf-blue-tint); }
+.order-table-v9 tbody tr.selected { background: var(--pf-blue-soft); }
+.order-table-v9 .part-main-v9 b { color: var(--pf-ink); }
+.order-table-v9 .mono-cell { color: var(--pf-blue-strong); font-variant-numeric: tabular-nums; }
+.history-tabs { gap: 5px; margin-bottom: 14px; padding: 4px; border: 1px solid var(--pf-line); border-radius: 13px; background: var(--pf-surface-soft); }
+.history-tabs .tab { min-height: 35px; padding: 7px 13px; border-radius: 9px; color: var(--pf-muted); font-size: 11px; font-weight: 650; }
+.history-tabs .tab.active { background: var(--pf-surface); color: var(--pf-blue-strong); box-shadow: var(--pf-shadow-sm); }
+.history-table-wrap { overflow: auto; border: 1px solid var(--pf-line); border-radius: 14px; }
+.history-table thead th { padding: 12px; background: var(--pf-surface-soft); color: var(--pf-muted); border-bottom: 1px solid var(--pf-line-strong); font-size: 10px; }
+.history-table tbody td { padding: 11px 12px; border-bottom: 1px solid var(--pf-line); font-size: 11px; }
+.history-table tbody tr:hover { background: var(--pf-blue-tint); }
+.safety-stock-kpis { gap: 12px; margin-bottom: 16px; }
+.safety-stock-kpis .kpi-card { min-height: 92px; padding: 15px 18px; border-radius: 16px; }
+.safety-stock-kpis .kpi-card span { color: var(--pf-muted); font-size: 11px; font-weight: 650; }
+.safety-stock-kpis .kpi-card strong { display: block; margin-top: 8px; color: var(--pf-ink); font-size: 25px; font-variant-numeric: tabular-nums; }
+.panel-heading { align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--pf-line); }
+.panel-heading h2 { color: var(--pf-ink); font-size: 15px; }
+.safety-stock-kpis + .panel, .safety-stock-kpis ~ .panel { border-radius: 18px; }
+.order-nav-v9 + .panel, .order-nav-v9 + section.panel { border-radius: 18px; }
+@media (max-width: 767px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .order-kpi-v9 { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 7px; }
+  .order-kpi-v9 .kpi-card { min-height: 75px; padding: 11px; border-radius: 13px; }
+  .order-kpi-v9 .kpi-card > span { font-size: 9px; }
+  .order-kpi-v9 .kpi-card > strong { margin-top: 5px; font-size: 20px; }
+  .order-nav-v9 { margin-bottom: 10px; padding: 10px; border-radius: 15px; }
+  .order-status-tabs-v9 { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .order-status-tabs-v9 button { flex: 0 0 auto; min-height: 34px; padding-inline: 11px; font-size: 10px; }
+  .order-month-head-v9 { margin-top: 8px; }
+  .order-month-tabs-v9 { gap: 4px; }
+  .order-month-tabs-v9 button { min-width: 45px; min-height: 39px; }
+  .order-panel-v9 { padding: 11px; border-radius: 15px; }
+  .order-filter-v9 { gap: 7px; }
+  .order-filter-v9 .search-input { min-height: 40px; }
+  .m-month-nav-v9 { border: 1px solid var(--pf-line); border-radius: 14px; background: var(--pf-surface); box-shadow: var(--pf-shadow-sm); }
+  .m-month-tabs-v9 { gap: 5px; padding: 6px 1px; }
+  .m-month-tabs-v9 button { min-width: 45px; min-height: 39px; border: 1px solid transparent; border-radius: 9px; background: var(--pf-surface-soft); color: var(--pf-muted); font-size: 10px; }
+  .m-month-tabs-v9 button.active { border-color: color-mix(in srgb, var(--pf-blue) 28%, var(--pf-line)); background: var(--pf-blue-soft); color: var(--pf-blue-strong); }
+  .m-po-search input { height: 42px; border: 1px solid var(--pf-line-strong); border-radius: 11px; background: var(--pf-surface); color: var(--pf-ink); }
+  .m-po-search button { height: 42px; border: 1px solid var(--pf-blue-strong); border-radius: 11px; background: var(--pf-blue-strong); color: white; font-size: 11px; font-weight: 650; }
+  .m-po-results { padding: 9px; border: 1px solid var(--pf-line); border-radius: 12px; background: var(--pf-surface); }
+  .m-po-results > button { border-color: var(--pf-line); border-radius: 9px; background: var(--pf-surface-soft); color: var(--pf-ink); }
+  .m-po-results > button.active { border-color: var(--pf-blue); background: var(--pf-blue-soft); }
+  .m-order-card-v9 { border: 1px solid var(--pf-line); border-radius: 15px; background: var(--pf-surface); box-shadow: var(--pf-shadow-sm); }
+  .m-order-card-v9.selected { border-color: var(--pf-blue); background: var(--pf-blue-tint); }
+  .m-order-main-v9 b, .m-order-main-v9 strong { color: var(--pf-ink); }
+  .m-order-item { border-color: var(--pf-line); border-radius: 11px; background: var(--pf-surface-soft); }
+  .m-order-actions button { min-height: 36px; border-radius: 10px; font-size: 10px; font-weight: 650; }
+  .m-history-card { border: 1px solid var(--pf-line); border-radius: 14px; background: var(--pf-surface); box-shadow: var(--pf-shadow-sm); }
+  .m-safety-toolbar, .m-safety-select-all { border: 1px solid var(--pf-line); border-radius: 12px; background: var(--pf-surface); }
+  .m-stock-triplet { border: 1px solid var(--pf-line); border-radius: 11px; background: var(--pf-surface-soft); }
+}
+:root[data-pf-appearance="dark"] .order-nav-v9,
+:root[data-pf-appearance="dark"] .order-panel-v9,
+:root[data-pf-appearance="dark"] .history-table-wrap,
+:root[data-pf-appearance="dark"] .m-order-card-v9,
+:root[data-pf-appearance="dark"] .m-history-card { background: var(--pf-surface); }
+:root[data-pf-appearance="dark"] .order-table-v9 thead th,
+:root[data-pf-appearance="dark"] .history-table thead th { background: var(--pf-surface-soft); color: var(--pf-muted); }
+@media (prefers-reduced-motion: reduce) {
+  .order-status-tabs-v9 button, .order-table-v9 tbody tr { transition: none; }
+}
