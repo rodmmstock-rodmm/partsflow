@@ -2,6 +2,8 @@
   const $ = s => document.querySelector(s);
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const CFG = window.APP_CONFIG || {};
+  const isMock = CFG.MODE === "mock";
+  const MOCK_ITEMS = [{ code:"PREVIEW-TEST-001", name:"ตัวอย่างอะไหล่สำหรับทดสอบ", spec:"ข้อมูลจำลองเท่านั้น · ไม่บันทึกลงฐานข้อมูล" }];
   const SB = (CFG.SUPABASE_URL || "").replace(/\/+$/, ""), SBK = CFG.SUPABASE_KEY || "";
   const hasPublishableKey = !!SBK && !/^REPLACE_WITH_/i.test(SBK);
   const API = SB && hasPublishableKey ? SB : "";
@@ -58,6 +60,7 @@
     renderHistory();
   }
   async function fetchItem(code) {
+    if (isMock) return MOCK_ITEMS.find(i => i.code === code) || null;
     try { const it = await rpc("get_item", { p_code: code }); setConn(true); return it || null; }
     catch { setConn(false); return undefined; }
   }
@@ -183,7 +186,7 @@
           <button class="btn quiet" type="button" id="wCancel">${isDirect ? "สแกนชิ้นอื่น" : "ยกเลิก"}</button></div>
       </form></div>`;
     setItemView(item);
-    if (API) fetchItem(code).then(fresh => {
+    if (API || isMock) fetchItem(code).then(fresh => {
       if (seq !== openSeq || !$("#fName")) return;
       if (fresh) { item = fresh; cacheItem(fresh); setItemView(fresh); }
       else if (fresh === null && connOk) { uncacheItem(code); notFound(); }
@@ -199,6 +202,18 @@
       const qty = Number($("#wQty").value), who = $("#wWho").value.trim(), proc = $("#wProc").value.trim();
       if (!(qty > 0)) return toast("ใส่จำนวนมากกว่า 0", true);
       if (!who || !proc) return toast("กรอกชื่อผู้เบิกและ Process", true);
+      if (isMock) {
+        lsSet(LS_NAME, who);
+        const procs = [proc, ...recentProcs().filter(p => p !== proc)].slice(0, 20);
+        lsSet(LS_PROC, JSON.stringify(procs));
+        const log = { code:item.code, name:item.name, spec:item.spec, qty, requester:who, process:proc, ts:Date.now() };
+        S.logs.unshift(log); renderHistory();
+        toast("บันทึกตัวอย่างสำเร็จ (ข้อมูลจำลอง ไม่ส่งเข้าฐานข้อมูล)");
+        box.innerHTML = `<div class="done"><strong>บันทึกตัวอย่างแล้ว</strong><p style="margin:6px 0 12px">${esc(item.name)} จำนวน ${esc(qty)} โดย ${esc(who)} ไปที่ ${esc(proc)}</p><p class="hint">ข้อมูลนี้อยู่ในหน่วยความจำของหน้านี้เท่านั้น ไม่ได้บันทึกลงฐานข้อมูล</p><div class="row"><button class="btn tapebtn grow" type="button" id="nextBtn">ทดสอบอีกชิ้น</button><button class="btn quiet" type="button" id="againBtn">ทดสอบชิ้นนี้อีก</button></div></div>`;
+        $("#againBtn").onclick = () => openCode(item.code);
+        $("#nextBtn").onclick = scanNew;
+        return;
+      }
       if (!API) return toast("ยังไม่ได้ตั้งค่าการเชื่อมต่อ บันทึกไม่ได้", true);
       $("#wSave").disabled = true; $("#wSave").textContent = "กำลังบันทึก…";
       try {
@@ -362,7 +377,14 @@
     document.title = "เบิกของ · Admin";
     showTab("history");
   }
-  if (!API) setConn(false, "ยังไม่ได้ตั้งค่าฐานข้อมูลใน config.js");
+  if (isMock) {
+    setConn(true);
+    $("#dbText").textContent = "โหมดทดสอบ";
+    $("#dbBanner").hidden = false;
+    $("#dbBanner").textContent = "โหมดทดสอบ: ใช้ข้อมูลจำลองเท่านั้น การเบิกจะไม่ถูกส่งหรือบันทึกลงฐานข้อมูล";
+    S.items = new Map(MOCK_ITEMS.map(i => [i.code, i]));
+  }
+  else if (!API) setConn(false, "ยังไม่ได้ตั้งค่าฐานข้อมูลใน config.js");
   else if (isAdmin) { if (KEY) loadItems(); else { askKey(); setConn(true); } }
   else if (isDirect) { document.body.classList.add("direct"); openCode(PATH); }
   else setTimeout(loadScannerLib, 800);
