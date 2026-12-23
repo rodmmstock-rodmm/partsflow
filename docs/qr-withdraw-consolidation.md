@@ -25,7 +25,7 @@ This SQL prepares the PartsFlow Supabase project to host the existing QR Withdra
 - `withdrawals.id` is `GENERATED ALWAYS AS IDENTITY`; import must use `OVERRIDING SYSTEM VALUE`, then reset the identity sequence to the imported maximum ID.
 - Source indexes include the primary keys, `withdrawals_created_at_idx`, and `withdrawals_code_idx`.
 
-These are observed counts, not a completed backup. A durable restore-tested backup artifact has not yet been produced.
+These are observed counts, not a completed durable backup. The checked-in candidate CSVs have since passed an isolated restore rehearsal (see the CI results below), but a separate durable raw-source backup artifact has not yet been produced.
 
 ## Admin Key handling — mandatory manual step
 - The Admin Key is a secret. Never retrieve it through ChatGPT, paste it into chat, GitHub, an issue/PR, a CSV, a generated artifact, application logs, or a migration file.
@@ -38,7 +38,7 @@ These are observed counts, not a completed backup. A durable restore-tested back
 ## Automated PostgreSQL validation
 - Added `.github/workflows/qr-withdraw-sql-validation.yml`, which starts an isolated PostgreSQL 16 service in GitHub Actions and applies the migration without connecting to either Supabase project.
 - The workflow checks the anonymous public RPC path, Admin Key acceptance/rejection using a synthetic CI-only value, direct table privilege isolation, import of explicit identity IDs with gaps, identity sequence reset, and fail-closed behavior on a second migration attempt.
-- This is an isolated migration/RPC test, not a backup restore rehearsal of the real source dataset and not a Production schema inspection.
+- The workflow also has a separate CSV restore rehearsal job for the checked-in candidate snapshot. This remains an isolated test, not a restore of a separately preserved raw-source backup and not a Production schema inspection.
 
 ## SQL safety review (2026-12-22)
 - Hardened the migration after review: it now aborts before creating objects if any target table or QR RPC signature already exists in PartsFlow. This avoids silently reusing tables or replacing existing functions.
@@ -60,7 +60,7 @@ These are observed counts, not a completed backup. A durable restore-tested back
 - The migration enables RLS on `private.settings`, whereas the source currently has RLS disabled. This is intentional security hardening; keep direct table access revoked and verify Admin RPC behavior after cutover.
 - The identity sequence must be advanced after importing explicit withdrawal IDs (latest observed maximum ID 111). The migration file only creates the identity column; the data-import procedure must explicitly reset the sequence after importing.
 - The latest direct comparison against the live source shows one malformed raw `public.items` row: `code = 'NSCREW00126     HEXAGON SCREW'` (five spaces before `HEXAGON`), `name = 'M6X25'`, `spec = ''`, `updated_at = '2026-09-26 06:58:02.040396+00'`. The checked-in candidate CSV instead contains the explicit target normalization `code = 'NSCREW00126'`, `name = 'HEXAGON SCREW'`, `spec = 'M6X25'`. Do not describe that CSV row as a byte-for-byte/raw source export; preserve the raw values separately in the backup and document the normalization for target import.
-- Limitation: prior query output was truncated and did not create a durable backup. No source rows have been imported, and no restore test has been completed.
+- Limitation: prior query output was truncated and did not create a durable backup. No source rows have been imported into PartsFlow Production. The checked-in candidate CSVs have passed an isolated restore rehearsal, but the exact raw-source backup has not yet been independently preserved or restore-tested.
 
 ## No-Staging migration plan
 1. Complete offline review of the SQL, RPC signatures, browser client, and backend integration. No Supabase data access is required for this step.
@@ -77,8 +77,8 @@ These are observed counts, not a completed backup. A durable restore-tested back
 - PR #273 was squash-merged into `main` on 2026-12-22. Merge commit: `17bb1b5e1c7ff36f8f74c1daccf4cde5b8a4b9f1`.
 - Re-fetched both CSV files from `main` after the merge and re-validated them offline. `items_rows.csv`: 169 data rows, 4 columns per row, no duplicate item codes; corrected `NSCREW00126` row is `NSCREW00126,HEXAGON SCREW,M6X25,2026-09-26 06:58:02.040396+00`. `withdrawals_rows.csv`: 102 data rows, 8 columns per row, no duplicate withdrawal IDs.
 - Cross-checks after merge: all 102 withdrawal item codes exist in the candidate item master; all quantities are positive numeric values; no malformed row widths. The candidate CSV is target-normalized for the one malformed raw source item row described above, so it is not an exact raw-source backup.
-- The files on `main` are now the validated candidate snapshot. These checks establish CSV structural consistency only, not a durable backup or proof that the exports are a point-in-time transactionally consistent database backup.
-- A restore rehearsal has not yet been performed. Before any production import, create and verify a durable backup artifact containing the two CSVs, preserve all IDs/timestamps/values, and rehearse the import/identity-sequence reset in an isolated local PostgreSQL-compatible environment. Keep `private.settings.admin_key` outside the artifact and transfer it only through the owner-operated secure procedure.
+- The files on `main` are now the validated candidate snapshot. These checks establish CSV structural consistency only, not a durable backup or proof that the exports are a point-in-time transactionally consistent database backup. The candidate CSVs subsequently passed the isolated PostgreSQL 16 restore rehearsal described below.
+- The checked-in candidate CSVs passed an isolated restore rehearsal on 2026-12-22 (PostgreSQL 16): migration applied, 169 items and 102 withdrawals restored, all withdrawal item references resolved, quantities were positive, the normalized `NSCREW00126` target row matched the expected values, ID range 9–111 was preserved, and the next generated identity was 112. The workflow explicitly treats `\\N` as NULL so blank CSV fields remain empty strings. This does not replace a durable raw-source backup: before production import, preserve and verify the exact source rows separately, including the malformed raw `NSCREW00126     HEXAGON SCREW` row, and keep `private.settings.admin_key` outside the artifact.
 
 ## No-Staging trade-off
 Without a separate Staging database, end-to-end testing against a fully isolated copy is not available. This reduces recurring cost but increases production-cutover risk. The migration must therefore stop at each approval gate, preserve a verified backup, minimize writes, and retain the old project as the rollback target.
