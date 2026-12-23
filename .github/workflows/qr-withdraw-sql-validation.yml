@@ -40,6 +40,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Validate standalone QR browser client syntax
+        run: node --check qr-withdraw-site/src/app.js
+
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update
