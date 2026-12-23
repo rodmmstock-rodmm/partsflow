@@ -196,8 +196,10 @@ tbody tr:hover .sticky-action { background: var(--pf-blue-tint); }
 
 /* Small, purposeful entrance motion. Avoid animating table rows or data values. */
 @keyframes pf-soft-enter {
-  from { opacity: 0; transform: translateY(7px); }
-  to { opacity: 1; transform: translateY(0); }
+  /* Opacity-only: transforms on page containers create fixed-position containing
+     blocks and can trap image/dialog overlays below the page header. */
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 .panel, .kpi-card { animation: pf-soft-enter 280ms var(--pf-ease) both; }
 .panel:nth-of-type(2) { animation-delay: 35ms; }
@@ -256,8 +258,10 @@ tbody tr:hover .sticky-action { background: var(--pf-blue-tint); }
   animation: pf-route-enter 300ms var(--pf-ease) both;
 }
 @keyframes pf-route-enter {
-  from { opacity: 0; transform: translateY(9px); }
-  to { opacity: 1; transform: translateY(0); }
+  /* Keep route transitions out of the transform/stacking-context model so
+     fixed dialogs and image previews can layer above page headers. */
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 .dashboard-overview-actions {
   margin-top: 22px;
