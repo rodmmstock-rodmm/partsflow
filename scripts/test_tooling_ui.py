@@ -274,6 +274,7 @@ def test_mobile_gauge_control_equipment_cards(browser):
     nav_metrics = page.locator(".m-bottom-nav a").first.evaluate(
         "(el) => ({ minHeight: getComputedStyle(el).minHeight, bottom: getComputedStyle(el.parentElement).bottom })"
     )
+    print(f"Mobile bottom navigation metrics: {nav_metrics!r}")
     assert nav_metrics == {"minHeight": "52px", "bottom": "12px"}
 
     card = page.locator(".gauge-equipment-card").filter(has_text="E2E-GAUGE-001")
