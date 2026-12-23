@@ -22,6 +22,7 @@ import QrWithdraw from "../pages/QrWithdraw";
 import ClothRolls from "../pages/ClothRolls";
 import AppRefreshButton from "../components/AppRefreshButton";
 import EmployeeProfileAvatar from "../components/EmployeeProfileAvatar";
+import ThemeSettings from "../components/ThemeSettings";
 
 const NAV = [
   ["/overview", "Overview", "overview-chart", "can_view_dashboard"],
@@ -151,6 +152,7 @@ export default function MobileShell() {
         </div>
         <div className="m-topbar-actions">
           <EmployeeProfileAvatar showName />
+          <ThemeSettings />
           <AppRefreshButton />
           <button onClick={logout} aria-label="ออกจากระบบ">
             <svg className="nav-icon"><use href="#ic-power" /></svg>
