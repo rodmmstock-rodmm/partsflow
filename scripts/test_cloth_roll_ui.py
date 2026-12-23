@@ -41,7 +41,11 @@ def assert_history_layout(page, viewport_width):
             deleteButtonVisible: !!deleteBox && deleteBox.width > 0 &&
               deleteBox.left >= box.left && deleteBox.right <= box.right,
             documentWidth: document.documentElement.scrollWidth,
-            windowWidth: window.innerWidth
+            windowWidth: window.innerWidth,
+            overflowers: [...document.querySelectorAll("body *")].map(node => {
+              const r = node.getBoundingClientRect();
+              return {tag: node.tagName, cls: typeof node.className === "string" ? node.className.slice(0,100) : "", id: node.id, left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width)};
+            }).filter(node => node.right > window.innerWidth + 1 || node.left < -1).sort((a,b) => b.right-a.right).slice(0,12)
           };
         }"""
     )
