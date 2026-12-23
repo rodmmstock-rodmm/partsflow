@@ -1,0 +1,75 @@
+# Corbel-faithful PartsFlow Rebuild
+
+## Non-negotiable outcome
+
+Rebuild the PartsFlow presentation layer to closely reproduce the public **Corbel Sales Dashboard** reference by Code And Chill on 21st.dev. This is a structural UI rebuild, not a palette/CSS skin over the legacy screens.
+
+Reference:
+- https://news.21st.dev/%40codeandchill/components/corbel-sales-dashboard
+- Public interactive preview: https://cdn.21st.dev/codeandchill/corbel-sales-dashboard/default/bundle.1795714248901-c54f4d57-a1b3-4faa-836c-59d5f97b2acd.html
+
+The public reference describes a React/Tailwind dashboard with a complete shell, sidebar navigation, dashboard header, channel/date controls, KPI cards, sales-performance panel, revenue chart, visit heatmap, and settings/palette interactions. Use the actual public preview as the visual authority. Do not treat the short usage snippet as the full design.
+
+## Allowed differences
+
+Only these differences are intentional:
+1. PartsFlow-specific labels and synthetic Preview data replace commerce/sales labels and values.
+2. The number of cards, table rows, and records follows the PartsFlow test fixtures.
+3. Buttons and controls invoke PartsFlow workflows (or isolated Preview mock workflows) rather than commerce actions.
+4. Responsive reflow may adapt to PartsFlow's dense operational tables while preserving the reference's visual language.
+
+No Production API, Production database, Supabase, real inventory records, or real customer/vendor data may be used for visual development or E2E tests.
+
+## Rebuild strategy
+
+### A. Shared application frame
+- Rebuild desktop and mobile navigation to match the reference's hierarchy, spacing, icon treatment, active/hover/focus states, surfaces, and responsive behavior.
+- Rebuild the top workspace bar, account/avatar area, action placement, and settings interactions.
+- Define one spacing, typography, radius, border, shadow, and motion scale from the reference.
+- Remove the current theme palette picker if it conflicts with the reference's actual settings UI; do not invent multiple visual modes absent from the reference.
+
+### B. Reusable page primitives
+Create real React components (not selector-only CSS patches) for:
+- Page title and context/actions row
+- KPI/metric card
+- Bento/grid panel
+- Chart panel with legend and period controls
+- Activity/summary panel
+- Filter/search toolbar
+- Data table and mobile record card
+- Tabs/segmented controls
+- Dropdown/popover
+- Dialog/modal and form fields
+- Empty, loading, error, and skeleton states
+- Toast/confirmation feedback
+- Button/icon button and animated interaction states
+
+Every component must be data-driven and preserve semantic HTML, keyboard access, and reduced-motion support.
+
+### C. PartsFlow route adaptation
+- Overview: reproduce the reference dashboard composition using synthetic inventory, purchase, withdrawal, safety-stock, and order metrics.
+- Stock, History, Safety Stock, Orders, Order Step, Fast Order, PO Balance, Order Status, Spare Sets, Tooling, Gauge Control, Tooling Keys, Screw withdrawal, Cloth Rolls, Machines, Vendors, and Roles: use the same frame, typography, surfaces, cards, controls, table density, filters, dialogs, and motion. Keep the existing domain workflows and permissions.
+- Do not force sales-specific chart content onto operational pages. Reuse the reference's visual patterns and composition, with meaningful PartsFlow data.
+
+### D. Synthetic Preview data
+- Preview backend only; isolated SQLite and synthetic fixtures.
+- Use enough fixtures to show realistic states, multiple KPI cards, populated tables, status variants, image placeholders, empty/loading/error cases, and mobile overflow behavior.
+- Add fixtures only to the isolated Preview seed/test setup. Never seed Production or Supabase.
+- Preview data may reset when the Render Free service restarts; tests must seed deterministically.
+
+## Engineering constraints
+- Preserve existing API contracts, authentication, authorization, data validation, and business workflows.
+- No Production settings, packages, migrations, database writes, or deploys.
+- No Supabase access or egress.
+- No paid services or new recurring costs.
+- Desktop, iPhone portrait, iPhone landscape, and tablet widths must be checked.
+- Keep all work on this PR branch; never merge without explicit user approval.
+
+## Acceptance criteria
+1. Compare the rendered Preview side-by-side with the public reference at matched desktop and mobile viewport sizes.
+2. Shared frame and reusable components match reference geometry, hierarchy, typography, colors, radii, borders, shadows, and interaction timing as closely as possible.
+3. Each PartsFlow route uses the rebuilt components; no page is considered complete merely because it inherits global CSS.
+4. Every existing workflow remains functional against synthetic Preview fixtures.
+5. E2E tests cover desktop and mobile navigation, forms, dialogs, filters, table/card actions, keyboard dismissal, and responsive overflow.
+6. CI is green; visual review is complete; no Production/Supabase calls occurred.
+7. PR remains unmerged until the user reviews and explicitly approves.
