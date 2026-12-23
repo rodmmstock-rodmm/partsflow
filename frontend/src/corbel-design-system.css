@@ -249,3 +249,93 @@ tbody tr:hover .sticky-action { background: var(--pf-blue-tint); }
 :root[data-pf-appearance="dark"] td{color:#d0dae4;border-color:var(--pf-line)}
 :root[data-pf-appearance="dark"] tbody tr:hover,:root[data-pf-appearance="dark"] tbody tr:hover .sticky-action{background:var(--pf-blue-tint)}
 :root[data-pf-appearance="dark"] input,:root[data-pf-appearance="dark"] select,:root[data-pf-appearance="dark"] textarea{background:var(--pf-surface-soft);color:var(--pf-ink);border-color:var(--pf-line-strong)}
+
+
+/* Stage 2: route entry and overview dashboard refinement */
+.modernize-page-content > .page-header,
+.modernize-page-content > .panel,
+.modernize-page-content > section,
+.modernize-page-content > [class*="dashboard"],
+.modernize-page-content > [class*="spend"],
+.modernize-page-content > [class*="chart"] {
+  animation: pf-route-enter 300ms var(--pf-ease) both;
+}
+@keyframes pf-route-enter {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.dashboard-overview-actions {
+  margin-top: 22px;
+  padding: 22px;
+  background: linear-gradient(145deg, var(--pf-surface), var(--pf-blue-tint));
+}
+.dashboard-overview-actions .section-head h2 {
+  font-size: 16px;
+  letter-spacing: -.015em;
+}
+.dashboard-overview-actions .section-head p {
+  color: var(--pf-muted);
+  font-size: 12px;
+}
+.dashboard-overview-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
+}
+.dashboard-overview-links .btn {
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+  border: 1px solid var(--pf-line);
+  border-radius: 13px;
+  background: var(--pf-surface);
+  color: var(--pf-ink);
+  box-shadow: var(--pf-shadow-sm);
+  text-align: center;
+  white-space: normal;
+  transition: transform var(--pf-motion-fast) var(--pf-ease),
+              border-color var(--pf-motion-fast) var(--pf-ease),
+              background-color var(--pf-motion-fast) var(--pf-ease),
+              box-shadow var(--pf-motion-fast) var(--pf-ease);
+}
+.dashboard-overview-links .btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--pf-blue);
+  background: var(--pf-blue-tint);
+  box-shadow: var(--pf-shadow-md);
+}
+.dashboard-overview-links .btn.primary {
+  background: var(--pf-blue);
+  border-color: var(--pf-blue);
+  color: white;
+}
+.dashboard-overview-links .btn.primary:hover {
+  background: var(--pf-blue-strong);
+}
+:root[data-pf-appearance="dark"] .dashboard-overview-actions {
+  background: linear-gradient(145deg, var(--pf-surface), var(--pf-surface-soft));
+}
+:root[data-pf-appearance="dark"] .dashboard-overview-links .btn {
+  background: var(--pf-surface-soft);
+  border-color: var(--pf-line);
+  color: var(--pf-ink);
+}
+:root[data-pf-appearance="dark"] .dashboard-overview-links .btn.primary {
+  background: var(--pf-blue-strong);
+  color: #fff;
+}
+@media (max-width: 767px) {
+  .dashboard-overview-actions { padding: 16px; margin-top: 16px; }
+  .dashboard-overview-links { grid-template-columns: 1fr; gap: 8px; }
+  .dashboard-overview-links .btn { min-height: 44px; justify-content: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modernize-page-content > .page-header,
+  .modernize-page-content > .panel,
+  .modernize-page-content > section,
+  .modernize-page-content > [class*="dashboard"],
+  .modernize-page-content > [class*="spend"],
+  .modernize-page-content > [class*="chart"] { animation: none; }
+}
