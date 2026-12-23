@@ -329,6 +329,8 @@ button, input, select, textarea { font-family: var(--font-sans); }
 }
 @media (min-width: 1024px) {
   .main-content { padding-left:32px; padding-right:32px; }
+  /* Keep the desktop top bar within the viewport; its parent shell has an 11px wider measured content box. */
+  .modernize-topbar { margin-right:-21px; }
 }
 
 /* Modernize card language: title row, soft icon surfaces, balanced metrics. */
