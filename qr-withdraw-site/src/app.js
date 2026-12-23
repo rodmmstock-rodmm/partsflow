@@ -9,6 +9,8 @@
   const API = SB && hasPublishableKey ? SB : "";
   const PATH = (() => { try { return decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, "")); } catch { return ""; } })();
   const isAdmin = PATH.toLowerCase() === "admin";
+  // The isolated mock preview must never expose admin CRUD controls.
+  if (isMock && isAdmin) { document.body.textContent = "หน้า Admin ปิดใช้งานในโหมดทดสอบ"; return; }
   const isDirect = !!PATH && PATH !== "index.html" && !isAdmin;
   const linkFor = code => `${location.origin}/${encodeURIComponent(code)}`;
   function codeFromText(t) {
