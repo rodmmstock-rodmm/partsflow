@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { NavLink, Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
 import MobileDashboard from "./MobileDashboard";
 import MobileOverviewDashboard from "./MobileOverviewDashboard";
@@ -103,6 +103,8 @@ function Protected({ permission, children }) {
 export default function MobileShell() {
   const auth = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const activeItem = NAV.find(([to]) => location.pathname === to || location.pathname.startsWith(to + "/"));
   const visible = NAV.filter(([, , , p]) => auth.can(p));
   const navDrag = useRef({ active: false, moved: false, pointerId: null, startX: 0, startScrollLeft: 0 });
 
@@ -147,7 +149,7 @@ export default function MobileShell() {
           <img className="brand-logo-image small" src="/apple-touch-icon.png" alt="PartsFlow" />
           <div>
             <strong>PartsFlow</strong>
-            <span>{auth.employee?.name} · {auth.employee?.role}</span>
+            <span>{activeItem?.[1] || "Workspace"}</span>
           </div>
         </div>
         <div className="m-topbar-actions">
