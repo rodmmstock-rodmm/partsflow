@@ -5,9 +5,14 @@
 const PRODUCTION_API_BASE = "https://partsflow-backend.onrender.com/api";
 const ENV_API_BASE = (import.meta.env.VITE_API_BASE_URL || "").trim();
 const IS_VERCEL_HOST = typeof window !== "undefined" && window.location.hostname.endsWith(".vercel.app");
+// Preview-only override is injected by Vercel for the Corbel feature branch.
+// Production continues to use the established Render backend.
+const PREVIEW_API_BASE = (import.meta.env.VITE_PREVIEW_API_BASE_URL || "").trim();
 const API_BASE = import.meta.env.DEV
   ? "/api"
-  : (IS_VERCEL_HOST ? PRODUCTION_API_BASE : (ENV_API_BASE || PRODUCTION_API_BASE));
+  : (IS_VERCEL_HOST
+      ? (PREVIEW_API_BASE || PRODUCTION_API_BASE)
+      : (ENV_API_BASE || PRODUCTION_API_BASE));
 
 const TOKEN_KEY = "partsflow_auth_token";
 
