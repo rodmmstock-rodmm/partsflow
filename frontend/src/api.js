@@ -204,33 +204,42 @@ export async function apiLogin(employeeCode) {
   body.set("employee_code", String(employeeCode || "").trim());
   body.set("remember_mobile", isMobileClient() ? "1" : "0");
 
-  const request = () => fetch(`${API_BASE}/auth/login/`, {
-    method: "POST",
-    body,
-    cache: "no-store",
-    credentials: "omit",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
-      Accept: "application/json",
-    },
-  });
-
-  // Backoff spans roughly one minute to cover the observed Render restart window.
-  // Do not impose a short client timeout: a request already accepted by a waking
-  // instance may complete successfully as soon as the service becomes ready.
-  const retryDelays = [2000, 4000, 7000, 10000, 15000, 20000];
+  // A sleeping Render Free instance may accept the first request but take time
+  // to become ready. Bound each attempt so a stalled fetch cannot block the retry
+  // loop forever, while allowing the first request enough time to wake the service.
+  const retryDelays = [1500, 3000, 5000, 8000, 10000, 12000];
   const retryableStatuses = new Set([502, 503, 504, 520, 522, 524]);
+  const overallDeadline = Date.now() + 90000;
 
   for (let attempt = 0; attempt <= retryDelays.length; attempt += 1) {
+    const remaining = overallDeadline - Date.now();
+    if (remaining <= 0) break;
+
+    const controller = new AbortController();
+    const timeoutMs = Math.min(15000, remaining);
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
     let response;
+
     try {
-      response = await request();
+      response = await fetch(`${API_BASE}/auth/login/`, {
+        method: "POST",
+        body,
+        cache: "no-store",
+        credentials: "omit",
+        signal: controller.signal,
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+          Accept: "application/json",
+        },
+      });
     } catch {
-      if (attempt === retryDelays.length) {
-        throw new Error("เชื่อมต่อ Server ไม่สำเร็จ หรือ Server กำลังเริ่มทำงาน กรุณารอสักครู่แล้วลองใหม่อีกครั้ง");
-      }
-      await wait(retryDelays[attempt]);
+      // Network failures and per-attempt timeouts are transient during wake-up.
+      if (attempt === retryDelays.length || Date.now() >= overallDeadline) break;
+      const delay = Math.min(retryDelays[attempt], Math.max(0, overallDeadline - Date.now()));
+      if (delay) await wait(delay);
       continue;
+    } finally {
+      clearTimeout(timeoutId);
     }
 
     if (retryableStatuses.has(response.status) && attempt < retryDelays.length) {
@@ -239,14 +248,16 @@ export async function apiLogin(employeeCode) {
       } catch {
         // The response is already unusable; continue with the next attempt.
       }
-      await wait(retryDelays[attempt]);
+      const delay = Math.min(retryDelays[attempt], Math.max(0, overallDeadline - Date.now()));
+      if (delay) await wait(delay);
       continue;
     }
 
+    // Return credential/validation errors immediately; never retry bad credentials.
     return parseJsonResponse(response);
   }
 
-  throw new Error("เชื่อมต่อ Server ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+  throw new Error("เชื่อมต่อ Server ไม่สำเร็จ หรือ Backend ยังเริ่มทำงานไม่เสร็จ กรุณารอสักครู่แล้วลองใหม่อีกครั้ง");
 }
 
 async function apiRequest(path, options = {}) {
