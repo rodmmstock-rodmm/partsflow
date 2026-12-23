@@ -3,7 +3,8 @@
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const CFG = window.APP_CONFIG || {};
   const SB = (CFG.SUPABASE_URL || "").replace(/\/+$/, ""), SBK = CFG.SUPABASE_KEY || "";
-  const API = SB && SBK ? SB : "";
+  const hasPublishableKey = !!SBK && !/^REPLACE_WITH_/i.test(SBK);
+  const API = SB && hasPublishableKey ? SB : "";
   const PATH = (() => { try { return decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, "")); } catch { return ""; } })();
   const isAdmin = PATH.toLowerCase() === "admin";
   const isDirect = !!PATH && PATH !== "index.html" && !isAdmin;
