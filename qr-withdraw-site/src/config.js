@@ -1,5 +1,6 @@
-// Set this publishable/anon key at deployment time after the target schema and data are ready.
+// QR Withdraw now uses the PartsFlow Supabase project.
+// Publishable key is intended for browser use; table access remains protected by RPC grants and RLS.
 window.APP_CONFIG = {
   SUPABASE_URL: "https://cyacvmjkqgnbihivsrtf.supabase.co",
-  SUPABASE_KEY: "REPLACE_WITH_PARTSFLOW_PUBLISHABLE_KEY"
+  SUPABASE_KEY: "sb_publishable_7b3YVwHe1DS9yC3vF01GaQ_ZQGwgMU1"
 };
