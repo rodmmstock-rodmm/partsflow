@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
+import { IS_CORBEL_DEMO_MODE } from "../api";
 
 export default function Login() {
   const auth = useAuth();
@@ -43,7 +44,7 @@ export default function Login() {
         </label>
         {error && <div className="alert error">{error}</div>}
         <button className="btn primary full" disabled={busy}>{busy ? "กำลังเข้าสู่ระบบ..." : "Login"}</button>
-        <p className="login-note">กรอกรหัสเข้าสู่ระบบของคุณ</p>
+        <p className="login-note">{IS_CORBEL_DEMO_MODE ? "บัญชีทดสอบสำหรับ Preview: DEMO" : "กรอกรหัสเข้าสู่ระบบของคุณ"}</p>
       </form>
     </div>
   );
