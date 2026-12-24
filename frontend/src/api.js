@@ -13,11 +13,13 @@ const PREVIEW_API_BASE = (import.meta.env.VITE_PREVIEW_API_BASE_URL || "").trim(
 // Enabled only on Vercel Preview deployments with a branch-scoped env var.
 // This is a browser-only fixture mode; it must never be enabled in Production.
 export const IS_CORBEL_DEMO_MODE = IS_VERCEL_HOST && import.meta.env.VITE_CORBEL_DEMO_MODE === "1";
-const API_BASE = import.meta.env.DEV
-  ? "/api"
-  : (IS_VERCEL_HOST
-      ? (PREVIEW_API_BASE || PRODUCTION_API_BASE)
-      : (ENV_API_BASE || PRODUCTION_API_BASE));
+const API_BASE = IS_CORBEL_DEMO_MODE
+  ? ""
+  : (import.meta.env.DEV
+      ? "/api"
+      : (IS_VERCEL_HOST
+          ? (PREVIEW_API_BASE || PRODUCTION_API_BASE)
+          : (ENV_API_BASE || PRODUCTION_API_BASE)));
 
 const TOKEN_KEY = "partsflow_auth_token";
 
