@@ -1,0 +1,163 @@
+/* Corbel faithful rebuild: structural layout, responsive composition and motion.
+   This is intentionally a layout system, not a color-only theme layer. */
+:root{
+  --pf-canvas:#f5f7fa;--pf-card:#fff;--pf-ink:#273746;--pf-muted:#84919e;
+  --pf-border:#e7ebef;--pf-blue:#668db4;--pf-blue-soft:#edf3f8;
+  --pf-shadow:0 5px 18px rgba(33,53,72,.045);
+  --pf-ease:cubic-bezier(.2,.75,.25,1);
+}
+html,body,.app-shell,.mobile-app-shell{background:var(--pf-canvas)}
+/* Desktop shell correction: the legacy sidebar starts off-canvas by default.
+   The Corbel desktop layout must pin it open and reserve its full column. */
+@media(min-width:1024px){
+ .app-shell{display:block!important;min-height:100dvh!important}
+ .sidebar,.sidebar.open{position:fixed!important;inset:0 auto 0 0!important;transform:translateX(0)!important;display:flex!important;z-index:100!important}
+ .sidebar-backdrop,.hamburger-btn{display:none!important}
+ .sidebar .sidebar-close{display:none!important}
+ .main-content{display:block!important;width:auto!important;max-width:none!important;min-height:100dvh!important;margin:0 0 0 248px!important;padding:0 38px 56px!important}
+ .modernize-topbar{margin:0 -38px 34px!important;padding:0 38px!important}
+ .modernize-page-content{width:100%!important;max-width:1480px!important;margin:0 auto!important}
+}
+/* The navigation rail is a stable surface; only its links animate. */
+@media(min-width:1024px){
+ .sidebar{transition:box-shadow 220ms var(--pf-ease)!important}
+ .sidebar .nav-link{transition:background-color 180ms var(--pf-ease),color 180ms var(--pf-ease),transform 180ms var(--pf-ease)!important}
+}
+/* Desktop composition: fixed navigation rail + full-width workspace header. */
+@media(min-width:1024px){
+ .sidebar,.sidebar.open{width:248px!important;border-radius:0!important;box-shadow:4px 0 24px rgba(31,48,65,.035)!important}
+ .sidebar .brand{height:88px;padding:20px 24px!important}
+ .sidebar .nav-list{padding:22px 16px!important}
+ .sidebar .nav-group{margin-bottom:22px!important}
+ .sidebar .nav-group-label{padding:8px 12px 10px!important;font-size:9px!important;letter-spacing:.14em!important}
+ .sidebar .nav-link{height:44px!important;padding:0 14px!important;margin:3px 0!important;border-radius:10px!important;font-size:12px!important}
+ .main-content{margin-left:248px!important;padding:0 38px 56px!important}
+ .modernize-topbar{position:sticky!important;top:0!important;z-index:80!important;min-height:72px!important;margin:0 -38px 34px!important;padding:0 38px!important;background:rgba(255,255,255,.92)!important;backdrop-filter:blur(18px)!important;border-bottom:1px solid var(--pf-border)!important}
+ .modernize-page-content{max-width:1480px!important;margin:0 auto!important}
+}
+/* Shared page hierarchy and large-format work surfaces. */
+.modernize-page-content{min-width:0}
+.modernize-page-content .page-header{margin:0 0 28px!important;align-items:flex-start!important}
+.modernize-page-content .page-header h1{font-size:clamp(24px,2vw,32px)!important;font-weight:700!important;letter-spacing:-.045em!important}
+.modernize-page-content .page-header p{font-size:12px!important;max-width:680px}
+.modernize-page-content .panel{padding:24px!important;border-radius:18px!important;box-shadow:var(--pf-shadow)!important}
+.modernize-page-content .section-head{margin-bottom:20px!important}
+.modernize-page-content .section-head h2{font-size:15px!important;font-weight:700!important}
+.modernize-page-content .table-wrap{border-radius:14px!important}
+.modernize-page-content .toolbar{gap:10px!important;margin-bottom:18px!important}
+.modernize-page-content .search-input{max-width:520px!important;min-height:44px!important}
+.modernize-page-content .btn{min-height:42px!important;border-radius:10px!important}
+/* Overview: explicit bento composition instead of a row of generic summary cards. */
+.pf-corbel-dashboard{display:grid;gap:24px}
+.pf-corbel-dashboard .page-header{margin-bottom:0!important}
+.pf-corbel-metrics{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px!important;margin:0!important}
+.pf-corbel-metric{position:relative;min-height:142px!important;padding:22px 24px!important;border:1px solid var(--pf-border)!important;border-radius:18px!important;box-shadow:var(--pf-shadow)!important;overflow:hidden!important;transition:transform 220ms var(--pf-ease),box-shadow 220ms var(--pf-ease),border-color 220ms var(--pf-ease)!important}
+.pf-corbel-metric:hover{transform:translateY(-3px)!important;box-shadow:0 14px 30px rgba(33,53,72,.09)!important;border-color:#d6e1eb!important}
+.pf-corbel-metric-label{font-size:12px!important;letter-spacing:.01em}
+.pf-corbel-metric-value{font-size:34px!important;line-height:1.15!important;letter-spacing:-.05em!important;margin-top:14px!important}
+.pf-corbel-metric-detail{font-size:10px!important;margin-top:8px!important}
+.pf-corbel-metric-icon{width:44px!important;height:44px!important;border-radius:13px!important}
+.pf-corbel-overview-content{display:grid!important;grid-template-columns:minmax(0,1.35fr) minmax(320px,.9fr)!important;align-items:stretch!important;gap:18px!important}
+.pf-corbel-overview-content>*{min-width:0!important;height:100%;margin:0!important}
+.dashboard-overview-actions{margin-top:0!important}
+.dashboard-overview-links{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))!important}
+/* Staggered route entry and deliberate micro-interactions. */
+@keyframes pf-corbel-route-in{from{opacity:0;clip-path:inset(0 0 2% 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
+@keyframes pf-corbel-card-in{from{opacity:0;transform:translateY(12px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+/* Keep the workspace root free of clip-path/opacity animation so fixed dialogs and backdrops remain in the top interaction layer. */
+.modernize-page-content{animation:none}
+.pf-corbel-metric{animation:pf-corbel-card-in 420ms var(--pf-ease) both}
+.pf-corbel-metric:nth-child(2){animation-delay:55ms}
+.pf-corbel-metric:nth-child(3){animation-delay:110ms}
+.modernize-page-content .panel{transition:box-shadow 220ms var(--pf-ease),border-color 220ms var(--pf-ease)}
+.modernize-page-content .panel:hover{border-color:#dce5ed;box-shadow:0 9px 24px rgba(33,53,72,.065)}
+/* Mobile: compact app chrome, stacked dashboard panels, touch-sized controls. */
+@media(max-width:767px),(orientation:landscape) and (max-height:500px) and (pointer:coarse){
+ .m-main{padding-left:16px!important;padding-right:16px!important;padding-bottom:104px!important}
+ .m-topbar{height:auto!important;min-height:64px!important;padding-inline:16px!important}
+ .m-bottom-nav{left:12px!important;right:12px!important;bottom:max(9px,env(safe-area-inset-bottom))!important;border-radius:17px!important}
+ .pf-corbel-dashboard{gap:17px}
+ .pf-corbel-dashboard .page-header{margin-bottom:0!important}
+ .pf-corbel-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ .pf-corbel-metric{min-height:116px!important;padding:15px!important;border-radius:15px!important}
+ .pf-corbel-metric-value{font-size:27px!important;margin-top:10px!important}
+ .pf-corbel-metric-icon{width:34px!important;height:34px!important;border-radius:10px!important}
+ .pf-corbel-overview-content{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+ .pf-corbel-overview-content>*{min-width:0!important}
+ .modernize-page-content .panel{padding:16px!important;border-radius:15px!important}
+ .modernize-page-content .page-header h1{font-size:23px!important}
+ .modernize-page-content .page-header p{font-size:11px!important}
+ .dashboard-overview-links{grid-template-columns:1fr!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .modernize-page-content,.pf-corbel-metric{animation:none!important}
+ .pf-corbel-metric,.modernize-page-content .panel{transition:none!important}
+}
+
+
+/* Corbel navigation states: quiet surfaces, clear active rail, no purple gradient. */
+@media(min-width:1024px){
+ .sidebar .nav-link{color:#657687!important;font-weight:550!important}
+ .sidebar .nav-link:hover{background:#f3f6f9!important;color:#456f98!important;transform:translateX(2px)!important}
+ .sidebar .nav-link.active{background:#edf3f8!important;color:#456f98!important;box-shadow:inset 3px 0 0 #7399ba!important;font-weight:700!important}
+ .modernize-breadcrumbs{gap:10px!important;color:#8a97a4!important;font-size:12px!important}
+ .modernize-breadcrumbs strong{color:#34495d!important;font-weight:650!important}
+ .modernize-profile{gap:10px!important}
+}
+@media(max-width:767px),(orientation:landscape) and (max-height:500px) and (pointer:coarse){
+ .m-bottom-nav a{color:#8391a0!important;transition:background-color 180ms var(--pf-ease),color 180ms var(--pf-ease),transform 180ms var(--pf-ease)!important}
+ .m-bottom-nav a.active{background:#edf3f8!important;color:#456f98!important;box-shadow:inset 0 0 0 1px #dce7f0!important}
+ .m-bottom-nav a:active{transform:scale(.96)!important}
+ .m-brand strong{font-size:14px!important;letter-spacing:-.02em!important}
+ .m-brand span{font-size:10px!important;color:#82909e!important}
+}
+
+
+/* Route-level Corbel compositions. Each operational page now owns a layout root
+   so its hierarchy can evolve independently without changing domain behavior. */
+.pf-corbel-page{display:grid;align-content:start;gap:22px;min-width:0}
+.pf-corbel-page>.page-header{margin:0!important}
+.pf-corbel-page>.panel{min-width:0;margin:0!important}
+.pf-corbel-page .toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:12px!important}
+.pf-corbel-page .toolbar>*{min-width:0}
+.pf-corbel-stock .stock-corbel-metrics,
+.pf-corbel-safety-stock .safety-corbel-metrics{margin:0!important}
+.pf-corbel-stock .panel,
+.pf-corbel-history .panel,
+.pf-corbel-safety-stock .panel,
+.pf-corbel-orders .panel{background:var(--pf-card)!important;border:1px solid var(--pf-border)!important;border-radius:18px!important;box-shadow:var(--pf-shadow)!important}
+.pf-corbel-stock .table-wrap,
+.pf-corbel-safety-stock .table-wrap,
+.pf-corbel-history .history-table-wrap,
+.pf-corbel-orders .table-wrap{max-width:100%;overflow:auto;border:1px solid #edf0f3;border-radius:13px}
+.pf-corbel-history .order-nav-v9,
+.pf-corbel-orders .order-nav-v9{padding:18px 20px!important;border:1px solid var(--pf-border)!important;border-radius:18px!important;background:#fff!important;box-shadow:var(--pf-shadow)!important}
+.pf-corbel-history .history-tabs{margin-bottom:16px!important}
+.pf-corbel-history .toolbar{padding:14px 0 2px!important}
+.pf-corbel-safety-stock .panel{padding:22px!important}
+.pf-corbel-safety-stock .panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.pf-corbel-orders .order-kpi-v9{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:14px!important}
+.pf-corbel-orders .order-kpi-v9 .kpi-card{min-width:0;min-height:116px;padding:20px!important;border:1px solid var(--pf-border)!important;border-radius:16px!important;box-shadow:var(--pf-shadow)!important}
+.pf-corbel-orders .order-panel-v9{padding:20px!important}
+.pf-corbel-orders .order-filter-v9{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.pf-corbel-orders .order-filter-v9 .search-input{flex:1 1 300px;max-width:560px!important}
+.pf-corbel-orders .bulk-v9{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:12px 14px;margin-bottom:16px;border:1px solid #e9eef2;border-radius:13px;background:#f8fafc}
+.pf-corbel-stock .pf-corbel-metrics{margin-bottom:0!important}
+@media(max-width:1100px){
+ .pf-corbel-orders .order-kpi-v9{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(max-width:767px),(orientation:landscape) and (max-height:500px) and (pointer:coarse){
+ .pf-corbel-page{gap:15px}
+ .pf-corbel-page>.panel{padding:14px!important;border-radius:15px!important}
+ .pf-corbel-page .toolbar{align-items:stretch}
+ .pf-corbel-page .toolbar>*{flex:1 1 100%;max-width:none!important}
+ .pf-corbel-history .order-nav-v9,
+ .pf-corbel-orders .order-nav-v9{padding:12px!important;border-radius:15px!important}
+ .pf-corbel-orders .order-kpi-v9{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ .pf-corbel-orders .order-kpi-v9 .kpi-card{min-height:96px;padding:14px!important;border-radius:14px!important}
+ .pf-corbel-orders .order-filter-v9{align-items:stretch}
+ .pf-corbel-orders .order-filter-v9>*{flex:1 1 100%;max-width:none!important}
+ .pf-corbel-orders .bulk-v9{align-items:stretch}
+ .pf-corbel-orders .bulk-v9>*{flex:1 1 100%}
+ .pf-corbel-safety-stock .panel{padding:14px!important}
+}

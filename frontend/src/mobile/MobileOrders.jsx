@@ -556,7 +556,7 @@ export default function MobileOrders() {
                 {order.item_type==="TOOLING"&&<span className="badge">Tooling</span>}
                 <b>{order.item_type==="TOOLING"?(order.tooling_id||"-"):(order.item_id||"-")}</b>
                 <h3>{order.part_name || "-"}</h3>
-                {order.item_type==="TOOLING"&&<p style={{margin:"4px 0 0",fontSize:12,color:"#64748b",whiteSpace:"normal"}}>{order.part_detail||"-"}</p>}
+                {order.item_type==="TOOLING"&&<p style={{margin:"4px 0 0",fontSize:12,color:"var(--pf-muted)",whiteSpace:"normal"}}>{order.part_detail||"-"}</p>}
               </div>
               <div className="m-order-main-v9">
                 <span>คงเหลือ <b>{fmt(order.remaining_purchase_quantity ?? order.amount)} {order.unit || ""}</b></span>
@@ -636,17 +636,17 @@ export default function MobileOrders() {
       )}
       <style>{`
         .m-po-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:10px 0;align-items:stretch}
-        .m-po-search input{min-width:0;width:100%;height:42px;border:1px solid #e2e8f0;border-radius:12px;padding:0 11px;font-size:12px;background:#fff;color:#334155}
-        .m-po-search button{height:42px;padding:0 13px;border:1px solid #2e6398;border-radius:12px;background:#2e6398;color:#fff;font-size:12px;font-weight:600;white-space:nowrap}
+        .m-po-search input{min-width:0;width:100%;height:42px;border:1px solid var(--pf-line);border-radius:12px;padding:0 11px;font-size:12px;background:var(--pf-surface);color:var(--pf-ink)}
+        .m-po-search button{height:42px;padding:0 13px;border:1px solid var(--pf-blue-strong);border-radius:12px;background:var(--pf-blue-strong);color:var(--pf-surface);font-size:12px;font-weight:600;white-space:nowrap}
         .m-po-search button:disabled{opacity:.6}
-        .m-po-results{display:grid;gap:6px;margin:0 0 10px;padding:10px;border:1px solid #e2e8f0;border-radius:12px;background:#fff}
-        .m-po-results>b{font-size:11px;color:#64748b}
-        .m-po-results>button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;text-align:left;padding:9px;border:1px solid #e2e8f0;border-radius:9px;background:#fff;color:#334155}
-        .m-po-results>button.active{border-color:#93c5fd;background:#eff6ff}
+        .m-po-results{display:grid;gap:6px;margin:0 0 10px;padding:10px;border:1px solid var(--pf-line);border-radius:12px;background:var(--pf-surface)}
+        .m-po-results>b{font-size:11px;color:var(--pf-muted)}
+        .m-po-results>button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;text-align:left;padding:9px;border:1px solid var(--pf-line);border-radius:9px;background:var(--pf-surface);color:var(--pf-ink)}
+        .m-po-results>button.active{border-color:var(--pf-blue);background:var(--pf-blue-soft)}
         .m-po-results>button strong{font-size:12px;overflow-wrap:anywhere}
-        .m-po-results>button span{font-size:11px;color:#475569}
-        .m-po-results>button small{grid-column:1/-1;font-size:10px;color:#94a3b8}
-        .m-po-search-error{margin:0 0 10px;font-size:11px;color:#dc2626}
+        .m-po-results>button span{font-size:11px;color:var(--pf-muted)}
+        .m-po-results>button small{grid-column:1/-1;font-size:10px;color:var(--pf-muted)}
+        .m-po-search-error{margin:0 0 10px;font-size:11px;color:var(--pf-red)}
       `}</style>
     </MobilePage>
   );

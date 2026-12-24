@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { NavLink, Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
 import MobileDashboard from "./MobileDashboard";
 import MobileOverviewDashboard from "./MobileOverviewDashboard";
@@ -22,6 +22,7 @@ import QrWithdraw from "../pages/QrWithdraw";
 import ClothRolls from "../pages/ClothRolls";
 import AppRefreshButton from "../components/AppRefreshButton";
 import EmployeeProfileAvatar from "../components/EmployeeProfileAvatar";
+import ThemeSettings from "../components/ThemeSettings";
 
 const NAV = [
   ["/overview", "Overview", "overview-chart", "can_view_dashboard"],
@@ -102,6 +103,8 @@ function Protected({ permission, children }) {
 export default function MobileShell() {
   const auth = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const activeItem = NAV.find(([to]) => location.pathname === to || location.pathname.startsWith(to + "/"));
   const visible = NAV.filter(([, , , p]) => auth.can(p));
   const navDrag = useRef({ active: false, moved: false, pointerId: null, startX: 0, startScrollLeft: 0 });
 
@@ -146,11 +149,12 @@ export default function MobileShell() {
           <img className="brand-logo-image small" src="/apple-touch-icon.png" alt="PartsFlow" />
           <div>
             <strong>PartsFlow</strong>
-            <span>{auth.employee?.name} · {auth.employee?.role}</span>
+            <span>{activeItem?.[1] || "Workspace"}</span>
           </div>
         </div>
         <div className="m-topbar-actions">
           <EmployeeProfileAvatar showName />
+          <ThemeSettings />
           <AppRefreshButton />
           <button onClick={logout} aria-label="ออกจากระบบ">
             <svg className="nav-icon"><use href="#ic-power" /></svg>

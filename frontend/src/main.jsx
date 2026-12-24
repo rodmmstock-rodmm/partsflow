@@ -22,6 +22,9 @@ import "./minimal-theme.css";
 import "./partsflow-natural-theme.css";
 import "./partsflow-preview-current-theme.css";
 import "./modernize-inspired-theme.css";
+import "./corbel-design-system.css";
+import "./corbel-overview.css";
+import "./corbel-faithful-rebuild.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

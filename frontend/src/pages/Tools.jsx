@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import QRCode from "qrcode";
 import { apiDelete, apiGet, apiPatch, apiPost, apiUpload } from "../api";
 import { optimizeImageForUpload } from "../utils/imageUpload";
@@ -6,6 +7,7 @@ import { useAuth } from "../auth";
 import { Alert, Modal, PageHeader, formatDMY } from "../components/Common";
 import { useFeedback } from "../feedback";
 import BackupDownloadButton from "../components/BackupDownloadButton";
+import CorbelMetricCard from "../components/CorbelMetricCard";
 import "./ToolsCards.css";
 
 function EmptyToolImage({ className = "" }) {
@@ -223,6 +225,9 @@ function EquipmentTab() {
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [previewImage]);
 
+  const borrowedCount = useMemo(() => rows.filter((row) => row.status === "BORROWED").length, [rows]);
+  const availableCount = rows.length - borrowedCount;
+
   const shown = useMemo(
     () =>
       rows.filter(
@@ -256,6 +261,11 @@ function EquipmentTab() {
             + เพิ่มอุปกรณ์
           </button>
         )}
+      </div>
+      <div className="pf-corbel-metrics tools-corbel-metrics" aria-label="สรุปสถานะอุปกรณ์">
+        <CorbelMetricCard label="อุปกรณ์ทั้งหมด" value={rows.length.toLocaleString("en-US")} detail="รายการในระบบ" icon="parts" tone="blue" />
+        <CorbelMetricCard label="พร้อมใช้งาน" value={availableCount.toLocaleString("en-US")} detail="ไม่ได้อยู่ระหว่างการยืม" icon="safety" tone="mint" />
+        <CorbelMetricCard label="กำลังถูกยืม" value={borrowedCount.toLocaleString("en-US")} detail="ยังไม่คืนอุปกรณ์" icon="orders" tone="rose" />
       </div>
       <Alert>{error}</Alert>
       <div className="toolbar">
@@ -326,7 +336,7 @@ function EquipmentTab() {
           ))}
         </div>
       )}
-      {previewImage && (
+      {previewImage && createPortal(
         <div
           className="gauge-image-preview-backdrop"
           role="presentation"
@@ -348,7 +358,8 @@ function EquipmentTab() {
             </div>
             <img src={previewImage.url} alt={previewImage.name} />
           </section>
-        </div>
+        </div>,
+        document.body
       )}
       {modal !== undefined && (
         <ToolModal

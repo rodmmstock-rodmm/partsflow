@@ -3,6 +3,7 @@ import { apiGet } from "../api";
 import { useAuth } from "../auth";
 import { Alert, fmt, formatDMY, stockDisplay } from "../components/Common";
 import SafetyOrderModal from "../components/SafetyOrderModal";
+import CorbelMetricCard from "../components/CorbelMetricCard";
 import { MobileEmpty, MobileLoading, MobilePage, MobileSearch } from "./MobileCommon";
 
 export default function MobileSafetyStock(){
@@ -32,6 +33,11 @@ export default function MobileSafetyStock(){
 
   return <MobilePage title="Safety Stock" subtitle={`${rows.length} รายการที่ต้องสั่ง`} actions={<button className="m-icon-action" onClick={()=>load(true)}>↻</button>}>
     <Alert>{error}</Alert><Alert>{toolingError ? `โหลดข้อมูล Tooling ไม่สำเร็จ: ${toolingError}` : ""}</Alert><Alert type="success">{success}</Alert>
+    <div className="pf-corbel-metrics safety-corbel-metrics" aria-label="สรุปรายการต่ำกว่า Min">
+      <CorbelMetricCard label="อะไหล่ที่ต้องสั่ง" value={fmt(rows.length)} detail="รายการต่ำกว่า Min" icon="parts" tone="rose" />
+      <CorbelMetricCard label="Tooling ต่ำกว่า Min" value={fmt(toolingRows.length)} detail="อุปกรณ์ที่ต้องสั่งเพิ่ม" icon="safety" tone="blue" />
+      <CorbelMetricCard label="เลือกสร้าง Order" value={fmt(selectedRows.length)} detail="รายการที่เลือกอยู่" icon="orders" tone="mint" />
+    </div>
     <MobileSearch value={q} onChange={setQ} placeholder="ค้นหา Item / Part / Maker / Machine..."/>
 
     {!loading&&(shown.length>0||visibleTooling.length>0)&&<div className="m-safety-toolbar">

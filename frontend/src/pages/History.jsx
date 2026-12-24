@@ -201,7 +201,7 @@ export default function History() {
   const firstRow = meta.count ? (meta.page - 1) * meta.page_size + 1 : 0;
   const lastRow = Math.min(meta.page * meta.page_size, meta.count);
 
-  return <>
+  return <main className="pf-corbel-page pf-corbel-history">
     <PageHeader title="ประวัติการเบิก / รับเข้า (History)" subtitle={`${MONTHS_TH[month]} ${year} · โหลดครั้งละไม่เกิน 100 รายการ`} />
     <Alert>{error}</Alert>
 
@@ -252,5 +252,5 @@ export default function History() {
       )}
     </section>
     {edit && <EditHistory row={edit} options={options} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); load(true); }} />}
-  </>;
+  </main>;
 }

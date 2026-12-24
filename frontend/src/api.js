@@ -2,12 +2,24 @@
 // talks directly to the Render backend so stale Vercel env vars cannot route
 // requests back to /api and trigger a static-host 405. Packaged Local Edition
 // builds can still override VITE_API_BASE_URL=/api.
+import { demoApiRequest, demoAuthMe, demoLogin } from "./demoApi";
+
 const PRODUCTION_API_BASE = "https://partsflow-backend.onrender.com/api";
 const ENV_API_BASE = (import.meta.env.VITE_API_BASE_URL || "").trim();
 const IS_VERCEL_HOST = typeof window !== "undefined" && window.location.hostname.endsWith(".vercel.app");
-const API_BASE = import.meta.env.DEV
-  ? "/api"
-  : (IS_VERCEL_HOST ? PRODUCTION_API_BASE : (ENV_API_BASE || PRODUCTION_API_BASE));
+// Preview-only override is injected by Vercel for the Corbel feature branch.
+// Production continues to use the established Render backend.
+const PREVIEW_API_BASE = (import.meta.env.VITE_PREVIEW_API_BASE_URL || "").trim();
+// Enabled only on Vercel Preview deployments with a branch-scoped env var.
+// This is a browser-only fixture mode; it must never be enabled in Production.
+export const IS_CORBEL_DEMO_MODE = IS_VERCEL_HOST && import.meta.env.VITE_CORBEL_DEMO_MODE === "1";
+const API_BASE = IS_CORBEL_DEMO_MODE
+  ? ""
+  : (import.meta.env.DEV
+      ? "/api"
+      : (IS_VERCEL_HOST
+          ? (PREVIEW_API_BASE || PRODUCTION_API_BASE)
+          : (ENV_API_BASE || PRODUCTION_API_BASE)));
 
 const TOKEN_KEY = "partsflow_auth_token";
 
@@ -200,6 +212,7 @@ function wait(ms) {
 // so retry only transient connection/gateway failures. Credential errors are returned
 // immediately and are never retried.
 export async function apiLogin(employeeCode) {
+  if (IS_CORBEL_DEMO_MODE) return demoLogin(employeeCode);
   const body = new URLSearchParams();
   body.set("employee_code", String(employeeCode || "").trim());
   body.set("remember_mobile", isMobileClient() ? "1" : "0");
@@ -261,6 +274,11 @@ export async function apiLogin(employeeCode) {
 }
 
 async function apiRequest(path, options = {}) {
+  if (IS_CORBEL_DEMO_MODE) {
+    let body = options.body;
+    if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
+    return demoApiRequest(path, { method: options.method || "GET", body });
+  }
   const token = getAuthToken();
   const headers = {
     "Content-Type": "application/json",
@@ -322,6 +340,10 @@ export const apiPatch = (path, body = {}) => mutationRequest(path, "PATCH", body
 export const apiDelete = (path) => mutationRequest(path, "DELETE");
 
 export async function apiUpload(path, formData) {
+  if (IS_CORBEL_DEMO_MODE) {
+    invalidateApiCache();
+    return demoApiRequest(path, { method: "POST", body: { image_url: "demo-local-image" } });
+  }
   const token = getAuthToken();
   const headers = {};
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -339,6 +361,18 @@ export async function apiUpload(path, formData) {
 }
 
 export async function apiDownload(path, fallbackName = "download", options = {}) {
+  if (IS_CORBEL_DEMO_MODE) {
+    const blob = new Blob([JSON.stringify({ demo: true, message: "Synthetic preview export", path }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = fallbackName.replace(/\\.[^.]+$/, "") + ".json";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+    return;
+  }
   const token = getAuthToken();
   const headers = { ...(options.headers || {}) };
   if (token) headers.Authorization = `Bearer ${token}`;

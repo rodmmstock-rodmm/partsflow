@@ -329,6 +329,8 @@ button, input, select, textarea { font-family: var(--font-sans); }
 }
 @media (min-width: 1024px) {
   .main-content { padding-left:32px; padding-right:32px; }
+  /* Keep the top bar inside the content viewport; avoid negative-width compensation. */
+  .modernize-topbar { margin-right:0; }
 }
 
 /* Modernize card language: title row, soft icon surfaces, balanced metrics. */
@@ -510,4 +512,15 @@ tbody tr:hover .sticky-action { background:#f7fbff; }
   .m-topbar-actions .profile-menu-user-copy{display:flex;max-width:92px;overflow:hidden}
   .m-topbar-actions .profile-menu-user-copy strong,
   .m-topbar-actions .profile-menu-user-copy small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+
+
+/* Prevent the desktop app bar from extending beyond the content column. */
+@media (min-width: 1024px) {
+  .modernize-topbar {
+    width: 100%;
+    box-sizing: border-box;
+    margin-left: 0;
+    margin-right: 0;
+  }
 }
