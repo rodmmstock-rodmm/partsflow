@@ -338,6 +338,10 @@ export const apiPatch = (path, body = {}) => mutationRequest(path, "PATCH", body
 export const apiDelete = (path) => mutationRequest(path, "DELETE");
 
 export async function apiUpload(path, formData) {
+  if (IS_CORBEL_DEMO_MODE) {
+    invalidateApiCache();
+    return demoApiRequest(path, { method: "POST", body: { image_url: "demo-local-image" } });
+  }
   const token = getAuthToken();
   const headers = {};
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -355,6 +359,18 @@ export async function apiUpload(path, formData) {
 }
 
 export async function apiDownload(path, fallbackName = "download", options = {}) {
+  if (IS_CORBEL_DEMO_MODE) {
+    const blob = new Blob([JSON.stringify({ demo: true, message: "Synthetic preview export", path }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = fallbackName.replace(/\\.[^.]+$/, "") + ".json";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+    return;
+  }
   const token = getAuthToken();
   const headers = { ...(options.headers || {}) };
   if (token) headers.Authorization = `Bearer ${token}`;
