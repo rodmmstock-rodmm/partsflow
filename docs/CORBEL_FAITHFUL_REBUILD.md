@@ -73,6 +73,7 @@ Every component must be data-driven and preserve semantic HTML, keyboard access,
 - Full CI validation and visual review for the newest commit remain required; this progress entry does not mark any route complete.
 
 - Gauge Control equipment view now uses the shared Corbel metric-card component for total, available, and borrowed equipment counts derived from the existing `/tools/` response; no new API fields or backend behavior were introduced.
+- Desktop and mobile Safety Stock now share Corbel metric cards for low-stock parts, low-stock tooling, and the current selection count. Values derive from the existing Safety Stock and Tooling responses and local selection state; ordering actions, filters, permissions, and API contracts are unchanged.
 
 ## Acceptance criteria
 1. Compare the rendered Preview side-by-side with the public reference at matched desktop and mobile viewport sizes.
