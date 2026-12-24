@@ -111,3 +111,53 @@ html,body,.app-shell,.mobile-app-shell{background:var(--pf-canvas)}
  .m-brand strong{font-size:14px!important;letter-spacing:-.02em!important}
  .m-brand span{font-size:10px!important;color:#82909e!important}
 }
+
+
+/* Route-level Corbel compositions. Each operational page now owns a layout root
+   so its hierarchy can evolve independently without changing domain behavior. */
+.pf-corbel-page{display:grid;align-content:start;gap:22px;min-width:0}
+.pf-corbel-page>.page-header{margin:0!important}
+.pf-corbel-page>.panel{min-width:0;margin:0!important}
+.pf-corbel-page .toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:12px!important}
+.pf-corbel-page .toolbar>*{min-width:0}
+.pf-corbel-stock .stock-corbel-metrics,
+.pf-corbel-safety-stock .safety-corbel-metrics{margin:0!important}
+.pf-corbel-stock .panel,
+.pf-corbel-history .panel,
+.pf-corbel-safety-stock .panel,
+.pf-corbel-orders .panel{background:var(--pf-card)!important;border:1px solid var(--pf-border)!important;border-radius:18px!important;box-shadow:var(--pf-shadow)!important}
+.pf-corbel-stock .table-wrap,
+.pf-corbel-safety-stock .table-wrap,
+.pf-corbel-history .history-table-wrap,
+.pf-corbel-orders .table-wrap{max-width:100%;overflow:auto;border:1px solid #edf0f3;border-radius:13px}
+.pf-corbel-history .order-nav-v9,
+.pf-corbel-orders .order-nav-v9{padding:18px 20px!important;border:1px solid var(--pf-border)!important;border-radius:18px!important;background:#fff!important;box-shadow:var(--pf-shadow)!important}
+.pf-corbel-history .history-tabs{margin-bottom:16px!important}
+.pf-corbel-history .toolbar{padding:14px 0 2px!important}
+.pf-corbel-safety-stock .panel{padding:22px!important}
+.pf-corbel-safety-stock .panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.pf-corbel-orders .order-kpi-v9{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:14px!important}
+.pf-corbel-orders .order-kpi-v9 .kpi-card{min-width:0;min-height:116px;padding:20px!important;border:1px solid var(--pf-border)!important;border-radius:16px!important;box-shadow:var(--pf-shadow)!important}
+.pf-corbel-orders .order-panel-v9{padding:20px!important}
+.pf-corbel-orders .order-filter-v9{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.pf-corbel-orders .order-filter-v9 .search-input{flex:1 1 300px;max-width:560px!important}
+.pf-corbel-orders .bulk-v9{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:12px 14px;margin-bottom:16px;border:1px solid #e9eef2;border-radius:13px;background:#f8fafc}
+.pf-corbel-stock .pf-corbel-metrics{margin-bottom:0!important}
+@media(max-width:1100px){
+ .pf-corbel-orders .order-kpi-v9{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(max-width:767px),(orientation:landscape) and (max-height:500px) and (pointer:coarse){
+ .pf-corbel-page{gap:15px}
+ .pf-corbel-page>.panel{padding:14px!important;border-radius:15px!important}
+ .pf-corbel-page .toolbar{align-items:stretch}
+ .pf-corbel-page .toolbar>*{flex:1 1 100%;max-width:none!important}
+ .pf-corbel-history .order-nav-v9,
+ .pf-corbel-orders .order-nav-v9{padding:12px!important;border-radius:15px!important}
+ .pf-corbel-orders .order-kpi-v9{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ .pf-corbel-orders .order-kpi-v9 .kpi-card{min-height:96px;padding:14px!important;border-radius:14px!important}
+ .pf-corbel-orders .order-filter-v9{align-items:stretch}
+ .pf-corbel-orders .order-filter-v9>*{flex:1 1 100%;max-width:none!important}
+ .pf-corbel-orders .bulk-v9{align-items:stretch}
+ .pf-corbel-orders .bulk-v9>*{flex:1 1 100%}
+ .pf-corbel-safety-stock .panel{padding:14px!important}
+}
