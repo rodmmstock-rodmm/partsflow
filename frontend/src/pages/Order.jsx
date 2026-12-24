@@ -476,7 +476,7 @@ export default function OrdersV2(){
     }catch(e){setError(e.message);}finally{setImportBusy(false);if(fileRef.current)fileRef.current.value="";}
   }
 
-  return <>
+  return <main className="pf-corbel-page pf-corbel-orders">
     <PageHeader
       title="Order"
       subtitle={`แสดงข้อมูล ${MONTHS_TH[month]} ${year} · โหลดเฉพาะเดือนที่เลือก`}
@@ -552,6 +552,6 @@ export default function OrdersV2(){
     {bulkPurchaseMode&&selectedQuotationRows.length>0&&<BulkOrderQuotationModal mode={bulkPurchaseMode} orders={selectedQuotationRows} options={options} onClose={()=>setBulkPurchaseMode(null)} onSaved={()=>{setBulkPurchaseMode(null);setSelected(new Set());load(true);}}/>}
     {rfqModal&&<OrderRFQComposeModal orders={selectedRows} options={options} emailType={emailType} onClose={()=>setRfqModal(false)} onOpened={()=>{}}/>}
     {jobCCSettings&&<OrderJobCCSettingsModal jobs={options.jobs||[]} onClose={()=>setJobCCSettings(false)}/>}
-  </>;
+  </main>;
 }
 
