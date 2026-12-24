@@ -7,6 +7,22 @@
   --pf-ease:cubic-bezier(.2,.75,.25,1);
 }
 html,body,.app-shell,.mobile-app-shell{background:var(--pf-canvas)}
+/* Desktop shell correction: the legacy sidebar starts off-canvas by default.
+   The Corbel desktop layout must pin it open and reserve its full column. */
+@media(min-width:1024px){
+ .app-shell{display:block!important;min-height:100dvh!important}
+ .sidebar,.sidebar.open{position:fixed!important;inset:0 auto 0 0!important;transform:translateX(0)!important;display:flex!important;z-index:100!important}
+ .sidebar-backdrop,.hamburger-btn{display:none!important}
+ .sidebar .sidebar-close{display:none!important}
+ .main-content{display:block!important;width:auto!important;max-width:none!important;min-height:100dvh!important;margin:0 0 0 248px!important;padding:0 38px 56px!important}
+ .modernize-topbar{margin:0 -38px 34px!important;padding:0 38px!important}
+ .modernize-page-content{width:100%!important;max-width:1480px!important;margin:0 auto!important}
+}
+/* The navigation rail is a stable surface; only its links animate. */
+@media(min-width:1024px){
+ .sidebar{transition:box-shadow 220ms var(--pf-ease)!important}
+ .sidebar .nav-link{transition:background-color 180ms var(--pf-ease),color 180ms var(--pf-ease),transform 180ms var(--pf-ease)!important}
+}
 /* Desktop composition: fixed navigation rail + full-width workspace header. */
 @media(min-width:1024px){
  .sidebar,.sidebar.open{width:248px!important;border-radius:0!important;box-shadow:4px 0 24px rgba(31,48,65,.035)!important}
