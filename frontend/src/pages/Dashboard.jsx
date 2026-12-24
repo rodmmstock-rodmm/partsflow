@@ -11,6 +11,7 @@ import QrCode01Icon from "../components/QrCode01Icon";
 import PartDetailModal from "../components/PartDetailModal";
 import BackupDownloadButton from "../components/BackupDownloadButton";
 import StockFastOrderActions from "../components/StockFastOrderActions";
+import CorbelMetricCard from "../components/CorbelMetricCard";
 import "./StockImageUpload.css";
 
 function normalizeStockUnitCode(value) {
@@ -746,25 +747,10 @@ export default function Dashboard() {
 
 
       {auth.can("can_view_dashboard") && (
-        <div className="kpi-grid three stock-summary-kpis">
-          <button type="button" className="kpi-card kpi-card-link overview-kpi-card" onClick={() => navigate("/stock")}>
-            <span>จำนวนรายการอะไหล่</span>
-            <StockKpiIcon type="parts" />
-            <strong>{fmt(kpi.parts)}</strong>
-            <small>รายการอะไหล่ทั้งหมด</small>
-          </button>
-          <button type="button" className="kpi-card danger kpi-card-link overview-kpi-card" onClick={() => navigate("/safety-stock")}>
-            <span>Safety Stock</span>
-            <StockKpiIcon type="safety" />
-            <strong>{fmt(kpi.safety_stock)}</strong>
-            <small>ต่ำกว่า Min และยังไม่ได้สั่ง</small>
-          </button>
-          <button type="button" className="kpi-card warning kpi-card-link overview-kpi-card" onClick={() => navigate("/orders")}>
-            <span>Safety Stock currently Order</span>
-            <StockKpiIcon type="orders" />
-            <strong>{fmt(kpi.safety_stock_ordered)}</strong>
-            <small>ต่ำกว่า Min แต่มี Order อยู่</small>
-          </button>
+        <div className="pf-corbel-metrics stock-corbel-metrics" aria-label="สรุปสถานะ Stock">
+          <CorbelMetricCard label="จำนวนรายการอะไหล่" value={fmt(kpi.parts)} detail="รายการอะไหล่ทั้งหมด" icon="parts" tone="blue" onClick={() => navigate("/stock")} />
+          <CorbelMetricCard label="Safety Stock" value={fmt(kpi.safety_stock)} detail="ต่ำกว่า Min และยังไม่ได้สั่ง" icon="safety" tone="rose" onClick={() => navigate("/safety-stock")} />
+          {auth.can("can_view_orders") && <CorbelMetricCard label="Safety Stock currently Order" value={fmt(kpi.safety_stock_ordered)} detail="ต่ำกว่า Min แต่มี Order อยู่" icon="orders" tone="mint" onClick={() => navigate("/orders")} />}
         </div>
       )}
 
