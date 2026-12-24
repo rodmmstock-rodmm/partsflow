@@ -6,6 +6,7 @@ import { MobilePage } from "./MobileCommon";
 import { fmt } from "../components/Common";
 import MonthlySpendCard from "../components/MonthlySpendCard";
 import DailyWithdrawalChart from "../components/DailyWithdrawalChart";
+import CorbelMetricCard from "../components/CorbelMetricCard";
 
 function MobileKpiIcon({ type }) {
   const shapes = {
@@ -31,8 +32,15 @@ export default function MobileOverviewDashboard() {
 
   return (
     <MobilePage title="Overview" subtitle="ภาพรวมสถานะคลังอะไหล่">
-      <MonthlySpendCard amount={kpi.monthly_purchase_spend} />
-      <DailyWithdrawalChart />
+      <div className="pf-corbel-metrics mobile" aria-label="สรุปสถานะคลังอะไหล่">
+        <CorbelMetricCard label="รายการอะไหล่" value={fmt(kpi.parts)} detail="รายการทั้งหมด" icon="parts" tone="blue" onClick={() => navigate("/stock")} />
+        <CorbelMetricCard label="ต่ำกว่า Min" value={fmt(kpi.safety_stock)} detail="รายการที่ต้องติดตาม" icon="safety" tone="rose" onClick={() => navigate("/safety-stock")} />
+        <CorbelMetricCard label="กำลัง Order" value={fmt(kpi.safety_stock_ordered)} detail="รายการที่อยู่ระหว่างสั่งซื้อ" icon="orders" tone="mint" onClick={() => navigate("/orders")} />
+      </div>
+      <div className="pf-corbel-overview-content mobile">
+        <MonthlySpendCard amount={kpi.monthly_purchase_spend} />
+        <DailyWithdrawalChart />
+      </div>
       <section className="dashboard-overview-mobile-links">
         <h2>ทางลัด</h2>
         <button type="button" onClick={() => navigate("/stock")}><span><b>จัดการ Stock</b><small>ค้นหา แก้ไข เบิก รับเข้า และปรับยอด</small></span><strong>›</strong></button>
