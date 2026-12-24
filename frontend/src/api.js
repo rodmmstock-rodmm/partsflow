@@ -227,8 +227,20 @@ async function waitForBackendReady(deadline) {
       });
 
       // A 404 is expected at Django's root URL and confirms the app is awake.
-      if (response.status < 500) return;
+      // HTTP 429 is a rate-limit response, not proof that the backend is ready.
+      if (response.status !== 429 && response.status < 500) return;
       lastError = new Error(`Backend ตอบกลับ HTTP ${response.status}`);
+
+      if (response.status === 429) {
+        const retryAfter = Number(response.headers.get("Retry-After"));
+        const retryDelay = Number.isFinite(retryAfter) && retryAfter > 0
+          ? Math.min(retryAfter * 1000, 20000)
+          : retryDelays[attempt];
+        if (attempt === retryDelays.length) break;
+        const delay = Math.min(retryDelay, Math.max(0, wakeDeadline - Date.now()));
+        if (delay > 0) await wait(delay);
+        continue;
+      }
     } catch (error) {
       lastError = error;
     } finally {
