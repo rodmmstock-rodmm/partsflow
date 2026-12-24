@@ -14,6 +14,7 @@ import { useFeedback } from "../feedback";
 import PartDetailModal from "../components/PartDetailModal";
 import BackupDownloadButton from "../components/BackupDownloadButton";
 import StockFastOrderActions from "../components/StockFastOrderActions";
+import CorbelMetricCard from "../components/CorbelMetricCard";
 import BarcodeScannerModal from "../components/BarcodeScannerModal";
 import QrCode01Icon from "../components/QrCode01Icon";
 import { useOptions } from "../optionsContext";
@@ -156,16 +157,10 @@ export default function MobileDashboard() {
     >
 
       {auth.can("can_view_dashboard") && (
-        <div className="m-kpi-row dashboard-overview-kpi-mobile stock-summary-kpis-mobile">
-          <button type="button" className="m-kpi-link" onClick={() => navigate("/stock")}>
-            <span>รายการอะไหล่</span><StockKpiIcon type="parts" /><b>{fmt(kpi.parts)}</b>
-          </button>
-          <button type="button" className="m-kpi-link danger" onClick={() => navigate("/safety-stock")}>
-            <span>ต่ำกว่า Min</span><StockKpiIcon type="safety" /><b>{fmt(kpi.safety_stock)}</b>
-          </button>
-          <button type="button" className="m-kpi-link warning" onClick={() => navigate("/orders")}>
-            <span>กำลัง Order</span><StockKpiIcon type="orders" /><b>{fmt(kpi.safety_stock_ordered)}</b>
-          </button>
+        <div className="pf-corbel-metrics stock-corbel-metrics" aria-label="สรุปสถานะ Stock">
+          <CorbelMetricCard label="รายการอะไหล่" value={fmt(kpi.parts)} detail="รายการอะไหล่ทั้งหมด" icon="parts" tone="blue" onClick={() => navigate("/stock")} />
+          <CorbelMetricCard label="ต่ำกว่า Min" value={fmt(kpi.safety_stock)} detail="รายการที่ต้องติดตาม" icon="safety" tone="rose" onClick={() => navigate("/safety-stock")} />
+          {auth.can("can_view_orders") && <CorbelMetricCard label="กำลัง Order" value={fmt(kpi.safety_stock_ordered)} detail="รายการที่อยู่ระหว่างสั่งซื้อ" icon="orders" tone="mint" onClick={() => navigate("/orders")} />}
         </div>
       )}
 
