@@ -2,12 +2,17 @@
 // talks directly to the Render backend so stale Vercel env vars cannot route
 // requests back to /api and trigger a static-host 405. Packaged Local Edition
 // builds can still override VITE_API_BASE_URL=/api.
+import { demoApiRequest, demoAuthMe, demoLogin } from "./demoApi";
+
 const PRODUCTION_API_BASE = "https://partsflow-backend.onrender.com/api";
 const ENV_API_BASE = (import.meta.env.VITE_API_BASE_URL || "").trim();
 const IS_VERCEL_HOST = typeof window !== "undefined" && window.location.hostname.endsWith(".vercel.app");
 // Preview-only override is injected by Vercel for the Corbel feature branch.
 // Production continues to use the established Render backend.
 const PREVIEW_API_BASE = (import.meta.env.VITE_PREVIEW_API_BASE_URL || "").trim();
+// Enabled only on Vercel Preview deployments with a branch-scoped env var.
+// This is a browser-only fixture mode; it must never be enabled in Production.
+export const IS_CORBEL_DEMO_MODE = IS_VERCEL_HOST && import.meta.env.VITE_CORBEL_DEMO_MODE === "1";
 const API_BASE = import.meta.env.DEV
   ? "/api"
   : (IS_VERCEL_HOST
@@ -205,6 +210,7 @@ function wait(ms) {
 // so retry only transient connection/gateway failures. Credential errors are returned
 // immediately and are never retried.
 export async function apiLogin(employeeCode) {
+  if (IS_CORBEL_DEMO_MODE) return demoLogin(employeeCode);
   const body = new URLSearchParams();
   body.set("employee_code", String(employeeCode || "").trim());
   body.set("remember_mobile", isMobileClient() ? "1" : "0");
