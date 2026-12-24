@@ -1,0 +1,54 @@
+/* Corbel Overview: reusable data-driven metric cards and bento composition. */
+.pf-corbel-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0 0 18px;
+}
+.pf-corbel-metric {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  min-height: 126px;
+  padding: 19px 20px;
+  overflow: hidden;
+  border: 1px solid var(--pf-line);
+  border-radius: 19px;
+  color: var(--pf-ink);
+  text-align: left;
+  box-shadow: var(--pf-shadow-sm);
+  transition: transform var(--pf-motion-fast) var(--pf-ease), box-shadow var(--pf-motion-fast) var(--pf-ease), border-color var(--pf-motion-fast) var(--pf-ease);
+}
+.pf-corbel-metric.blue { background: linear-gradient(140deg, var(--pf-surface) 48%, var(--pf-blue-soft)); }
+.pf-corbel-metric.rose { background: linear-gradient(140deg, var(--pf-surface) 48%, var(--pf-pink)); }
+.pf-corbel-metric.mint { background: linear-gradient(140deg, var(--pf-surface) 48%, var(--pf-mint)); }
+.pf-corbel-metric:hover { transform: translateY(-2px); border-color: var(--pf-line-strong); box-shadow: var(--pf-shadow-md); }
+.pf-corbel-metric:focus-visible { outline: 3px solid color-mix(in srgb, var(--pf-blue) 32%, transparent); outline-offset: 2px; }
+.pf-corbel-metric-copy { display: flex; flex-direction: column; min-width: 0; }
+.pf-corbel-metric-label { color: var(--pf-muted); font-size: 11px; font-weight: 650; line-height: 1.45; }
+.pf-corbel-metric-value { margin-top: 11px; color: var(--pf-ink); font-size: 29px; font-weight: 750; letter-spacing: -.045em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.pf-corbel-metric-detail { margin-top: 6px; color: var(--pf-muted); font-size: 9px; line-height: 1.4; }
+.pf-corbel-metric-icon { display: grid; place-items: center; flex: 0 0 39px; width: 39px; height: 39px; border: 1px solid color-mix(in srgb, var(--pf-blue) 12%, transparent); border-radius: 13px; background: color-mix(in srgb, var(--pf-surface) 72%, transparent); color: var(--pf-blue-strong); }
+.pf-corbel-metric-icon svg { width: 19px; height: 19px; }
+.pf-corbel-overview-content { display: grid; grid-template-columns: minmax(230px, .8fr) minmax(0, 1.5fr); align-items: stretch; gap: 16px; margin-bottom: 18px; }
+.pf-corbel-overview-content > * { min-width: 0; margin: 0; }
+.pf-corbel-overview-content .dashboard-budget-card { height: 100%; min-height: 160px; }
+.pf-corbel-overview-content .withdrawal-chart-card { height: 100%; min-width: 0; margin: 0; }
+@media (max-width: 767px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .pf-corbel-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .pf-corbel-metric { min-height: 104px; padding: 12px; gap: 7px; border-radius: 15px; }
+  .pf-corbel-metric-label { font-size: 9px; }
+  .pf-corbel-metric-value { margin-top: 8px; font-size: 23px; }
+  .pf-corbel-metric-detail { margin-top: 4px; font-size: 8px; }
+  .pf-corbel-metric-icon { flex-basis: 29px; width: 29px; height: 29px; border-radius: 10px; }
+  .pf-corbel-metric-icon svg { width: 15px; height: 15px; }
+  .pf-corbel-overview-content { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 12px; }
+  .pf-corbel-overview-content .dashboard-budget-card { min-height: 116px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-corbel-metric { transition: none; }
+}
