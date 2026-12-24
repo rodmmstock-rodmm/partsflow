@@ -93,3 +93,21 @@ html,body,.app-shell,.mobile-app-shell{background:var(--pf-canvas)}
  .modernize-page-content,.pf-corbel-metric{animation:none!important}
  .pf-corbel-metric,.modernize-page-content .panel{transition:none!important}
 }
+
+
+/* Corbel navigation states: quiet surfaces, clear active rail, no purple gradient. */
+@media(min-width:1024px){
+ .sidebar .nav-link{color:#657687!important;font-weight:550!important}
+ .sidebar .nav-link:hover{background:#f3f6f9!important;color:#456f98!important;transform:translateX(2px)!important}
+ .sidebar .nav-link.active{background:#edf3f8!important;color:#456f98!important;box-shadow:inset 3px 0 0 #7399ba!important;font-weight:700!important}
+ .modernize-breadcrumbs{gap:10px!important;color:#8a97a4!important;font-size:12px!important}
+ .modernize-breadcrumbs strong{color:#34495d!important;font-weight:650!important}
+ .modernize-profile{gap:10px!important}
+}
+@media(max-width:767px),(orientation:landscape) and (max-height:500px) and (pointer:coarse){
+ .m-bottom-nav a{color:#8391a0!important;transition:background-color 180ms var(--pf-ease),color 180ms var(--pf-ease),transform 180ms var(--pf-ease)!important}
+ .m-bottom-nav a.active{background:#edf3f8!important;color:#456f98!important;box-shadow:inset 0 0 0 1px #dce7f0!important}
+ .m-bottom-nav a:active{transform:scale(.96)!important}
+ .m-brand strong{font-size:14px!important;letter-spacing:-.02em!important}
+ .m-brand span{font-size:10px!important;color:#82909e!important}
+}
