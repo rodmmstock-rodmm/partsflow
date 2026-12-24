@@ -76,6 +76,14 @@ Every component must be data-driven and preserve semantic HTML, keyboard access,
 - Desktop and mobile Safety Stock now share Corbel metric cards for low-stock parts, low-stock tooling, and the current selection count. Values derive from the existing Safety Stock and Tooling responses and local selection state; ordering actions, filters, permissions, and API contracts are unchanged.
 - Desktop and mobile Stock pages now use the same Corbel metric-card component for total parts, below-Min stock, and currently ordered safety-stock items. The Order card is permission-gated on both layouts; all values still come from the existing dashboard API.
 
+## Implementation progress — 2026-12-24 (structural rebuild pass)
+- Added `frontend/src/corbel-faithful-rebuild.css` as a dedicated structural layer, loaded last so the Corbel geometry is not diluted by earlier legacy theme layers.
+- Desktop shell now has an explicit 248px navigation rail, taller navigation rhythm, sticky translucent workspace header, and a centered bounded content canvas.
+- Shared page hierarchy now uses larger page titles, wider work surfaces, larger control sizing, and consistent table/panel geometry.
+- Overview JSX now has a dedicated dashboard composition root. Its KPI area uses a responsive 3-column desktop / 2-column mobile layout, while the spend and withdrawal panels form a two-column desktop bento layout and stack on mobile.
+- Added staggered route/card entrance motion, panel hover elevation, KPI lift interactions, and reduced-motion fallbacks.
+- This is the first actual geometry/composition pass, not a declaration that every route already matches the reference. Remaining routes still require per-page composition and visual comparison against the live Corbel reference.
+
 ## Acceptance criteria
 1. Compare the rendered Preview side-by-side with the public reference at matched desktop and mobile viewport sizes.
 2. Shared frame and reusable components match reference geometry, hierarchy, typography, colors, radii, borders, shadows, and interaction timing as closely as possible.
