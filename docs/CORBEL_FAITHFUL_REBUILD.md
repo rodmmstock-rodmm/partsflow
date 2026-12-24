@@ -72,6 +72,8 @@ Every component must be data-driven and preserve semantic HTML, keyboard access,
 - Corrected the desktop topbar's negative right margin after E2E measured 11px of horizontal overflow on the Cloth Roll page.
 - Full CI validation and visual review for the newest commit remain required; this progress entry does not mark any route complete.
 
+- Gauge Control equipment view now uses the shared Corbel metric-card component for total, available, and borrowed equipment counts derived from the existing `/tools/` response; no new API fields or backend behavior were introduced.
+
 ## Acceptance criteria
 1. Compare the rendered Preview side-by-side with the public reference at matched desktop and mobile viewport sizes.
 2. Shared frame and reusable components match reference geometry, hierarchy, typography, colors, radii, borders, shadows, and interaction timing as closely as possible.
