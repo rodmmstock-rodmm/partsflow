@@ -719,7 +719,7 @@ export default function Dashboard() {
   const lastRow = Math.min(meta.page * meta.page_size, meta.count);
 
   return (
-    <>
+    <main className="pf-corbel-page pf-corbel-stock">
       <PageHeader
         title="Stock"
         actions={
@@ -982,6 +982,6 @@ export default function Dashboard() {
           }}
         />
       )}
-    </>
+    </main>
   );
 }
