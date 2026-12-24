@@ -65,6 +65,13 @@ Every component must be data-driven and preserve semantic HTML, keyboard access,
 - Desktop, iPhone portrait, iPhone landscape, and tablet widths must be checked.
 - Keep all work on this PR branch; never merge without explicit user approval.
 
+## Implementation progress — 2026-12-24
+- Shared CorbelMetricCard React component is now used by both desktop and mobile Overview routes.
+- Overview metric cards are bound to the existing dashboard API values only (parts, below-minimum stock, and items currently on order); no synthetic numbers are hardcoded in the UI.
+- Desktop Overview uses a responsive metric row and bento-style spend/withdrawal content layout; mobile Overview reflows the same components into a two-column metric grid and stacked content.
+- Corrected the desktop topbar's negative right margin after E2E measured 11px of horizontal overflow on the Cloth Roll page.
+- Full CI validation and visual review for the newest commit remain required; this progress entry does not mark any route complete.
+
 ## Acceptance criteria
 1. Compare the rendered Preview side-by-side with the public reference at matched desktop and mobile viewport sizes.
 2. Shared frame and reusable components match reference geometry, hierarchy, typography, colors, radii, borders, shadows, and interaction timing as closely as possible.
