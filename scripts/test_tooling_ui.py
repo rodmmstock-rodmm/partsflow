@@ -119,7 +119,7 @@ def test_mobile_safety_stock_shows_tooling_when_parts_are_empty(browser):
     login(page)
     page.goto(f"{BASE_URL}/safety-stock", wait_until="networkidle")
 
-    page.get_by_text("Tooling ต่ำกว่า Min").wait_for()
+    page.get_by_role("heading", name="Tooling ต่ำกว่า Min").wait_for()
     page.get_by_text(ITEM_NAME).wait_for()
     page.get_by_text("Location: MM-4-46-1").wait_for()
     order_value = page.locator(".m-tooling-stock-quad").get_by_text("4", exact=True)
