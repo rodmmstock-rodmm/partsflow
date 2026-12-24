@@ -6,6 +6,7 @@ import { PageHeader, fmt } from "../components/Common";
 import { useFeedback } from "../feedback";
 import MonthlySpendCard from "../components/MonthlySpendCard";
 import DailyWithdrawalChart from "../components/DailyWithdrawalChart";
+import CorbelMetricCard from "../components/CorbelMetricCard";
 
 function OverviewIcon({ type }) {
   const shapes = {
@@ -33,9 +34,16 @@ export default function DashboardOverview() {
   return (
     <>
       <PageHeader title="Overview" subtitle="ภาพรวมสถานะคลังอะไหล่และงานที่ควรติดตาม" />
-      <MonthlySpendCard amount={kpi.monthly_purchase_spend} />
-      <DailyWithdrawalChart />
+      <div className="pf-corbel-metrics" aria-label="สรุปสถานะคลังอะไหล่">
+        <CorbelMetricCard label="รายการอะไหล่" value={fmt(kpi.parts)} detail="รายการทั้งหมด" icon="parts" tone="blue" onClick={() => navigate("/stock")} />
+        <CorbelMetricCard label="ต่ำกว่า Min" value={fmt(kpi.safety_stock)} detail="รายการที่ต้องติดตาม" icon="safety" tone="rose" onClick={() => navigate("/safety-stock")} />
+        {auth.can("can_view_orders") && <CorbelMetricCard label="กำลัง Order" value={fmt(kpi.safety_stock_ordered)} detail="รายการที่อยู่ระหว่างสั่งซื้อ" icon="orders" tone="mint" onClick={() => navigate("/orders")} />}
+      </div>
+      <div className="pf-corbel-overview-content">
+        <MonthlySpendCard amount={kpi.monthly_purchase_spend} />
+        <DailyWithdrawalChart />
 
+      </div>
       <section className="panel dashboard-overview-actions">
         <div className="section-head">
           <h2>ทางลัด</h2>
