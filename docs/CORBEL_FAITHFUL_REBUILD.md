@@ -92,3 +92,6 @@ Every component must be data-driven and preserve semantic HTML, keyboard access,
 5. E2E tests cover desktop and mobile navigation, forms, dialogs, filters, table/card actions, keyboard dismissal, and responsive overflow.
 6. CI is green; visual review is complete; no Production/Supabase calls occurred.
 7. PR remains unmerged until the user reviews and explicitly approves.
+
+- Audited the actual React desktop shell against the legacy base CSS and found that the sidebar was still configured off-canvas by default; the previous width-only override did not create a true persistent desktop rail. Corrected the desktop shell to pin the 248px sidebar open, reserve its column in the workspace, remove the desktop hamburger/backdrop, and keep the workspace content full-width within the remaining area. This is a structural shell correction; it does not change routes, permissions, or data behavior.
+- Removed route-root animation from the main content layer to avoid creating a stacking/containing context that can interfere with fixed dialogs and overlays. Motion remains on individual interactive surfaces and cards.
