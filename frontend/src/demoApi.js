@@ -110,6 +110,7 @@ export function demoApiRequest(path, { method = "GET", body } = {}) {
   const verb = String(method || "GET").toUpperCase();
   if (route === "/auth/me") return demoAuthMe("partsflow-browser-demo-session");
   if (route === "/auth/logout") return { ok: true };
+  if (/\\/image$/.test(route)) return { ok: true, image_url: "demo-local-image" };
   if (route === "/options") return options();
   if (route === "/dashboard") return dashboard();
   if (route === "/history/withdrawal-summary") {
