@@ -199,65 +199,111 @@ function wait(ms) {
 // can briefly return network errors or gateway responses while the service restarts,
 // so retry only transient connection/gateway failures. Credential errors are returned
 // immediately and are never retried.
+async function waitForBackendReady(deadline) {
+  // The root URL intentionally returns Django's normal 404 response. It wakes
+  // Render without calling /health/, which performs database checks.
+  const backendOrigin = new URL(API_BASE, window.location.origin).origin;
+  const retryDelays = [2000, 4000, 7000, 10000, 15000, 20000];
+  const wakeDeadline = deadline - 15000;
+  let lastError = null;
+
+  for (let attempt = 0; attempt <= retryDelays.length; attempt += 1) {
+    const remaining = wakeDeadline - Date.now();
+    if (remaining <= 0) break;
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(
+      () => controller.abort(),
+      Math.min(25000, remaining)
+    );
+
+    try {
+      const response = await fetch(`${backendOrigin}/`, {
+        method: "GET",
+        cache: "no-store",
+        credentials: "omit",
+        signal: controller.signal,
+        headers: { Accept: "application/json" },
+      });
+
+      // A 404 is expected at Django's root URL and confirms the app is awake.
+      // HTTP 429 is a rate-limit response, not proof that the backend is ready.
+      if (response.status !== 429 && response.status < 500) return;
+      lastError = new Error(`Backend ตอบกลับ HTTP ${response.status}`);
+
+      if (response.status === 429) {
+        const retryAfter = Number(response.headers.get("Retry-After"));
+        const retryDelay = Number.isFinite(retryAfter) && retryAfter > 0
+          ? Math.min(retryAfter * 1000, 20000)
+          : retryDelays[attempt];
+        if (attempt === retryDelays.length) break;
+        const delay = Math.min(retryDelay, Math.max(0, wakeDeadline - Date.now()));
+        if (delay > 0) await wait(delay);
+        continue;
+      }
+    } catch (error) {
+      lastError = error;
+    } finally {
+      clearTimeout(timeoutId);
+    }
+
+    if (attempt === retryDelays.length) break;
+    const delay = Math.min(retryDelays[attempt], Math.max(0, wakeDeadline - Date.now()));
+    if (delay > 0) await wait(delay);
+  }
+
+  const error = new Error(
+    "Backend ยังไม่พร้อมใช้งานหลังจากรอปลุกระบบแล้ว กรุณารอสักครู่แล้วลองเข้าสู่ระบบอีกครั้ง"
+  );
+  error.cause = lastError;
+  throw error;
+}
+
+// Login uses a single POST after a read-only wake probe. Retrying an ambiguous
+// POST can create duplicate sessions if the server processed the first request
+// but its response was lost, so only the idempotent wake probe is retried.
 export async function apiLogin(employeeCode) {
   const body = new URLSearchParams();
   body.set("employee_code", String(employeeCode || "").trim());
   body.set("remember_mobile", isMobileClient() ? "1" : "0");
 
-  // A sleeping Render Free instance may accept the first request but take time
-  // to become ready. Bound each attempt so a stalled fetch cannot block the retry
-  // loop forever, while allowing the first request enough time to wake the service.
-  const retryDelays = [1500, 3000, 5000, 8000, 10000, 12000];
-  const retryableStatuses = new Set([502, 503, 504, 520, 522, 524]);
   const overallDeadline = Date.now() + 90000;
 
-  for (let attempt = 0; attempt <= retryDelays.length; attempt += 1) {
-    const remaining = overallDeadline - Date.now();
-    if (remaining <= 0) break;
-
-    const controller = new AbortController();
-    const timeoutMs = Math.min(15000, remaining);
-    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-    let response;
-
-    try {
-      response = await fetch(`${API_BASE}/auth/login/`, {
-        method: "POST",
-        body,
-        cache: "no-store",
-        credentials: "omit",
-        signal: controller.signal,
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
-          Accept: "application/json",
-        },
-      });
-    } catch {
-      // Network failures and per-attempt timeouts are transient during wake-up.
-      if (attempt === retryDelays.length || Date.now() >= overallDeadline) break;
-      const delay = Math.min(retryDelays[attempt], Math.max(0, overallDeadline - Date.now()));
-      if (delay) await wait(delay);
-      continue;
-    } finally {
-      clearTimeout(timeoutId);
-    }
-
-    if (retryableStatuses.has(response.status) && attempt < retryDelays.length) {
-      try {
-        await response.body?.cancel();
-      } catch {
-        // The response is already unusable; continue with the next attempt.
-      }
-      const delay = Math.min(retryDelays[attempt], Math.max(0, overallDeadline - Date.now()));
-      if (delay) await wait(delay);
-      continue;
-    }
-
-    // Return credential/validation errors immediately; never retry bad credentials.
-    return parseJsonResponse(response);
+  if (!import.meta.env.DEV) {
+    await waitForBackendReady(overallDeadline);
   }
 
-  throw new Error("เชื่อมต่อ Server ไม่สำเร็จ หรือ Backend ยังเริ่มทำงานไม่เสร็จ กรุณารอสักครู่แล้วลองใหม่อีกครั้ง");
+  const remaining = overallDeadline - Date.now();
+  if (remaining <= 0) {
+    throw new Error("Backend ใช้เวลาเริ่มทำงานนานเกินไป กรุณาลองเข้าสู่ระบบอีกครั้ง");
+  }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), Math.min(15000, remaining));
+  let response;
+
+  try {
+    response = await fetch(`${API_BASE}/auth/login/`, {
+      method: "POST",
+      body,
+      cache: "no-store",
+      credentials: "omit",
+      signal: controller.signal,
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+        Accept: "application/json",
+      },
+    });
+  } catch (error) {
+    if (error?.name === "AbortError") {
+      throw new Error("Backend พร้อมแล้ว แต่คำขอเข้าสู่ระบบใช้เวลานานเกินไป กรุณาลองอีกครั้ง");
+    }
+    throw new Error("เชื่อมต่อ Backend ไม่สำเร็จ กรุณาตรวจสอบเครือข่ายแล้วลองอีกครั้ง");
+  } finally {
+    clearTimeout(timeoutId);
+  }
+
+  return parseJsonResponse(response);
 }
 
 async function apiRequest(path, options = {}) {
