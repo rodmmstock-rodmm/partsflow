@@ -272,6 +272,11 @@ export async function apiLogin(employeeCode) {
 }
 
 async function apiRequest(path, options = {}) {
+  if (IS_CORBEL_DEMO_MODE) {
+    let body = options.body;
+    if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = {}; } }
+    return demoApiRequest(path, { method: options.method || "GET", body });
+  }
   const token = getAuthToken();
   const headers = {
     "Content-Type": "application/json",
