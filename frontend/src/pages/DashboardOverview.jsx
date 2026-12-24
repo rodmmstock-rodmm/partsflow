@@ -32,7 +32,7 @@ export default function DashboardOverview() {
   }, []);
 
   return (
-    <>
+    <main className="pf-corbel-dashboard">
       <PageHeader title="Overview" subtitle="ภาพรวมสถานะคลังอะไหล่และงานที่ควรติดตาม" />
       <div className="pf-corbel-metrics" aria-label="สรุปสถานะคลังอะไหล่">
         <CorbelMetricCard label="รายการอะไหล่" value={fmt(kpi.parts)} detail="รายการทั้งหมด" icon="parts" tone="blue" onClick={() => navigate("/stock")} />
@@ -57,6 +57,6 @@ export default function DashboardOverview() {
           {auth.can("can_view_spare_sets") && <button type="button" className="btn" onClick={() => navigate("/spare-sets")}>ชุดอะไหล่เครื่องจักร</button>}
         </div>
       </section>
-    </>
+    </main>
   );
 }
